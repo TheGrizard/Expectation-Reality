@@ -482,7 +482,10 @@ A direct link through a powered USB hub (this FM-1 as the host) is planned; it n
 - **CC IN**: CC 20-23 move the macros, 24-27 the effects (REVERB SIZE, DELAY TIME, PAN AMOUNT, COMP AMOUNT), 28-31 MOTION.
 
 **ARP again: CHANNELS**: LISTEN CH (the four channels After Images' layers come on), OUT CH, FOLLOW (the perc's key
-from After Images' GROUND).
+from After Images' GROUND), and on the Bluetooth test build THRU: what comes in passed on to the other connections
+(never back where it came from). CLOCK (at every power-on) passes the clock, start and stop: a clock on the TRS jack
+followed here (CLOCK IN) and sent on to After Images over Bluetooth. ALL passes everything, notes too. OFF passes
+nothing. With CLOCK OUT our own clock goes out instead, never two.
 
 **ARP a fourth time: BLUETOOTH** (the Bluetooth test build only): Expectation Reality connects to After Images over
 Bluetooth itself, no cable, no hub, no pairing.

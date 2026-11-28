@@ -180,11 +180,22 @@ static volatile float ext_bpm; static volatile uint32_t ext_at, ext_last;
 static uint32_t clk_n;
 static int shown_bpm(void) { return eng.ext_bpm > 20.0f ? (int)(eng.ext_bpm + 0.5f) : 40 + set.cur.tempo; }
 
+static int thru = 1;                             /* THRU (ARP's CHANNELS page; the Bluetooth test build, not saved):
+                                                  * 0 OFF, 1 CLOCK (clock, start, stop, song position), 2 ALL: what comes
+                                                  * in (the TRS jack, USB, Bluetooth) passed on to the others, never back
+                                                  * where it came from: a clock on the jack to After Images over
+                                                  * Bluetooth */
+static const char *const THRU_NAME[3] = { "OFF", "CLOCK", "ALL" };
+
 static void midi_in(void)
 {
     uint32_t pkt; int port;
     while (plat_midi_in(&pkt, &port)) {
         uint32_t st = (pkt >> 8) & 0xFFu, d1 = (pkt >> 16) & 0x7Fu, d2 = pkt >> 24 & 0x7Fu, ch = st & 15u, ty = st & 0xF0u;
+        if (thru == 2 || (thru == 1 && !CLK_OUT && (st == 0xF8u || st == 0xFAu || st == 0xFBu || st == 0xFCu || st == 0xF2u))) {
+            uint32_t to = MIDI_TO & ~plat_midi_in_from();   /* (our own clock, CLOCK OUT, not doubled by another) */
+            if (to) plat_midi_send(pkt & ~0xF0u, to);       /* (cable 0) */
+        }
         if (st == 0xF8u) {
             static uint32_t count, bt[9]; static int bn, odd;
             uint32_t now = plat_ms(), age = 0;
@@ -336,7 +347,7 @@ static const char *const PAGE_NAME[NPAGES] = { "HOME", "SOUND", "GROOVE", "MIX",
 static const uint8_t PAGE_BTN[NPAGES] = { B_HOME, B_EDIT, B_SEQ, B_ENV, B_FX, B_FX, B_FX, B_FX, B_FX, B_LFO, B_GLO, B_GLO, B_GLO, B_GLO, B_ARP, B_ARP, B_ARP, B_ARP };
 enum { K_NONE, K_PCT, K_ENGINE, K_GEN, K_LEN, K_RATE, K_PITCH, K_PAN, K_TONE, K_SEND, K_RT, K_CT, K_DT, K_PT, K_DTIME,
        K_KEY, K_SCALE, K_TEMPO, K_ONOFF, K_SYNC, K_LCH, K_CH, K_PEGN, K_REC, K_ULVL, K_DECAY, K_ROUTE, K_STYLE, K_GENRE, K_DEALT,
-       K_BITS, K_CRATE, K_REVTO, K_BT, K_BTDEV, K_BTLINK };   /* (K_BT on: not settings) */
+       K_BITS, K_CRATE, K_REVTO, K_BT, K_BTDEV, K_BTLINK, K_THRU };   /* (K_BT on: not settings) */
 typedef struct { const char *name; uint8_t kind, where; uint16_t off; } Knob;   /* where: 0 the groove, 1 the part, 2 the settings */
 #define GO(f) (uint16_t)__builtin_offsetof(Groove, f)
 #define PO(f) (uint16_t)__builtin_offsetof(PartP, f)
@@ -360,7 +371,7 @@ static const Knob PAGES[NPAGES][4] = {
     { { "COUNT", K_PEGN, 2, SO(peg_n) }, { "FADE", K_PCT, 2, SO(fade) }, { "BRIGHT", K_PCT, 2, SO(bright) }, { "STYLE", K_STYLE, 2, SO(style) } },
     { { "KEY", K_KEY, 0, GO(key) }, { "SCALE", K_SCALE, 0, GO(scale) }, { "SWING", K_PCT, 0, GO(swing) }, { "TEMPO", K_TEMPO, 0, GO(tempo) } },
     { { "CLOCK", K_SYNC, 2, SO(sync) }, { "NOTES OUT", K_ONOFF, 2, SO(midi_on) }, { "LISTEN", K_ONOFF, 2, SO(listen) }, { "CC IN", K_ONOFF, 2, SO(cc_in) } },
-    { { "LISTEN CH", K_LCH, 2, SO(listen_ch) }, { "OUT CH", K_CH, 2, SO(out_ch) }, { "FOLLOW", K_ONOFF, 0, GO(follow) }, { "", K_NONE, 2, 0 } },
+    { { "LISTEN CH", K_LCH, 2, SO(listen_ch) }, { "OUT CH", K_CH, 2, SO(out_ch) }, { "FOLLOW", K_ONOFF, 0, GO(follow) }, { "THRU", K_THRU, 2, 0 } },
     { { "OUTPUT", K_ROUTE, 2, SO(usb_full) }, { "", K_NONE, 2, 0 }, { "CONTROL", K_REC, 2, SO(usb_full) }, { "GAIN", K_ULVL, 2, SO(usb_lvl) } },
     { { "BT MIDI", K_BT, 2, 0 }, { "DEVICE", K_BTDEV, 2, 0 }, { "", K_NONE, 2, 0 }, { "CONNECT", K_BTLINK, 2, 0 } },   /* (the
                                                   * Bluetooth test build: DEVICE's name has the third's room) */
@@ -496,6 +507,7 @@ static void knob_text(int pg, int k, char *s)
     case K_ONOFF: text_cat(s, v ? "ON" : "OFF"); break;
     case K_BT: text_cat(s, bt_mode == BT_HOST ? "HOST" : bt_mode == BT_FINDME ? "FIND ME" : "OFF"); break;
     case K_BTDEV: bt_dev_text(s); break;
+    case K_THRU: text_cat(s, THRU_NAME[thru]); break;
     case K_BTLINK: text_cat(s, bt_mode != BT_HOST ? "-" : btdev_ready() ? "ON" : btdev_busy() ? "WAIT" : "OFF"); break;
     case K_LCH: { int_text(v + 1, s); text_cat(s, "-"); char n[4]; int_text(v + 4, n); text_cat(s, n); break; }
     case K_CH: int_text(v + 1, s); break;
@@ -546,6 +558,7 @@ static float knob_frac(int pg, int k)
     case K_TEMPO: return (float)v / 160.0f;
     case K_ONOFF: return v ? 1.0f : 0.0f;
     case K_BT: return (float)bt_mode * 0.5f;
+    case K_THRU: return (float)thru * 0.5f;
     case K_BTDEV: { int n = btdev_count(); return n > 1 ? (float)btdev_pick() / (float)(n - 1) : (float)(n > 0); }
     case K_BTLINK: return btdev_ready() ? 1.0f : btdev_busy() ? 0.5f : 0.0f;
     case K_LCH: return (float)v / 12.0f;
@@ -790,6 +803,7 @@ static void knob_turn(int k, int d)
                 bt_mode = m;
             }
         }
+        if (kn->kind == K_THRU) { thru += (d > 0) - (d < 0); thru = thru < 0 ? 0 : thru > 2 ? 2 : thru; }
         if (kn->kind == K_BTDEV && bt_mode == BT_HOST && !btdev_busy()) btdev_choose(btdev_pick() + d);
         if (kn->kind == K_BTLINK && bt_mode == BT_HOST && (d > 0) != (btdev_busy() != 0)) {
             int ev = btdev_save();
