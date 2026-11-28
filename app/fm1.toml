@@ -8,12 +8,15 @@ usb_product = "Expectation Reality FM-1"
 o2 = ["dsp/drums.c", "dsp/groove.c", "dsp/engine.c", "dsp/fx.c", "dsp/dsp_init.c"]   # the sound engine, at -O2
 words = "words.tsv"
 gen = ["tools/gen_font_dejavu.py {gen}/felucca_font.h"]   # the screen's font: DejaVu Sans (app/fonts), as After Images'
-ble = false                    # no Bluetooth: its RAM goes to the room, the delay and the punch-ins' memory
 usb_audio_channels = 2         # one stereo pair: the mix, recorded on a computer
 usb_audio_out = false          # the computer's audio never played through the FM-1 (its ring's RAM kept)
 cpu2 = true                    # the second core renders some of the parts (app_render)
 cpu2_fallback = true           # if it fails, carry on with one core instead of restarting
 cpu2_stack = 8192
+ble = true                     # (the Bluetooth test build) Bluetooth MIDI, a computer, phone or tablet connecting
+ble_stack = "own"              # Henri David's stack (Optimist's): no JieLi library, no task, in the radio's interrupts
+ble_midi_time = true           # each message at the time it was sent (a clock followed over Bluetooth, unbunched)
+ble_diag = false               # the link layer's diagnostics left out (RAM and code)
 audio_ahead = true             # a block rendered ahead: one busy moment (a run of hits starting at once) rides through
                                # instead of dropping; two in a row still drop. 5.8 ms more latency (followed clocks allow for it)
 # the site and firmware.json

@@ -15,8 +15,8 @@ void app_overload(void);
 #define APP_CANVAS_PX (240u * 60u)       /* the screen drawn in bands of 60 rows: the pool's RAM goes to the sound */
 
 /* the store: the settings (the groove playing, the saved ones, MIDI) and the panel's calibration */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xFC000u, 0xDC000u}
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };   /* (OBJ_BLE: the Bluetooth test build's address and pairing) */
+#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u}
 
 /* the contract: the platform calls these */
 void app_init(void);

@@ -164,7 +164,12 @@ static inline float soft(float x)              /* (a last safety, past the limit
 #else
 #define AUDIO_AHEAD_BEATS(bpm) 0.0f
 #endif
-static void midi_send(uint32_t pkt) { plat_midi_send(pkt, TO_USB); }
+#if defined(FM1B_BLE) && FM1B_BLE
+#define MIDI_TO (TO_USB | TO_BLE)       /* (the Bluetooth test build: MIDI out over both) */
+#else
+#define MIDI_TO TO_USB
+#endif
+static void midi_send(uint32_t pkt) { plat_midi_send(pkt, MIDI_TO); }
 static void cc_set(uint8_t *v, uint32_t x) { *v = (uint8_t)(x * 100u / 127u); }
 
 /* MIDI in. After Images' notes, its four layers on LISTEN CH's four channels: heard (busier, the kick leaning into
@@ -264,7 +269,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     midi_in();
     eng.midi_on = set.midi_on; eng.midi_ch = set.out_ch; eng.midi_clock = CLK_OUT;
     {   static int was_out = -1; int out = CLK_OUT;
-        if (was_out >= 0 && out != was_out && set.playing) { if (out) eng.sync_req = 1; plat_midi_send(0x0Fu | (out ? 0xFAu : 0xFCu) << 8, TO_USB); }
+        if (was_out >= 0 && out != was_out && set.playing) { if (out) eng.sync_req = 1; plat_midi_send(0x0Fu | (out ? 0xFAu : 0xFCu) << 8, MIDI_TO); }
         was_out = out;
     }
     engine_block_begin(&eng, nsub);
