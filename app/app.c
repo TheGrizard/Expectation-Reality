@@ -174,7 +174,7 @@ static inline float soft(float x)              /* (a last safety, past the limit
 #define AUDIO_AHEAD_BEATS(bpm) 0.0f
 #endif
 #if defined(FM1B_BLE) && FM1B_BLE
-#define MIDI_TO (TO_USB | TO_BLE)       /* (the Bluetooth test build: MIDI out over both) */
+#define MIDI_TO (TO_USB | TO_BLE)       /* (Bluetooth: MIDI out over USB and Bluetooth) */
 #else
 #define MIDI_TO TO_USB
 #endif
@@ -375,7 +375,7 @@ static const Knob PAGES[NPAGES][4] = {
     { { "LISTEN CH", K_LCH, 2, SO(listen_ch) }, { "OUT CH", K_CH, 2, SO(out_ch) }, { "FOLLOW", K_ONOFF, 0, GO(follow) }, { "", K_NONE, 2, 0 } },
     { { "OUTPUT", K_ROUTE, 2, SO(usb_full) }, { "", K_NONE, 2, 0 }, { "CONTROL", K_REC, 2, SO(usb_full) }, { "GAIN", K_ULVL, 2, SO(usb_lvl) } },
     { { "BT MIDI", K_BT, 2, SO(bt_on) }, { "DEVICE", K_BTDEV, 2, 0 }, { "", K_NONE, 2, 0 }, { "CONNECT", K_BTLINK, 2, 0 } },   /* (the
-                                                  * Bluetooth test build: DEVICE's name has the third's room) */
+                                                  * BLUETOOTH page: DEVICE's name has the third's room) */
 };
 static int page_has_part(int pg) { return pg == PG_SOUND || pg == PG_SEQ || pg == PG_MIX || pg == PG_SENDS; }
 

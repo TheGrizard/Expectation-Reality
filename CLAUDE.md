@@ -128,8 +128,10 @@ Generative at its core, with macros across the main features, as After Images ha
 - ACTIVITY by rank within each pattern: 0 stripped back (each part's core), 100 what 40 was in v0.2.
 - USB AUDIO as After Images: OUTPUT (MIX, or CLEAN: the kit without FX's effects, the speaker too), CONTROL (MASTER
   or FIXED), GAIN.
-- Linking two FM-1s: this one as USB host (fm1-base `usb_host`) through a mains-powered hub, After Images' FM-1 in a
-  hub port; a small host-mode test firmware first. Fallbacks: a computer, AUM on an iPad or an Ableton Move as host.
+- Linking two FM-1s: Bluetooth MIDI (v1.2, as After Images': ARP's fourth page, BLUETOOTH; BT MIDI OFF, FIND ME or
+  HOST, kept in the settings' spare byte with CLOCK THRU; one link at a time; fm1.toml ble_central = 3,
+  ble_midi_time). Both on FIND ME under AUM works too; or one HOST to the other. Wired: a computer, a hub with a USB
+  host, or an Ableton Move.
 
 ## Working rules
 

@@ -28,7 +28,7 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
 - **Punch-ins on the keys:** filters, kill kick, a fill key, glitch, repeats held to the grid, pitch up and down, tape mash, reverse (the whole kit or one part), freeze, swell, crush; on the beat, with a beat light to time them by; tape mash, crush and reverse tuned on their own page.
 - **Randomisers on the black keys:** every hit of a part thrown somewhere new while you hold one.
 - **A kit bus:** a kick-sidechained tape compressor, a room that gates, reverses and freezes, a glitch delay, pans.
-- **A partner to After Images:** follows its clock to the beat and bar and listens to its notes.
+- **A partner to After Images:** follows its clock to the beat and bar and listens to its notes, over USB or Bluetooth.
 
 ## Quick start
 

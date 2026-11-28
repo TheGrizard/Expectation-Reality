@@ -46,6 +46,9 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
   GRANULAR, with GLITCH. The mix balanced as After Images' is, and limited under -1 dBFS.
 - **Plays with After Images.** Follows its MIDI clock to the beat and the bar and hears its notes: busier when it's
   busier, the kick leaning into GROUND, the perc in its key and answering LIGHT.
+- **MIDI over USB or Bluetooth.** Bluetooth MIDI (ARP a fourth time, off until turned on): FIND ME for an iPad (AUM),
+  a Mac or After Images to connect to it, or HOST to connect to After Images itself, no cable and no hub. CLOCK THRU
+  follows a clock on the TRS jack and passes it on.
 - **After Images' look.** The same pages, knobs and names, and its MATRIX turned inside out: every hit knocks a
   square out of the grid.
 
