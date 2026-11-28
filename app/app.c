@@ -242,6 +242,7 @@ static uint8_t balance(void)             /* the split that leaves the busier cor
 static volatile uint32_t c2_late;
 
 static volatile int vol_ready;            /* the volume knob's reading settled (app_frame) */
+static volatile int audio_in;             /* the sound come in at power-on (faded in): drops counted from then */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     static float L[BLKN], R[BLKN];
@@ -256,7 +257,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     if (since_ok < (uint32_t)(0.3f * SR)) {
         if (since_boot < (uint32_t)(0.8f * SR)) since_boot += n; else if (vol_ready) since_ok += n;
         g *= clamp01((float)since_ok / (0.3f * SR));
-    }
+    } else audio_in = 1;
     if (set.usb_full & 1) { float u = (float)set.usb_lvl * 0.01f; g *= u * u; }
     int nsub = (int)(n / BLK);
     if (nsub > ENGINE_SUB) nsub = ENGINE_SUB;
@@ -1419,7 +1420,9 @@ void app_frame(void)
     }
     uint32_t now = plat_ms();
     {   uint32_t xr = plat_xruns();
-        if (xr != xr_seen) { if (save_end && now - save_end < 500u) xr_saves += xr - xr_seen; xr_seen = xr; }
+        if (xr != xr_seen) { if (!audio_in || (save_end && now - save_end < 500u)) xr_saves += xr - xr_seen; xr_seen = xr; }   /* (not
+                                                  * counted: a save's, and any before the sound comes in at power-on,
+                                                  * silent, unheard) */
     }
     input();
     speak();
