@@ -429,24 +429,31 @@ static uint8_t *knob_ptr(int pg, int k)
     return (uint8_t *)&set.cur + kn->off;
 }
 
-static int bt_on = 1;                            /* BLUETOOTH (MIDI's second page): on at every power-on */
-static const char *bt_text(void)                 /* what it's doing: OFF, STARTING, READY (no one connected yet),
-                                                  * LINKED (connected, MIDI not yet listening), CONNECTED, FAILED */
+enum { BT_OFF, BT_FINDME, BT_HOST };
+static int bt_mode = BT_FINDME;                  /* BT MIDI (ARP's BLUETOOTH page), FIND ME at every power-on: OFF; FIND
+                                                  * ME, found by an iPad or a Mac (it waits, advertising); HOST, it looks
+                                                  * for a device (After Images) while the page is up and connects to it.
+                                                  * One link at a time: looking, it can't be found */
+#define bt_on (bt_mode != BT_OFF)
+static const char *bt_state(void)               /* the line under the page's name */
 {
-    if (!FM1B_BLE) return "NONE";
-    if (!bt_on) return "OFF";
+    if (!FM1B_BLE) return "NO BLUETOOTH IN THIS BUILD";
+    if (!bt_on) return "BLUETOOTH IS OFF";
     switch (plat_ble_state()) {
     case BLE_STARTING: return "STARTING";
-    case BLE_FAILED: return "FAILED";
-    case BLE_READY: return plat_ble_connected() ? "CONNECTED" : plat_ble_linked() ? "LINKED" : "READY";
-    default: return "OFF";
+    case BLE_FAILED: return "BLUETOOTH FAILED TO START";
+    case BLE_READY: break;
+    default: return "BLUETOOTH IS OFF";
     }
+    if (bt_mode == BT_HOST) return 0;            /* (the devices' own line: btdev_title) */
+    return plat_ble_connected() ? "CONNECTED" : plat_ble_linked() ? "LINKED, MIDI NOT YET LISTENING"
+                                              : "READY: CONNECT FROM THE IPAD OR MAC";
 }
 
 static void bt_dev_text(char *s)                 /* DEVICE: the one connecting or connected, or the pick of those found */
 {
     char n[21];
-    if (!bt_on) { text_cat(s, "-"); return; }
+    if (bt_mode != BT_HOST) { text_cat(s, "-"); return; }
     if (btdev_busy()) { text_cat(s, btdev_name()); return; }
     if (btdev_found(btdev_pick(), n, 0)) { text_cat(s, n); return; }
     text_cat(s, "SEARCHING");
@@ -487,9 +494,9 @@ static void knob_text(int pg, int k, char *s)
     case K_SCALE: text_cat(s, SCALES[v % NUM_SCALES].name); break;
     case K_TEMPO: if (eng.ext_bpm > 20.0f) { int_text(shown_bpm(), s); text_cat(s, " IN"); } else int_text(40 + v, s); break;
     case K_ONOFF: text_cat(s, v ? "ON" : "OFF"); break;
-    case K_BT: text_cat(s, bt_text()); break;
+    case K_BT: text_cat(s, bt_mode == BT_HOST ? "HOST" : bt_mode == BT_FINDME ? "FIND ME" : "OFF"); break;
     case K_BTDEV: bt_dev_text(s); break;
-    case K_BTLINK: text_cat(s, !bt_on ? "OFF" : btdev_ready() ? "ON" : btdev_busy() ? "WAIT" : "OFF"); break;
+    case K_BTLINK: text_cat(s, bt_mode != BT_HOST ? "-" : btdev_ready() ? "ON" : btdev_busy() ? "WAIT" : "OFF"); break;
     case K_LCH: { int_text(v + 1, s); text_cat(s, "-"); char n[4]; int_text(v + 4, n); text_cat(s, n); break; }
     case K_CH: int_text(v + 1, s); break;
     default: int_text(v, s); break;
@@ -538,7 +545,7 @@ static float knob_frac(int pg, int k)
     case K_SCALE: return (float)v / (NUM_SCALES - 1);
     case K_TEMPO: return (float)v / 160.0f;
     case K_ONOFF: return v ? 1.0f : 0.0f;
-    case K_BT: return bt_on ? 1.0f : 0.0f;
+    case K_BT: return (float)bt_mode * 0.5f;
     case K_BTDEV: { int n = btdev_count(); return n > 1 ? (float)btdev_pick() / (float)(n - 1) : (float)(n > 0); }
     case K_BTLINK: return btdev_ready() ? 1.0f : btdev_busy() ? 0.5f : 0.0f;
     case K_LCH: return (float)v / 12.0f;
@@ -774,9 +781,17 @@ static void knob_turn(int k, int d)
     if (kn->kind == K_NONE) return;
     if (kn->kind >= K_BT) {                      /* (Bluetooth: not settings. BT MIDI on or off, it starts at every
                                                   * power-on; DEVICE the one found to connect to; CONNECT it, or let go) */
-        if (kn->kind == K_BT && d && (d > 0) != bt_on) { bt_on = d > 0; if (FM1B_BLE) plat_ble_enable(bt_on); }
-        if (kn->kind == K_BTDEV && !btdev_busy()) btdev_choose(btdev_pick() + d);
-        if (kn->kind == K_BTLINK && bt_on && (d > 0) != (btdev_busy() != 0)) {
+        if (kn->kind == K_BT) {
+            int m = bt_mode + (d > 0) - (d < 0);
+            m = m < BT_OFF ? BT_OFF : m > BT_HOST ? BT_HOST : m;
+            if (m != bt_mode) {
+                if (bt_mode == BT_HOST && btdev_busy()) btdev_save();   /* (out of HOST: After Images let go) */
+                if (FM1B_BLE && (m == BT_OFF) != (bt_mode == BT_OFF)) plat_ble_enable(m != BT_OFF);
+                bt_mode = m;
+            }
+        }
+        if (kn->kind == K_BTDEV && bt_mode == BT_HOST && !btdev_busy()) btdev_choose(btdev_pick() + d);
+        if (kn->kind == K_BTLINK && bt_mode == BT_HOST && (d > 0) != (btdev_busy() != 0)) {
             int ev = btdev_save();
             if (ev == BTDEV_NO_DEVICE) app_say("BT MIDI", "NO DEVICE FOUND");
         }
@@ -1362,7 +1377,8 @@ static void draw_panel_rows(int y0)
         char bt[32];
         const char *h = HINT[pg];
         if (pg == PG_BT) {                       /* (what Bluetooth is doing: LOOKING FOR MIDI DEVICES, CONNECTED: ...) */
-            if (!bt_on) { bt[0] = 0; text_cat(bt, "BLUETOOTH IS OFF"); }
+            const char *st = bt_state();
+            if (st) { bt[0] = 0; text_cat(bt, st); }
             else { btdev_title(bt); for (char *c = bt; *c; c++) if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 32); }
             h = bt;
         }
@@ -1489,7 +1505,7 @@ void app_frame(void)
     }
     input();
     {   int ev;                                  /* Bluetooth MIDI devices: looked for while the BLUETOOTH page is up */
-        btdev_page(ui.page == PG_BT && bt_on);
+        btdev_page(ui.page == PG_BT && bt_mode == BT_HOST);
         while ((ev = btdev_event()) != BTDEV_NONE)
             if (ev != BTDEV_COMPUTER && ev != BTDEV_COMPUTER_GONE) app_say("BT MIDI", btdev_word(ev));
     }

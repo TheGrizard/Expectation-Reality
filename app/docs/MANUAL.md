@@ -486,20 +486,20 @@ from After Images' GROUND).
 
 **ARP a fourth time: BLUETOOTH** (the Bluetooth test build only): Expectation Reality connects to After Images over
 Bluetooth itself, no cable, no hub, no pairing.
-- **BT MIDI**: what Bluetooth is doing for a phone or computer connecting to the FM-1 (STARTING, READY, LINKED,
-  CONNECTED, FAILED). Left switches Bluetooth OFF altogether, right back on. It starts at every power-on.
-- **DEVICE**: while this page is up it looks for Bluetooth MIDI devices nearby (and can't be found itself); turn to choose one (After Images
+- **BT MIDI**: OFF, FIND ME or HOST. FIND ME (at every power-on): the FM-1 waits to be found by an iPad (AUM's
+  Bluetooth MIDI panel) or a Mac, as "FM-1" and four characters. HOST: it looks for After Images and connects to it
+  (DEVICE, CONNECT). The line under the page's name says what's happening (READY, CONNECTED, LOOKING FOR MIDI
+  DEVICES...).
+- **DEVICE** (HOST): while this page is up it looks for Bluetooth MIDI devices nearby; turn to choose one (After Images
   shows as "FM-1" and four characters, the name on its own BLUETOOTH page).
-- **CONNECT**: right connects to it (WAIT, then ON), left lets it go. The line under the page name says what's
+- **CONNECT** (HOST): right connects to it (WAIT, then ON), left lets it go. The line under the page name says what's
   happening: LOOKING FOR MIDI DEVICES, CONNECTING, CONNECTED and the name.
 
 Once connected, After Images' clock, start and stop and notes come in over it as over USB (set CLOCK to IN on the MIDI
 page), and the clock is followed by the time After Images sent each tick, so Bluetooth's uneven delivery doesn't make
 the tempo wobble.
 
-Bluetooth holds one connection at a time: connected to After Images, an iPad or computer can't connect too, and while
-this page is on screen (looking for devices) the FM-1 can't be found. To connect from an iPad (AUM's Bluetooth MIDI
-panel) or a Mac, leave this page and let After Images go first.
+Bluetooth holds one connection at a time: to After Images (HOST) or from an iPad or Mac (FIND ME), not both.
 
 **ARP a third time: USB AUDIO**: OUTPUT · CONTROL · GAIN, as After Images has it. Plugged into a computer the FM-1 is
 a stereo audio input.

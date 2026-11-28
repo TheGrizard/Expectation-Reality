@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 # (the Bluetooth test build) ARP's BLUETOOTH page: it looks for Bluetooth MIDI devices while up, DEVICE shows the one
-# found, CONNECT connects to it and lets it go; a clock from the device followed; BT MIDI off and on
+# found (in HOST), CONNECT connects to it and lets it go; FIND ME found by an iPad; a clock from the device followed; BT MIDI off and on
 wait 2500
 tap ARP
 wait 100
@@ -13,6 +13,14 @@ tap ARP
 tap ARP
 wait 1500
 expect page 17
+shot bt_findme.png
+ble connect
+wait 200
+shot bt_ipad.png
+ble disconnect
+wait 200
+turn K1 1
+wait 1500
 shot bt_found.png
 turn K4 1
 wait 600
@@ -409,7 +417,7 @@ expect clockbpm <122
 turn K4 -1
 wait 200
 expect ble_dev <4
-turn K1 -1
+turn K1 -2
 wait 200
 shot bt_off.png
 turn K1 1
