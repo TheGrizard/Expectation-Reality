@@ -1,0 +1,419 @@
+# SPDX-License-Identifier: MPL-2.0
+# (the Bluetooth test build) ARP's BLUETOOTH page: it looks for Bluetooth MIDI devices while up, DEVICE shows the one
+# found, CONNECT connects to it and lets it go; a clock from the device followed; BT MIDI off and on
+wait 2500
+tap ARP
+wait 100
+expect page 14
+turn K1 1
+wait 100
+expect sync 1
+tap ARP
+tap ARP
+tap ARP
+wait 1500
+expect page 17
+shot bt_found.png
+turn K4 1
+wait 600
+expect ble_dev 4
+shot bt_connected.png
+midi BLE-DEV FA 00 00
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+midi BLE-DEV F8 00 00
+wait 19
+expect playing 1
+expect clockbpm >116
+expect clockbpm <122
+turn K4 -1
+wait 200
+expect ble_dev <4
+turn K1 -1
+wait 200
+shot bt_off.png
+turn K1 1
+wait 1500
+tap HOME
+wait 200
+expect page 0

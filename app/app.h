@@ -12,6 +12,7 @@ void app_splash(void);
 void app_overload(void);
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 #define APP_TOUCH                        /* velocity and pressure from the keys (lib/touch.h) */
+#define APP_BTDEV                        /* (the Bluetooth test build) Bluetooth MIDI devices: lib/btdev.h */
 #define APP_CANVAS_PX (240u * 60u)       /* the screen drawn in bands of 60 rows: the pool's RAM goes to the sound */
 
 /* the store: the settings (the groove playing, the saved ones, MIDI) and the panel's calibration */

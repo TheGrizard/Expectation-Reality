@@ -482,11 +482,20 @@ A direct link through a powered USB hub (this FM-1 as the host) is planned; it n
 - **CC IN**: CC 20-23 move the macros, 24-27 the effects (REVERB SIZE, DELAY TIME, PAN AMOUNT, COMP AMOUNT), 28-31 MOTION.
 
 **ARP again: CHANNELS**: LISTEN CH (the four channels After Images' layers come on), OUT CH, FOLLOW (the perc's key
-from After Images' GROUND), and on the Bluetooth test build BT MIDI: what Bluetooth is doing (STARTING, READY:
-waiting for a phone or computer, LINKED: connected but MIDI not yet listening, CONNECTED, FAILED), turned left to
-switch it OFF and right to switch it back on. Bluetooth starts at every power-on. Connect from the other end (a
-Bluetooth MIDI app on an iPad, Audio MIDI Setup on a Mac): the FM-1 shows up there by name. MIDI (clock and notes)
-goes both ways over it, as over USB.
+from After Images' GROUND).
+
+**ARP a fourth time: BLUETOOTH** (the Bluetooth test build only): Expectation Reality connects to After Images over
+Bluetooth itself, no cable, no hub, no pairing.
+- **BT MIDI**: what Bluetooth is doing for a phone or computer connecting to the FM-1 (STARTING, READY, LINKED,
+  CONNECTED, FAILED). Left switches Bluetooth OFF altogether, right back on. It starts at every power-on.
+- **DEVICE**: while this page is up it looks for Bluetooth MIDI devices nearby; turn to choose one (After Images
+  shows as "FM-1" and four characters, the name on its own BLUETOOTH page).
+- **CONNECT**: right connects to it (WAIT, then ON), left lets it go. The line under the page name says what's
+  happening: LOOKING FOR MIDI DEVICES, CONNECTING, CONNECTED and the name.
+
+Once connected, After Images' clock, start and stop and notes come in over it as over USB (set CLOCK to IN on the MIDI
+page), and the clock is followed by the time After Images sent each tick, so Bluetooth's uneven delivery doesn't make
+the tempo wobble. A phone or computer can still connect to the FM-1 at the same time.
 
 **ARP a third time: USB AUDIO**: OUTPUT · CONTROL · GAIN, as After Images has it. Plugged into a computer the FM-1 is
 a stereo audio input.

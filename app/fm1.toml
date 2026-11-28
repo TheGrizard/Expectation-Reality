@@ -15,6 +15,7 @@ cpu2_fallback = true           # if it fails, carry on with one core instead of 
 cpu2_stack = 8192
 ble = true                     # (the Bluetooth test build) Bluetooth MIDI, a computer, phone or tablet connecting
 ble_stack = "own"              # Henri David's stack (Optimist's): no JieLi library, no task, in the radio's interrupts
+ble_central = 3                # and it connects to one itself (After Images): the central, no pairing
 ble_midi_time = true           # each message at the time it was sent (a clock followed over Bluetooth, unbunched)
 ble_diag = false               # the link layer's diagnostics left out (RAM and code)
 audio_ahead = true             # a block rendered ahead: one busy moment (a run of hits starting at once) rides through
