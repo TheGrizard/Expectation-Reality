@@ -38,7 +38,10 @@ typedef struct {
                                                   * CLEAN, the kit without FX's effects), and GAIN; SCREEN's BRIGHT */
     Groove cur;
     Groove saved[NSAVED];
-    uint8_t style, sends, rsv[2];        /* sends: PERSONALITY's SENDS, 0 DRY, 1 DEALT (a spare byte, 0 in older settings: DRY).
+    uint8_t style, sends, bt_on, rsv1;   /* sends: PERSONALITY's SENDS, 0 DRY, 1 DEALT (a spare byte, 0 in older settings: DRY).
+                                          * bt_on: BT MIDI (ARP four times), bits 0-1: 0 OFF, 1 FIND ME, 2 HOST; bit 2 CLOCK
+                                          * THRU (with sync IN), as After Images keeps them. A spare byte, 0 in older
+                                          * settings: Bluetooth off, the size and version unchanged.
                                           * style: SCREEN's STYLE: 0 KNOCKOUT (a hit knocks its square out), 1 TONES (the squares in
                                           * greys, a hit flooding one with its colour, fading back to its grey) */
     uint8_t mash, crush_bits, crush_rate, rev_to;   /* (5) FX's PUNCH-INS page: TAPE MASH (0-100), CRUSH BITS (1-12),
@@ -62,9 +65,13 @@ static int store_ok = 1;
 static uint32_t autosave_at;
 #define AUTOSAVE_MS 8000u
 enum { SYNC_INT, SYNC_IN, SYNC_OUT, NSYNC };
-static const char *const SYNC_NAME[NSYNC] = { "INT", "IN", "OUT" };
+static const char *const SYNC_NAME[NSYNC + 1] = { "INT", "IN", "OUT", "THRU" };   /* (THRU: IN, passing the clock on) */
 #define CLK_IN (set.sync == SYNC_IN)
 #define CLK_OUT (set.sync == SYNC_OUT)
+#define CLK_THRU (set.sync == SYNC_IN && (set.bt_on >> 2 & 1u))   /* CLOCK THRU: following, and the clock, start, stop and
+                                                  * song position passed on to USB and Bluetooth, never back where they
+                                                  * came from (a clock on the TRS jack on to After Images, say) */
+#define BT_MODE (set.bt_on & 3u)                 /* BT MIDI: 0 OFF, 1 FIND ME, 2 HOST */
 
 static void settings_defaults(void)
 {
@@ -118,6 +125,7 @@ static void settings_load(void)
         if (settings_ok()) store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
     }
     else n = -1;
+    if (set.bt_on > 7u || (set.bt_on & 3u) > 2u) set.bt_on = 0;
     if (n < 0 || !settings_ok()) {
         settings_defaults();
         store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
@@ -180,20 +188,13 @@ static volatile float ext_bpm; static volatile uint32_t ext_at, ext_last;
 static uint32_t clk_n;
 static int shown_bpm(void) { return eng.ext_bpm > 20.0f ? (int)(eng.ext_bpm + 0.5f) : 40 + set.cur.tempo; }
 
-static int thru = 1;                             /* THRU (ARP's CHANNELS page; the Bluetooth test build, not saved):
-                                                  * 0 OFF, 1 CLOCK (clock, start, stop, song position), 2 ALL: what comes
-                                                  * in (the TRS jack, USB, Bluetooth) passed on to the others, never back
-                                                  * where it came from: a clock on the jack to After Images over
-                                                  * Bluetooth */
-static const char *const THRU_NAME[3] = { "OFF", "CLOCK", "ALL" };
-
 static void midi_in(void)
 {
     uint32_t pkt; int port;
     while (plat_midi_in(&pkt, &port)) {
         uint32_t st = (pkt >> 8) & 0xFFu, d1 = (pkt >> 16) & 0x7Fu, d2 = pkt >> 24 & 0x7Fu, ch = st & 15u, ty = st & 0xF0u;
-        if (thru == 2 || (thru == 1 && !CLK_OUT && (st == 0xF8u || st == 0xFAu || st == 0xFBu || st == 0xFCu || st == 0xF2u))) {
-            uint32_t to = MIDI_TO & ~plat_midi_in_from();   /* (our own clock, CLOCK OUT, not doubled by another) */
+        if (CLK_THRU && (st == 0xF8u || st == 0xFAu || st == 0xFBu || st == 0xFCu || st == 0xF2u)) {
+            uint32_t to = MIDI_TO & ~plat_midi_in_from();   /* (CLOCK THRU: never back where it came from) */
             if (to) plat_midi_send(pkt & ~0xF0u, to);       /* (cable 0) */
         }
         if (st == 0xF8u) {
@@ -347,7 +348,7 @@ static const char *const PAGE_NAME[NPAGES] = { "HOME", "SOUND", "GROOVE", "MIX",
 static const uint8_t PAGE_BTN[NPAGES] = { B_HOME, B_EDIT, B_SEQ, B_ENV, B_FX, B_FX, B_FX, B_FX, B_FX, B_LFO, B_GLO, B_GLO, B_GLO, B_GLO, B_ARP, B_ARP, B_ARP, B_ARP };
 enum { K_NONE, K_PCT, K_ENGINE, K_GEN, K_LEN, K_RATE, K_PITCH, K_PAN, K_TONE, K_SEND, K_RT, K_CT, K_DT, K_PT, K_DTIME,
        K_KEY, K_SCALE, K_TEMPO, K_ONOFF, K_SYNC, K_LCH, K_CH, K_PEGN, K_REC, K_ULVL, K_DECAY, K_ROUTE, K_STYLE, K_GENRE, K_DEALT,
-       K_BITS, K_CRATE, K_REVTO, K_BT, K_BTDEV, K_BTLINK, K_THRU };   /* (K_BT on: not settings) */
+       K_BITS, K_CRATE, K_REVTO, K_BT, K_BTDEV, K_BTLINK };   /* (K_BT on: Bluetooth's) */
 typedef struct { const char *name; uint8_t kind, where; uint16_t off; } Knob;   /* where: 0 the groove, 1 the part, 2 the settings */
 #define GO(f) (uint16_t)__builtin_offsetof(Groove, f)
 #define PO(f) (uint16_t)__builtin_offsetof(PartP, f)
@@ -371,9 +372,9 @@ static const Knob PAGES[NPAGES][4] = {
     { { "COUNT", K_PEGN, 2, SO(peg_n) }, { "FADE", K_PCT, 2, SO(fade) }, { "BRIGHT", K_PCT, 2, SO(bright) }, { "STYLE", K_STYLE, 2, SO(style) } },
     { { "KEY", K_KEY, 0, GO(key) }, { "SCALE", K_SCALE, 0, GO(scale) }, { "SWING", K_PCT, 0, GO(swing) }, { "TEMPO", K_TEMPO, 0, GO(tempo) } },
     { { "CLOCK", K_SYNC, 2, SO(sync) }, { "NOTES OUT", K_ONOFF, 2, SO(midi_on) }, { "LISTEN", K_ONOFF, 2, SO(listen) }, { "CC IN", K_ONOFF, 2, SO(cc_in) } },
-    { { "LISTEN CH", K_LCH, 2, SO(listen_ch) }, { "OUT CH", K_CH, 2, SO(out_ch) }, { "FOLLOW", K_ONOFF, 0, GO(follow) }, { "THRU", K_THRU, 2, 0 } },
+    { { "LISTEN CH", K_LCH, 2, SO(listen_ch) }, { "OUT CH", K_CH, 2, SO(out_ch) }, { "FOLLOW", K_ONOFF, 0, GO(follow) }, { "", K_NONE, 2, 0 } },
     { { "OUTPUT", K_ROUTE, 2, SO(usb_full) }, { "", K_NONE, 2, 0 }, { "CONTROL", K_REC, 2, SO(usb_full) }, { "GAIN", K_ULVL, 2, SO(usb_lvl) } },
-    { { "BT MIDI", K_BT, 2, 0 }, { "DEVICE", K_BTDEV, 2, 0 }, { "", K_NONE, 2, 0 }, { "CONNECT", K_BTLINK, 2, 0 } },   /* (the
+    { { "BT MIDI", K_BT, 2, SO(bt_on) }, { "DEVICE", K_BTDEV, 2, 0 }, { "", K_NONE, 2, 0 }, { "CONNECT", K_BTLINK, 2, 0 } },   /* (the
                                                   * Bluetooth test build: DEVICE's name has the third's room) */
 };
 static int page_has_part(int pg) { return pg == PG_SOUND || pg == PG_SEQ || pg == PG_MIX || pg == PG_SENDS; }
@@ -440,34 +441,56 @@ static uint8_t *knob_ptr(int pg, int k)
     return (uint8_t *)&set.cur + kn->off;
 }
 
-enum { BT_OFF, BT_FINDME, BT_HOST };
-static int bt_mode = BT_FINDME;                  /* BT MIDI (ARP's BLUETOOTH page), FIND ME at every power-on: OFF; FIND
-                                                  * ME, found by an iPad or a Mac (it waits, advertising); HOST, it looks
+enum { BT_OFF, BT_FINDME, BT_HOST };            /* BT MIDI (ARP four times; kept): OFF; FIND ME, found by an iPad, a Mac
+                                                  * or another FM-1 set to HOST (it waits, advertising); HOST, it looks
                                                   * for a device (After Images) while the page is up and connects to it.
-                                                  * One link at a time: looking, it can't be found */
-#define bt_on (bt_mode != BT_OFF)
-static const char *bt_state(void)               /* the line under the page's name */
+                                                  * One link at a time: looking, it can't be found. As After Images' */
+#define BT_ON (BT_MODE != BT_OFF)
+int app_ble_load(struct plat_ble_rec *r) { (void)r; return 0; }   /* (Bluetooth's record kept nowhere: no pairing, and
+                                                  * the address and the name come from this FM-1's own ID every start) */
+int app_ble_save(const struct plat_ble_rec *r) { (void)r; return 1; }
+int app_bt_at_boot(void) { return FM1B_BLE && BT_ON; }
+
+static const char *bt_hint(void)                 /* the line under the page's name: this FM-1's name as an iPad, a Mac or
+                                                  * After Images lists it ("FM-1 " and four hex digits from its own ID,
+                                                  * device/bt_own.c's), and whether anything is connected; in HOST the
+                                                  * devices' line (LOOKING FOR MIDI DEVICES, CONNECTED: ...). As After Images' */
 {
-    if (!FM1B_BLE) return "NO BLUETOOTH IN THIS BUILD";
-    if (!bt_on) return "BLUETOOTH IS OFF";
-    switch (plat_ble_state()) {
-    case BLE_STARTING: return "STARTING";
-    case BLE_FAILED: return "BLUETOOTH FAILED TO START";
-    case BLE_READY: break;
-    default: return "BLUETOOTH IS OFF";
+    static char s[40];
+    static const char hex[] = "0123456789ABCDEF";
+    const uint8_t *u = plat_chip_uid();
+    uint32_t h = 0, i = 1;
+    while (u && i < 16u && u[i] == u[0]) i++;
+    s[0] = 0;
+    if (!FM1B_BLE) { text_cat(s, "NO BLUETOOTH IN THIS BUILD"); return s; }
+    if (!BT_ON) { text_cat(s, "OFF: THE RADIO QUIET"); return s; }
+    int st = plat_ble_state();
+    if (st != BLE_READY) { text_cat(s, st == BLE_FAILED ? "BLUETOOTH FAILED TO START" : "STARTING"); return s; }
+    if (BT_MODE == BT_HOST) {
+        btdev_title(s);
+        for (char *c = s; *c; c++) if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 32);
+        return s;
     }
-    if (bt_mode == BT_HOST) return 0;            /* (the devices' own line: btdev_title) */
-    return plat_ble_connected() ? "CONNECTED" : plat_ble_linked() ? "LINKED, MIDI NOT YET LISTENING"
-                                              : "READY: CONNECT FROM THE IPAD OR MAC";
+    text_cat(s, "FM-1 ");
+    if (u && i < 16u) {
+        char n[5];
+        h = 2166136261u;
+        for (i = 0; i < 16u; i++) h = (h ^ u[i]) * 16777619u;
+        h ^= h >> 16;
+        for (i = 0; i < 4u; i++) n[i] = hex[h >> (12u - 4u * i) & 15u];
+        n[4] = 0; text_cat(s, n);
+    }
+    text_cat(s, plat_ble_connected() ? ": CONNECTED" : plat_ble_linked() ? ": LINKED" : ": WAITING");
+    return s;
 }
 
 static void bt_dev_text(char *s)                 /* DEVICE: the one connecting or connected, or the pick of those found */
 {
     char n[21];
-    if (bt_mode != BT_HOST) { text_cat(s, "-"); return; }
+    if (BT_MODE != BT_HOST) { text_cat(s, "-"); return; }
     if (btdev_busy()) { text_cat(s, btdev_name()); return; }
     if (btdev_found(btdev_pick(), n, 0)) { text_cat(s, n); return; }
-    text_cat(s, "SEARCHING");
+    text_cat(s, plat_ble_state() == BLE_READY ? "SEARCHING" : "-");
 }
 
 static void knob_text(int pg, int k, char *s)
@@ -483,7 +506,7 @@ static void knob_text(int pg, int k, char *s)
     case K_ULVL: int_text(v, s); break;
     case K_TONE: if (v >= 48 && v <= 52) text_cat(s, "OPEN"); else { text_cat(s, v < 50 ? "LP " : "HP "); int_text(v < 50 ? (50 - v) * 2 : (v - 50) * 2, s + strlen_(s)); } break;
     case K_PEGN: int_text(PEG_NS[v % NPEG_NS], s); break;
-    case K_SYNC: text_cat(s, SYNC_NAME[v % NSYNC]); break;
+    case K_SYNC: text_cat(s, SYNC_NAME[CLK_THRU ? NSYNC : v % NSYNC]); break;
     case K_ENGINE: text_cat(s, ENGINE_NAME[v % NUM_ENGINES]); break;
     case K_GEN: text_cat(s, GEN_NAME[v % NUM_GENS]); break;
     case K_LEN: int_text(v, s); break;
@@ -505,10 +528,9 @@ static void knob_text(int pg, int k, char *s)
     case K_SCALE: text_cat(s, SCALES[v % NUM_SCALES].name); break;
     case K_TEMPO: if (eng.ext_bpm > 20.0f) { int_text(shown_bpm(), s); text_cat(s, " IN"); } else int_text(40 + v, s); break;
     case K_ONOFF: text_cat(s, v ? "ON" : "OFF"); break;
-    case K_BT: text_cat(s, bt_mode == BT_HOST ? "HOST" : bt_mode == BT_FINDME ? "FIND ME" : "OFF"); break;
+    case K_BT: text_cat(s, BT_MODE == BT_HOST ? "HOST" : BT_MODE == BT_FINDME ? "FIND ME" : "OFF"); break;
     case K_BTDEV: bt_dev_text(s); break;
-    case K_THRU: text_cat(s, THRU_NAME[thru]); break;
-    case K_BTLINK: text_cat(s, bt_mode != BT_HOST ? "-" : btdev_ready() ? "ON" : btdev_busy() ? "WAIT" : "OFF"); break;
+    case K_BTLINK: text_cat(s, BT_MODE != BT_HOST ? "-" : btdev_ready() ? "ON" : btdev_busy() ? "WAIT" : "OFF"); break;
     case K_LCH: { int_text(v + 1, s); text_cat(s, "-"); char n[4]; int_text(v + 4, n); text_cat(s, n); break; }
     case K_CH: int_text(v + 1, s); break;
     default: int_text(v, s); break;
@@ -537,7 +559,7 @@ static float knob_frac(int pg, int k)
     case K_ROUTE: return (float)(v >> 1 & 1);
     case K_STYLE: return (float)v;
     case K_PEGN: return (float)v / (NPEG_NS - 1);
-    case K_SYNC: return (float)v / (NSYNC - 1);
+    case K_SYNC: return (float)(CLK_THRU ? NSYNC : v) / NSYNC;
     case K_ENGINE: return (float)eng_pos((int)(v % NUM_ENGINES)) / (NUM_ENGINES - 1);
     case K_GEN: return (float)v / (NUM_GENS - 1);
     case K_LEN: return (float)(v - MINLEN) / (float)(MAXLEN - MINLEN);
@@ -557,8 +579,7 @@ static float knob_frac(int pg, int k)
     case K_SCALE: return (float)v / (NUM_SCALES - 1);
     case K_TEMPO: return (float)v / 160.0f;
     case K_ONOFF: return v ? 1.0f : 0.0f;
-    case K_BT: return (float)bt_mode * 0.5f;
-    case K_THRU: return (float)thru * 0.5f;
+    case K_BT: return (float)BT_MODE * 0.5f;
     case K_BTDEV: { int n = btdev_count(); return n > 1 ? (float)btdev_pick() / (float)(n - 1) : (float)(n > 0); }
     case K_BTLINK: return btdev_ready() ? 1.0f : btdev_busy() ? 0.5f : 0.0f;
     case K_LCH: return (float)v / 12.0f;
@@ -790,22 +811,20 @@ static void select_part(int p)
 static void knob_turn(int k, int d)
 {
     const Knob *kn = knob_of(ui.page, k); uint8_t *p = knob_ptr(ui.page, k); uint8_t was = p ? *p : 0;
-    int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : *p, lo = 0, hi = 100, step = 2, wrap = 0;
+    int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : kn->kind == K_SYNC && CLK_THRU ? NSYNC : *p, lo = 0, hi = 100, step = 2, wrap = 0;
     if (kn->kind == K_NONE) return;
-    if (kn->kind >= K_BT) {                      /* (Bluetooth: not settings. BT MIDI on or off, it starts at every
-                                                  * power-on; DEVICE the one found to connect to; CONNECT it, or let go) */
-        if (kn->kind == K_BT) {
-            int m = bt_mode + (d > 0) - (d < 0);
+    if (kn->kind >= K_BT) {                      /* (Bluetooth: BT MIDI, kept; DEVICE the one found to connect to;
+                                                  * CONNECT it, or let it go) */
+        if (kn->kind == K_BT) {                  /* (kept: settings_apply switches the radio) */
+            int m = (int)BT_MODE + (d > 0) - (d < 0);
             m = m < BT_OFF ? BT_OFF : m > BT_HOST ? BT_HOST : m;
-            if (m != bt_mode) {
-                if (bt_mode == BT_HOST && btdev_busy()) btdev_save();   /* (out of HOST: After Images let go) */
-                if (FM1B_BLE && (m == BT_OFF) != (bt_mode == BT_OFF)) plat_ble_enable(m != BT_OFF);
-                bt_mode = m;
+            if (m != (int)BT_MODE) {
+                set.bt_on = (uint8_t)((set.bt_on & ~3u) | (unsigned)m);
+                autosave_at = plat_ms() + AUTOSAVE_MS; settings_apply();
             }
         }
-        if (kn->kind == K_THRU) { thru += (d > 0) - (d < 0); thru = thru < 0 ? 0 : thru > 2 ? 2 : thru; }
-        if (kn->kind == K_BTDEV && bt_mode == BT_HOST && !btdev_busy()) btdev_choose(btdev_pick() + d);
-        if (kn->kind == K_BTLINK && bt_mode == BT_HOST && (d > 0) != (btdev_busy() != 0)) {
+        if (kn->kind == K_BTDEV && BT_MODE == BT_HOST && !btdev_busy()) btdev_choose(btdev_pick() + d);
+        if (kn->kind == K_BTLINK && BT_MODE == BT_HOST && (d > 0) != (btdev_busy() != 0)) {
             int ev = btdev_save();
             if (ev == BTDEV_NO_DEVICE) app_say("BT MIDI", "NO DEVICE FOUND");
         }
@@ -817,7 +836,7 @@ static void knob_turn(int k, int d)
     case K_REC: case K_ROUTE: case K_STYLE: hi = 1; step = 1; break;
     case K_ULVL: step = 5; break;
     case K_PEGN: hi = NPEG_NS - 1; step = 1; break;
-    case K_SYNC: hi = NSYNC - 1; step = 1; break;
+    case K_SYNC: hi = NSYNC; step = 1; break;   /* (INT, IN, OUT, THRU) */
     case K_ENGINE: hi = NUM_ENGINES - 1; step = 1; wrap = 1; break;
     case K_GEN: hi = NUM_GENS - 1; step = 1; wrap = 1; break;
     case K_LEN: lo = MINLEN; hi = MAXLEN; step = 1; break;
@@ -850,6 +869,10 @@ static void knob_turn(int k, int d)
     else if (kn->kind == K_ROUTE) *p = (uint8_t)((*p & 1u) | (unsigned)v << 1);
     else if (kn->kind == K_RATE) *p = RATE_ORD[v];
     else if (kn->kind == K_ENGINE) *p = ENG_ORD[v];
+    else if (kn->kind == K_SYNC) {               /* THRU: IN, with bt_on's bit 2 */
+        set.sync = (uint8_t)(v == NSYNC ? SYNC_IN : v);
+        set.bt_on = (uint8_t)((set.bt_on & 3u) | (v == NSYNC ? 4u : 0u));
+    }
     else *p = (uint8_t)v;
     if (kn->kind == K_ENGINE) groove_part_engine(&set.cur, ui.sel);   /* (a new engine: its colours dealt to suit) */
     if (kn->kind == K_GENRE && v != was && !set.playing)   /* (stopped: a personality's own tempo when you choose it;
@@ -869,6 +892,14 @@ static void knob_turn(int k, int d)
 
 static void settings_apply(void)
 {
+    {   static int bt_was = -1;                  /* BT MIDI: the radio on or off, out of HOST the device let go (at the
+                                                  * start Bluetooth starts by itself when on: APP_BLE_AT_BOOT) */
+        if ((int)BT_MODE != bt_was) {
+            if (bt_was == BT_HOST && btdev_busy()) btdev_save();
+            if (FM1B_BLE && bt_was >= 0 && (BT_MODE != 0) != (bt_was != 0)) plat_ble_enable(BT_MODE != 0);
+            bt_was = (int)BT_MODE;
+        }
+    }
     plat_usb_audio_full(set.usb_full & 1);
     eng.clean = set.usb_full >> 1 & 1;   /* OUTPUT CLEAN: the kit without FX's effects, to the computer and the speaker */
     groove_sends = set.sends;            /* PERSONALITY's SENDS: REC deals the sends (DEALT), or every part dry (DRY) */
@@ -1388,13 +1419,9 @@ static void draw_panel_rows(int y0)
             "THIS PART INTO EACH EFFECT", "THE WHOLE KIT'S EFFECTS", "EACH EFFECT'S KIND", "THE DELAY, IN TIME", "THE WHITE KEYS' EFFECTS",
             "HOW THE PARTS MOVE", "WHERE THE GROOVE GOES", "WHAT REC DEALS", "THE SQUARES", "THE PERC'S NOTES, THE TEMPO",
             "SYNC, AND AFTER IMAGES HEARD", "AFTER IMAGES' LAYERS, THE DRUMS OUT", "THE RECORDING'S LEVEL", "" };
-        char bt[32];
         const char *h = HINT[pg];
         if (pg == PG_BT) {                       /* (what Bluetooth is doing: LOOKING FOR MIDI DEVICES, CONNECTED: ...) */
-            const char *st = bt_state();
-            if (st) { bt[0] = 0; text_cat(bt, st); }
-            else { btdev_title(bt); for (char *c = bt; *c; c++) if (*c >= 'a' && *c <= 'z') *c = (char)(*c - 32); }
-            h = bt;
+            h = bt_hint();
         }
         cv_text(6, y0 + 26, &FONT_XS, h, dim(C_SUB, 0.8f));
     }
@@ -1519,7 +1546,7 @@ void app_frame(void)
     }
     input();
     {   int ev;                                  /* Bluetooth MIDI devices: looked for while the BLUETOOTH page is up */
-        btdev_page(ui.page == PG_BT && bt_mode == BT_HOST);
+        btdev_page(ui.page == PG_BT && BT_MODE == BT_HOST);
         while ((ev = btdev_event()) != BTDEV_NONE)
             if (ev != BTDEV_COMPUTER && ev != BTDEV_COMPUTER_GONE) app_say("BT MIDI", btdev_word(ev));
     }
@@ -1587,6 +1614,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "room")) *got = set.cur.room;
     else if (!strcmp(what, "comp_t")) *got = set.cur.comp_t;
     else if (!strcmp(what, "sync")) *got = set.sync;
+    else if (!strcmp(what, "thru")) *got = CLK_THRU;
+    else if (!strcmp(what, "bt_on")) *got = (int)BT_MODE;
     else if (!strcmp(what, "palette")) *got = set.palette;
     else if (!strcmp(what, "peg_n")) *got = set.peg_n;
     else if (!strcmp(what, "hist")) *got = hist_n;

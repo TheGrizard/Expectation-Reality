@@ -12,12 +12,17 @@ void app_splash(void);
 void app_overload(void);
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 #define APP_TOUCH                        /* velocity and pressure from the keys (lib/touch.h) */
-#define APP_BTDEV                        /* (the Bluetooth test build) Bluetooth MIDI devices: lib/btdev.h */
+/* Bluetooth MIDI (fm1.toml ble, the own stack): off unless BT MIDI is FIND ME or HOST (ARP four times); its record
+ * kept nowhere (no pairing: nothing to keep, app.c app_ble_load). As After Images' */
+#define APP_BLE_STORE
+#define APP_BTDEV                        /* HOST: Bluetooth MIDI devices found and connected (lib/btdev.h) */
+int app_bt_at_boot(void);
+#define APP_BLE_AT_BOOT (app_bt_at_boot())
 #define APP_CANVAS_PX (240u * 60u)       /* the screen drawn in bands of 60 rows: the pool's RAM goes to the sound */
 
 /* the store: the settings (the groove playing, the saved ones, MIDI) and the panel's calibration */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };   /* (OBJ_BLE: the Bluetooth test build's address and pairing) */
-#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u}
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
+#define APP_STORE_MAP {0xFC000u, 0xDC000u}
 
 /* the contract: the platform calls these */
 void app_init(void);
