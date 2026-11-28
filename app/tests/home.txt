@@ -77,6 +77,13 @@ expect page 14
 tap ARP
 wait 200
 expect page 15
+shot bluetooth.png
+turn K4 -1
+wait 200
+shot bluetooth_off.png
+turn K4 1
+wait 200
+expect page 15
 tap ARP
 wait 200
 expect page 16

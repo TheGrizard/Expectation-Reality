@@ -482,7 +482,11 @@ A direct link through a powered USB hub (this FM-1 as the host) is planned; it n
 - **CC IN**: CC 20-23 move the macros, 24-27 the effects (REVERB SIZE, DELAY TIME, PAN AMOUNT, COMP AMOUNT), 28-31 MOTION.
 
 **ARP again: CHANNELS**: LISTEN CH (the four channels After Images' layers come on), OUT CH, FOLLOW (the perc's key
-from After Images' GROUND).
+from After Images' GROUND), and on the Bluetooth test build BT MIDI: what Bluetooth is doing (STARTING, READY:
+waiting for a phone or computer, LINKED: connected but MIDI not yet listening, CONNECTED, FAILED), turned left to
+switch it OFF and right to switch it back on. Bluetooth starts at every power-on. Connect from the other end (a
+Bluetooth MIDI app on an iPad, Audio MIDI Setup on a Mac): the FM-1 shows up there by name. MIDI (clock and notes)
+goes both ways over it, as over USB.
 
 **ARP a third time: USB AUDIO**: OUTPUT · CONTROL · GAIN, as After Images has it. Plugged into a computer the FM-1 is
 a stereo audio input.

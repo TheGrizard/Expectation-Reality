@@ -329,7 +329,7 @@ static const char *const PAGE_NAME[NPAGES] = { "HOME", "SOUND", "GROOVE", "MIX",
 static const uint8_t PAGE_BTN[NPAGES] = { B_HOME, B_EDIT, B_SEQ, B_ENV, B_FX, B_FX, B_FX, B_FX, B_FX, B_LFO, B_GLO, B_GLO, B_GLO, B_GLO, B_ARP, B_ARP, B_ARP };
 enum { K_NONE, K_PCT, K_ENGINE, K_GEN, K_LEN, K_RATE, K_PITCH, K_PAN, K_TONE, K_SEND, K_RT, K_CT, K_DT, K_PT, K_DTIME,
        K_KEY, K_SCALE, K_TEMPO, K_ONOFF, K_SYNC, K_LCH, K_CH, K_PEGN, K_REC, K_ULVL, K_DECAY, K_ROUTE, K_STYLE, K_GENRE, K_DEALT,
-       K_BITS, K_CRATE, K_REVTO };
+       K_BITS, K_CRATE, K_REVTO, K_BT };
 typedef struct { const char *name; uint8_t kind, where; uint16_t off; } Knob;   /* where: 0 the groove, 1 the part, 2 the settings */
 #define GO(f) (uint16_t)__builtin_offsetof(Groove, f)
 #define PO(f) (uint16_t)__builtin_offsetof(PartP, f)
@@ -353,7 +353,7 @@ static const Knob PAGES[NPAGES][4] = {
     { { "COUNT", K_PEGN, 2, SO(peg_n) }, { "FADE", K_PCT, 2, SO(fade) }, { "BRIGHT", K_PCT, 2, SO(bright) }, { "STYLE", K_STYLE, 2, SO(style) } },
     { { "KEY", K_KEY, 0, GO(key) }, { "SCALE", K_SCALE, 0, GO(scale) }, { "SWING", K_PCT, 0, GO(swing) }, { "TEMPO", K_TEMPO, 0, GO(tempo) } },
     { { "CLOCK", K_SYNC, 2, SO(sync) }, { "NOTES OUT", K_ONOFF, 2, SO(midi_on) }, { "LISTEN", K_ONOFF, 2, SO(listen) }, { "CC IN", K_ONOFF, 2, SO(cc_in) } },
-    { { "LISTEN CH", K_LCH, 2, SO(listen_ch) }, { "OUT CH", K_CH, 2, SO(out_ch) }, { "FOLLOW", K_ONOFF, 0, GO(follow) }, { "", K_NONE, 2, 0 } },
+    { { "LISTEN CH", K_LCH, 2, SO(listen_ch) }, { "OUT CH", K_CH, 2, SO(out_ch) }, { "FOLLOW", K_ONOFF, 0, GO(follow) }, { "BT MIDI", K_BT, 2, 0 } },
     { { "OUTPUT", K_ROUTE, 2, SO(usb_full) }, { "", K_NONE, 2, 0 }, { "CONTROL", K_REC, 2, SO(usb_full) }, { "GAIN", K_ULVL, 2, SO(usb_lvl) } },
 };
 static int page_has_part(int pg) { return pg == PG_SOUND || pg == PG_SEQ || pg == PG_MIX || pg == PG_SENDS; }
@@ -420,6 +420,20 @@ static uint8_t *knob_ptr(int pg, int k)
     return (uint8_t *)&set.cur + kn->off;
 }
 
+static int bt_on = 1;                            /* BLUETOOTH (MIDI's second page): on at every power-on */
+static const char *bt_text(void)                 /* what it's doing: OFF, STARTING, READY (no one connected yet),
+                                                  * LINKED (connected, MIDI not yet listening), CONNECTED, FAILED */
+{
+    if (!FM1B_BLE) return "NONE";
+    if (!bt_on) return "OFF";
+    switch (plat_ble_state()) {
+    case BLE_STARTING: return "STARTING";
+    case BLE_FAILED: return "FAILED";
+    case BLE_READY: return plat_ble_connected() ? "CONNECTED" : plat_ble_linked() ? "LINKED" : "READY";
+    default: return "OFF";
+    }
+}
+
 static void knob_text(int pg, int k, char *s)
 {
     const Knob *kn = knob_of(pg, k); uint8_t v = *knob_ptr(pg, k);
@@ -455,6 +469,7 @@ static void knob_text(int pg, int k, char *s)
     case K_SCALE: text_cat(s, SCALES[v % NUM_SCALES].name); break;
     case K_TEMPO: if (eng.ext_bpm > 20.0f) { int_text(shown_bpm(), s); text_cat(s, " IN"); } else int_text(40 + v, s); break;
     case K_ONOFF: text_cat(s, v ? "ON" : "OFF"); break;
+    case K_BT: text_cat(s, bt_text()); break;
     case K_LCH: { int_text(v + 1, s); text_cat(s, "-"); char n[4]; int_text(v + 4, n); text_cat(s, n); break; }
     case K_CH: int_text(v + 1, s); break;
     default: int_text(v, s); break;
@@ -503,6 +518,7 @@ static float knob_frac(int pg, int k)
     case K_SCALE: return (float)v / (NUM_SCALES - 1);
     case K_TEMPO: return (float)v / 160.0f;
     case K_ONOFF: return v ? 1.0f : 0.0f;
+    case K_BT: return bt_on ? 1.0f : 0.0f;
     case K_LCH: return (float)v / 12.0f;
     case K_CH: return (float)v / 15.0f;
     default: return (float)v / 100.0f;
@@ -734,6 +750,12 @@ static void knob_turn(int k, int d)
     const Knob *kn = knob_of(ui.page, k); uint8_t *p = knob_ptr(ui.page, k); uint8_t was = p ? *p : 0;
     int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : *p, lo = 0, hi = 100, step = 2, wrap = 0;
     if (kn->kind == K_NONE) return;
+    if (kn->kind == K_BT) {                      /* (Bluetooth on or off, not a setting: it starts at every power-on) */
+        if (d && (d > 0) != bt_on) { bt_on = d > 0; if (FM1B_BLE) plat_ble_enable(bt_on); }
+        ui.last_knob = k; ui.knob_at = plat_ms(); ui.pop_until = 0;
+        if (ann_on()) { char s[24]; knob_text(ui.page, k, s); say_text(kn->name, s); }
+        return;
+    }
     switch (kn->kind) {
     case K_REC: case K_ROUTE: case K_STYLE: hi = 1; step = 1; break;
     case K_ULVL: step = 5; break;
