@@ -26,7 +26,8 @@ repeat; past it, it flows freely and rewrites itself.
 14. Saving your grooves
 15. Playing with After Images
 16. MIDI, sync and recording
-17. When something's not right
+17. Bluetooth MIDI
+18. When something's not right
 
 ---
 
@@ -52,10 +53,10 @@ repeat; past it, it flows freely and rewrites itself.
 | EDIT | SOUND |
 | SEQ | GROOVE |
 | ENV | MIX |
-| FX, again, again, again | SENDS, EFFECTS, TYPES, DELAY |
+| FX, again, again, again, again | SENDS, EFFECTS, TYPES, DELAY, PUNCH-INS |
 | LFO | MOTION |
 | GLO, twice, three, four times | MACROS, PERSONALITY, VISUALS, SCALE |
-| ARP, twice, three times | MIDI, CHANNELS, USB AUDIO |
+| ARP, twice, three, four times | MIDI, CHANNELS, USB AUDIO, BLUETOOTH |
 | white keys | punch-in effects (section 13) |
 | black keys | randomisers (section 13) |
 
@@ -461,14 +462,16 @@ BODY 2, LIGHT 3, DUST 4), and Expectation Reality hears them (ARP: MIDI, LISTEN 
 - the kick leans into GROUND's bass notes
 - the perc plays in the key GROUND is in (ARP again: CHANNELS, FOLLOW on), and now and then answers LIGHT's melody
 
-**Connecting them.** The FM-1 sends MIDI over USB only, so two FM-1s need something in between to talk:
+**Connecting them.** On After Images set CLOCK OUT and NOTES OUT; on Expectation Reality CLOCK IN and LISTEN on.
+Then join them one of these ways:
 
-- **a computer, an iPad (AUM) or another USB host**: route After Images' MIDI (clock and notes) to Expectation
-  Reality. On After Images set CLOCK OUT and NOTES OUT; on Expectation Reality CLOCK IN and LISTEN on.
-- **an Ableton Move or other clock**: both FM-1s can follow its clock (CLOCK IN on both); then they play in time,
-  though Expectation Reality won't hear After Images' notes.
-
-A direct link through a powered USB hub (this FM-1 as the host) is planned; it needs testing on hardware first.
+- **Bluetooth, straight from one to the other** (no cable, no hub): one FM-1's BT MIDI on FIND ME, the other on HOST,
+  then connect from the HOST one (section 17).
+- **Bluetooth, both to an iPad**: both on FIND ME, both connected in AUM, and AUM routes After Images' MIDI to
+  Expectation Reality (or AUM's own clock to both).
+- **USB, through a computer, an iPad (AUM) or another USB host** that routes After Images' MIDI to Expectation Reality.
+- **An Ableton Move or other clock**: both FM-1s follow its clock (CLOCK IN on both) and play in time, though
+  Expectation Reality won't hear After Images' notes that way.
 
 ## 16. MIDI, sync and recording
 
@@ -487,28 +490,6 @@ A direct link through a powered USB hub (this FM-1 as the host) is planned; it n
 **ARP again: CHANNELS**: LISTEN CH (the four channels After Images' layers come on), OUT CH, FOLLOW (the perc's key
 from After Images' GROUND).
 
-**ARP a fourth time: BLUETOOTH.** Bluetooth MIDI, wireless: to an iPad, a phone or a computer, or straight to After
-Images, no cable and no hub. As After Images' own BLUETOOTH page.
-
-- **BT MIDI** chooses what it does, and stays as you leave it from one start to the next:
-  - **OFF** (the default): the radio is quiet.
-  - **FIND ME**: it waits for something to connect to it, an iPad, a Mac or After Images set to HOST. The line under
-    the page shows its name, **FM-1** and four characters (each FM-1 its own), and **WAITING** or **CONNECTED**.
-    That name is what the other end lists.
-  - **HOST**: it connects to a Bluetooth MIDI device itself, such as After Images set to FIND ME. While this page is
-    up it looks for devices nearby (the line says LOOKING FOR MIDI DEVICES, then CONNECTED and the name).
-- **DEVICE** (HOST): turn to choose one of the devices found. After Images shows as FM-1 and four characters, the name
-  on its own BLUETOOTH page.
-- **CONNECT** (HOST): turn right to connect to it (WAIT, then ON), left to let it go.
-- Connected either way, it works like USB: clock, start and stop and NOTES OUT go to it, and its clock and notes come
-  in, as the MIDI page sets. A clock followed over Bluetooth is timed by when it was sent, so the tempo doesn't wobble
-  with Bluetooth's uneven delivery.
-- Bluetooth holds one connection at a time: as HOST to a device, or in FIND ME from an iPad, a Mac or an FM-1.
-- **From an iPad** in AUM: Settings, Bluetooth MIDI Devices, then this FM-1's name. **On a Mac**: Audio MIDI Setup, the
-  MIDI Studio window, the Bluetooth button. No pairing is needed.
-- **With After Images:** one on FIND ME, the other on HOST; on the HOST one choose the other under DEVICE and turn
-  CONNECT right. Whichever leads sets CLOCK OUT (or THRU, passing a clock from the TRS jack on), the other CLOCK IN.
-
 **ARP a third time: USB AUDIO**: OUTPUT · CONTROL · GAIN, as After Images has it. Plugged into a computer the FM-1 is
 a stereo audio input.
 
@@ -518,7 +499,53 @@ a stereo audio input.
 - **CONTROL**: MASTER (the recording follows the volume knob) or FIXED (at GAIN, whatever the volume knob says).
 - **GAIN**: the level with CONTROL at FIXED; 100 is unity, never past -1 dBFS.
 
-## 17. When something's not right
+## 17. Bluetooth MIDI
+
+Bluetooth MIDI, wireless: to an iPad, a phone or a computer, or straight to After Images, no cable and no hub. It's on
+ARP's fourth page, **BLUETOOTH**, as After Images' own BLUETOOTH page.
+
+- **BT MIDI** chooses what it does, and stays as you leave it from one start to the next:
+  - **OFF** (the default): the radio is quiet. Turning it on from OFF may pause the sound for about a second while
+    the radio starts.
+  - **FIND ME**: it waits for something to connect to it: an iPad, a Mac, a Bluetooth MIDI adapter or After Images
+    set to HOST. The line under the page shows its name, **FM-1** and four characters (each FM-1 its own), and
+    **WAITING** or **CONNECTED**. That name is what the other end lists.
+  - **HOST**: it connects to a Bluetooth MIDI device itself, such as After Images set to FIND ME. While this page is
+    up it looks for devices nearby (the line says LOOKING FOR MIDI DEVICES, then CONNECTED and the name).
+- **DEVICE** (HOST): turn to choose one of the devices found. After Images shows as FM-1 and four characters, the name
+  on its own BLUETOOTH page.
+- **CONNECT** (HOST): turn right to connect to it (WAIT, then ON), left to let it go.
+- Connected either way, it works like USB: clock, start and stop and NOTES OUT go to it, and its clock and notes come
+  in, as the MIDI page sets. A clock followed over Bluetooth is timed by when it was sent, so the tempo doesn't wobble
+  with Bluetooth's uneven delivery. No pairing is needed.
+- **One connection at a time**: as HOST to one device, or in FIND ME from one iPad, Mac or FM-1. (An iPad can hold
+  several: it can have both FM-1s at once.)
+
+**Setups**
+
+- **To AUM on an iPad.** BT MIDI on FIND ME. In AUM open its own Bluetooth MIDI page (Settings, Bluetooth MIDI
+  Devices) and tap this FM-1's name: Bluetooth MIDI devices don't appear in the iPad's own Bluetooth settings. It
+  now shows in AUM's MIDI routing as a source and a destination. Send it AUM's clock with CLOCK IN, and its hits
+  (NOTES OUT, channel 10) can play a drum app in AUM.
+- **Both FM-1s under AUM.** Both on FIND ME, both connected the same way; AUM's clock to both, CLOCK IN on each, and
+  AUM's tempo-synced effects sit in time with them. Their audio goes into the iPad through an audio interface.
+- **Straight to After Images.** One on FIND ME, the other on HOST; on the HOST one choose the other under DEVICE and
+  turn CONNECT right. Whichever leads sets CLOCK OUT, the other CLOCK IN (and LISTEN on here, to hear After Images'
+  layers).
+- **A clock on the TRS jack, passed on.** A drum machine, sequencer or MIDI interface into the TRS jack, CLOCK on
+  THRU: Expectation Reality follows it and passes the clock on to After Images over Bluetooth (CLOCK IN there).
+- **A Bluetooth MIDI adapter** (a WIDI Bud Pro in a MIDI interface's USB host port, say): BT MIDI on FIND ME; the
+  adapter does the connecting, and its own app can keep both FM-1s in a group that reconnects at every power-on.
+
+**If it won't connect**
+
+- **The other end can't find it**: is BT MIDI on FIND ME, and the line WAITING? On HOST, or while connected to
+  something else, it can't be found. On an iPad, look in the app's Bluetooth MIDI page, not the iPad's settings.
+- **HOST finds nothing** (DEVICE says SEARCHING): is the other one on FIND ME and not already connected to an iPad or
+  computer? Keep the BLUETOOTH page up: it only looks while the page is on screen.
+- **The line says BLUETOOTH FAILED TO START**: turn BT MIDI to OFF and back, or power off and on.
+
+## 18. When something's not right
 
 - **No sound**: is it stopped (STOPPED on the screen)? Press PLAY. Are the levels at home turned up?
 - **Following a clock and nothing plays**: with CLOCK IN it waits for the leader's Start. Press play on the
