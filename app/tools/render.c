@@ -267,8 +267,9 @@ static void run(const char *path, float secs, int punch)
         if (getenv("MASH")) eng.mash_amt = (float)atoi(getenv("MASH")) * 0.01f;   /* (the PUNCH-INS page: TAPE MASH 0-100, */
         if (getenv("CBITS")) eng.crush_q = 0.75f * (float)(1u << (atoi(getenv("CBITS")) - 1));   /* CRUSH BITS, */
         if (getenv("CRATE")) eng.crush_hz = (float)atoi(getenv("CRATE"));   /* CRUSH RATE in Hz) */
-        if (getenv("REVPART")) eng.rev_part = atoi(getenv("REVPART"));
-        if (getenv("REPNK")) eng.rep_nk = (uint8_t)atoi(getenv("REPNK"));   /* (REPEATS: 1 NO KICK) */   /* (REVERSE on one part: 0 KICK .. 3 HATS, -1 all) */
+        if (getenv("REVPART")) eng.rev_part = atoi(getenv("REVPART"));   /* (REVERSE on one part: 0 KICK .. 3 HATS, -1 all) */
+        if (getenv("REPNK")) eng.rep_nk = (uint8_t)atoi(getenv("REPNK"));   /* (REPEATS: 1 NO KICK) */
+        if (getenv("GLNK")) eng.glitch_nk = (uint8_t)atoi(getenv("GLNK"));   /* (GLITCH: 1 NO KICK) */
         if (getenv("GOV")) eng.gov = (float)atof(getenv("GOV"));   /* (the load guard held there: 1 none, 0.8 fewer voices, 0.5 fewest) */
         if (getenv("RND")) { int rb = atoi(getenv("RND")); for (int q = 0; q < NPARTS; q++) { eng.rnd_bits[q] = (uint8_t)rb; eng.rnd_depth[q] = 1.0f; } }   /* (RND=7: every
                                                   * black key held: TONE, WEIGHT and ENTROPY dealt anew each hit) */

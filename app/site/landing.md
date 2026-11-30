@@ -25,7 +25,7 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
   metal clusters, crackle, digital noise, an almost-vocal hat, impulse clicks, shakers, FM hats, breath, 8-bit noise
   and crinkled foil. WEIGHT sets the fullness, ENTROPY the attack, MOOD heavy and long to bright
   and short.
-- **Punch-ins on the keys:** filters, kill kick, a fill key, glitch, repeats held to the grid, pitch up and down, tape mash, reverse (the whole kit or one part), freeze, swell, crush; on the beat, with a beat light to time them by; tape mash, crush and reverse tuned on their own page; the repeats with or without the kick.
+- **Punch-ins on the keys:** filters, kill kick, a fill key, glitch, repeats held to the grid, pitch up and down, tape mash, reverse (the whole kit or one part), freeze, swell, crush; on the beat, with a beat light to time them by; tape mash, crush and reverse tuned on their own page; the repeats and glitch with or without the kick.
 - **Mutes:** hold HOME and the bottom four white keys mute and unmute the four parts.
 - **Randomisers on the black keys:** every hit of a part thrown somewhere new while you hold one.
 - **A kit bus:** a kick-sidechained tape compressor, a room that gates, reverses and freezes, a glitch delay, pans.

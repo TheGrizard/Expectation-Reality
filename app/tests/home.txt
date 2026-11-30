@@ -61,6 +61,18 @@ expect rep_to 1
 turn K1 -1
 wait 100
 expect rep_to 0
+expect glitch_nk 0
+turn K2 1
+wait 100
+expect rep_to 2
+expect glitch_nk 1
+turn K1 1
+wait 100
+expect rep_to 3
+turn K1 -1
+turn K2 -1
+wait 100
+expect rep_to 0
 tap FX
 wait 200
 expect page 4

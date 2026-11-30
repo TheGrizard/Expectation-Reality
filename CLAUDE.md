@@ -32,7 +32,8 @@ Generative at its core, with macros across the main features, as After Images ha
 - REC generates a fixed groove that loops exactly; the macros add evolution into it: probability and step components
   like Teenage Engineering's and Elektron's sequencers (conditions, ratchets, nudges and so on).
 - HOME held + K1-K4 (and GLO's MACROS page) keep After Images' names: MOOD (how the hits are played: heavy, long,
-  full and soft (darker) at 0; bright, short, hard and staccato at 100; in the middle a variety, each part dealt its own place),
+  full and soft (darker) at 0; bright, short, hard and staccato at 100; in the middle a variety, each part dealt its own place;
+  the kick out of its reach since v1.4, always as at 50: turned up it went weak),
   ACTIVITY (density), EVOLVE (from the fixed loop, expectation, towards variation and evolving, reality), DRIFT (the
   mixer: drum parts fading in and out over time; 0 keeps everything as set). Timing lives in MOTION's WARP.
 - The LFO page keeps After Images' MOTION settings by name (LINK, WARP, FLOW, CHAOS), read for drums: LINK the
@@ -76,9 +77,10 @@ Generative at its core, with macros across the main features, as After Images ha
     pan, only some COMP).
   - FX a fifth time, PUNCH-INS (settings, v5): TAPE MASH (how chewed), CRUSH BITS, CRUSH RATE, REVERSE (ALL or one part,
     reversed alone before the mix from its own memory, prb, on the whole kit's grid).
-  - FX a sixth time, REPEATS (v1.3, settings' spare byte rep_to, 0 NO KICK the default, 1 ALL): the repeat keys loop
-    all but the kick, the kick playing on (the owner found the whole kit looping cheesy): the kick's own share of the
-    punch memory (kmb, mono, tilted and levelled as the mix) taken out of the slice and the live kick added.
+  - FX a sixth time, REPEATS (v1.3, settings' spare byte rep_to: bit 0 the repeats, 0 NO KICK the default, 1 ALL;
+    bit 1 GLITCH (v1.4), 0 ALL the default, 1 NO KICK): the loops of all but the kick, the kick playing on (the owner
+    found the whole kit looping cheesy): the kick's own share of the punch memory (kmb, mono, tilted and levelled as
+    the mix) taken out of the slice and the live kick added.
   - HOME held + the bottom four white keys mute KICK, SNARE, PERC, HATS (v1.3; lit while playing; not saved): new hits
     not played, no note out, no square; the part's gain faded over 20 ms.
   - FX again: REVERB SIZE, DELAY TIME, PAN AMOUNT, COMP AMOUNT (CCs 24-27 in that order; the reverb's and delay's

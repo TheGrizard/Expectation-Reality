@@ -121,7 +121,7 @@ struct Engine {
      * whole kit's (ch_*) */
     uint8_t mute[NPARTS];                     /* HOME held + the bottom four white keys: a part's new hits not played (no
                                                   * sound, no note out, no square), what rings faded out over 20 ms */
-    int16_t kmb[PUNCH_BUF]; float k_tl[2], k_aL, k_aR; uint8_t rep_nk;   /* REPEATS NO KICK (the PUNCH-INS page): the
+    int16_t kmb[PUNCH_BUF]; float k_tl[2], k_aL, k_aR; uint8_t rep_nk, glitch_nk;   /* REPEATS and GLITCH NO KICK (the REPEATS page): the
                                                   * kick's own share of the punch-ins' memory (mono, as it reaches the
                                                   * output), taken out of the repeats' loop and the kick played on live */
     int16_t prb[2][PUNCH_BUF]; int prw, pr_on, pr_act, pr_pact, pr_s0, pr_ps0, pr_len, pr_plen, pr_xf; float pr_ph, pr_pph, pr_step, pr_mix;

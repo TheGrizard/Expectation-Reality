@@ -133,12 +133,14 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     /* MOOD: heavy, long, full, soft and darker at 0; bright, short, hard and staccato at 100. Between, a variety: each
      * part dealt its own place (most spread at the middle, none at the ends), each hit a little either side. (c: 0 the
      * short side, 1 the long) */
-    float mood = 1.0f - (float)g->mood * 0.01f, spread = 1.0f - fm_fabsf(2.0f * mood - 1.0f);
+    float mood = p == P_KICK ? 0.5f : 1.0f - (float)g->mood * 0.01f, spread = 1.0f - fm_fabsf(2.0f * mood - 1.0f);   /* (the kick
+                                                  * out of MOOD's reach (v1.4, the owner's ask: it went weak turned up):
+                                                  * always as at 50, its own place in the middle, the anchor) */
     uint32_t hsh = (g->seed ^ (uint32_t)q->salt * 2654435761u) * 2246822519u;
     float own = (float)(hsh >> 8) * (1.0f / 16777216.0f) - 0.5f;   /* (the part's place, -0.5..0.5: fixed for the groove) */
     float c = clamp01(mood + own * spread * 1.1f + rng_bi(&e->rng) * 0.08f * spread);
     float craw = c;
-    if (p == P_KICK) c = 0.5f + (c - 0.5f) * 0.35f;   /* (the kick: MOOD moves its tone and weight a third as far: the anchor) */
+    if (p == P_KICK) c = 0.5f + (c - 0.5f) * 0.35f;   /* (the kick: its place a third as far from the middle) */
     hp->engine = q->engine;
     hp->vel = clamp01(vel);
     hp->weight = clamp01((float)q->weight * 0.01f + (c - 0.45f) * 0.3f + P->fw_v);
@@ -782,13 +784,14 @@ static inline float pr_sample(const Engine *e, int act, int s0, int len, float p
     return from16(e->prb[c][i % PUNCH_BUF]) * w;
 }
 
-static inline float ch_sample(const Engine *e, int act, int s0, int len, float ph, int c, float live)
-{
+static inline float ch_sample(const Engine *e, int act, int s0, int len, float ph, int c, float live, float kf, float kl)
+{   /* (kf, kl: GLITCH NO KICK, the kick's side of the memory taken out, the live kick added; 0, 0 otherwise) */
     if (act == CH_LIVE || len < 64) return live;
     int k = (int)ph % len, i = act == CH_REP ? s0 - len + k : s0 - 1 - k;
     while (i < 0) i += PUNCH_BUF;
     float w = fm_minf(1.0f, fm_minf((float)k, (float)(len - k)) / 44.0f);
-    return from16(e->pb[c][i % PUNCH_BUF]) * w;
+    i %= PUNCH_BUF;
+    return (from16(e->pb[c][i]) - (kf > 0 ? 2.0f * from16(e->kmb[i]) * kf : 0.0f)) * w + kl;
 }
 
 static void punch_engage(Engine *e, int pu, int at)   /* (at: the sample of this block it starts on) */
@@ -1214,7 +1217,7 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             gg += dg; gi += dgi;
             e->tl_s[0] += at * (outL[i] - e->tl_s[0]); e->tl_s[1] += at * (outR[i] - e->tl_s[1]);
             outL[i] = e->tl_s[0] * gg + (outL[i] - e->tl_s[0]) * gi; outR[i] = e->tl_s[1] * gg + (outR[i] - e->tl_s[1]) * gi;
-            if (e->rep_nk) {                      /* (REPEATS NO KICK: the kick's share tilted as the mix is) */
+            if (e->rep_nk || e->glitch_nk) {     /* (REPEATS or GLITCH NO KICK: the kick's share tilted as the mix is) */
                 e->k_tl[0] += at * (kO0[i] - e->k_tl[0]); e->k_tl[1] += at * (kO1[i] - e->k_tl[1]);
                 kO0[i] = e->k_tl[0] * gg + (kO0[i] - e->k_tl[0]) * gi; kO1[i] = e->k_tl[1] * gg + (kO1[i] - e->k_tl[1]) * gi;
             }
@@ -1275,9 +1278,9 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
         float y[2] = { outL[i], outR[i] };
         if (!e->pu_frozen) {
             e->pb[0][e->pw] = to16(y[0]); e->pb[1][e->pw] = to16(y[1]);
-            if (e->rep_nk) e->kmb[e->pw] = to16(0.5f * (kO0[i] + kO1[i]));   /* (REPEATS NO KICK: the kick's share) */
+            if (e->rep_nk || e->glitch_nk) e->kmb[e->pw] = to16(0.5f * (kO0[i] + kO1[i]));   /* (NO KICK: the kick's share) */
         }
-        if (e->rep_nk) {                          /* (where the kick sits, left to right: its share's two sides followed) */
+        if (e->rep_nk || e->glitch_nk) {          /* (where the kick sits, left to right: its share's two sides followed) */
             e->k_aL += (fm_fabsf(kO0[i]) - e->k_aL) * 0.0005f; e->k_aR += (fm_fabsf(kO1[i]) - e->k_aR) * 0.0005f;
         }
         { float a = fm_fabsf(y[0]) + fm_fabsf(y[1]); if (a > e->pk_run) e->pk_run = a; }
@@ -1350,11 +1353,14 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
                         if (e->ch_act != CH_LIVE && slice_quiet(e, e->ch_s0 - e->ch_len, e->ch_len)) e->ch_act = CH_LIVE;
                     }
                 }
+                int gnk = pu == PU_GLITCH && e->glitch_nk;   /* (GLITCH NO KICK: the kick playing on through it) */
+                float gsa = e->k_aL + e->k_aR, gfl = !gnk ? 0.0f : gsa > 1e-6f ? e->k_aL / gsa : 0.5f;
                 for (int c = 0; c < 2; c++) {
                     if (pu == PU_REVERSE && e->rev_now >= 0) { fx[c] = y[c]; continue; }   /* (one part's: reversed on its own,
                                                   * above; the grid kept here) */
-                    float v = ch_sample(e, e->ch_act, e->ch_s0, e->ch_len, e->ch_ph, c, y[c]);
-                    if (e->ch_xf > 0) { float k = (float)e->ch_xf / 44.0f; v += (ch_sample(e, e->ch_pact, e->ch_ps0, e->ch_plen, e->ch_pph, c, y[c]) - v) * k; }
+                    float kf = !gnk ? 0.0f : c ? 1.0f - gfl : gfl, kl = !gnk ? 0.0f : c ? kO1[i] : kO0[i];
+                    float v = ch_sample(e, e->ch_act, e->ch_s0, e->ch_len, e->ch_ph, c, y[c], kf, kl);
+                    if (e->ch_xf > 0) { float k = (float)e->ch_xf / 44.0f; v += (ch_sample(e, e->ch_pact, e->ch_ps0, e->ch_plen, e->ch_pph, c, y[c], kf, kl) - v) * k; }
                     fx[c] = v;
                 }
                 e->ch_ph += 1.0f;

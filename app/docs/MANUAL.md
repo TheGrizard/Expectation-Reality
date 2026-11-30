@@ -133,7 +133,8 @@ Hold **HOME** and turn K1 to K4 (they're also on GLO's first page):
 
 - **MOOD**: how the hits are played. To the left, heavy, long, full and soft, darker; to the right, bright, short,
   hard and staccato. In the middle a mix: each part is dealt its own place between the two (some tight, some ringing), and
-  every hit varies a little around it. The kick moves least: never much shorter than as dealt.
+  every hit varies a little around it. The kick stays out of it: at every MOOD it plays as at 50, the anchor, never
+  thinner or weaker as you turn MOOD up.
   The mix stays balanced across MOOD: each part is held at the same loudness against the others at every setting,
   and the whole kit at about the same level (After Images' balance: see section 10).
 - **ACTIVITY**: how much of each pattern plays. At 0, stripped back: each part's core (about two kicks and two snares a
@@ -311,9 +312,11 @@ stutter).
 - **REVERSE**: ALL (the whole kit, as it was), or KICK, SNARE, PERC or HATS: that part alone played backwards, its
   sends with it, the rest going on forwards.
 
-**FX a sixth time: REPEATS**: the repeat keys (1/8, 1/12, 1/16, 1/32), NO KICK (the default: everything but the
-kick loops, and the kick plays on underneath, its own pattern going on through the repeat) or ALL (the whole kit
-loops, as before v1.3). Kept with your settings.
+**FX a sixth time: REPEATS**, the kick in or out of the loops (kept with your settings):
+- **REPEATS**: the repeat keys (1/8, 1/12, 1/16, 1/32), NO KICK (the default: everything but the kick loops, and the
+  kick plays on underneath, its own pattern going on through the repeat) or ALL (the whole kit loops, as before v1.3).
+- **GLITCH**: ALL (the default: the whole kit chopped, as it was) or NO KICK (everything but the kick chopped, the
+  kick going on as written).
 
 **The balance** (always on, as After Images has it): each part is held at the same loudness against the others at
 every MOOD (measured in the simulator, weighted as the ear hears it), the mix's tone tilts slowly towards a steady

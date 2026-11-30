@@ -42,8 +42,9 @@ typedef struct {
                                           * bt_on: BT MIDI (ARP four times), bits 0-1: 0 OFF, 1 FIND ME, 2 HOST; bit 2 CLOCK
                                           * THRU (with sync IN), as After Images keeps them. A spare byte, 0 in older
                                           * settings: Bluetooth off, the size and version unchanged. rep_to: REPEATS (FX six
-                                          * times), 0 NO KICK (the repeat keys loop all but the kick, the kick playing on), 1
-                                          * ALL; a spare byte, 0 in older settings: NO KICK.
+                                          * times): bit 0 the repeat keys, 0 NO KICK (all but the kick loops, the kick
+                                          * playing on), 1 ALL; bit 1 GLITCH, 0 ALL, 1 NO KICK. A spare byte, 0 in older
+                                          * settings: the repeats NO KICK, GLITCH ALL.
                                           * style: SCREEN's STYLE: 0 KNOCKOUT (a hit knocks its square out), 1 TONES (the squares in
                                           * greys, a hit flooding one with its colour, fading back to its grey) */
     uint8_t mash, crush_bits, crush_rate, rev_to;   /* (5) FX's PUNCH-INS page: TAPE MASH (0-100), CRUSH BITS (1-12),
@@ -128,7 +129,7 @@ static void settings_load(void)
     }
     else n = -1;
     if (set.bt_on > 7u || (set.bt_on & 3u) > 2u) set.bt_on = 0;
-    if (set.rep_to > 1u) set.rep_to = 0;
+    if (set.rep_to > 3u) set.rep_to = 0;
     if (n < 0 || !settings_ok()) {
         settings_defaults();
         store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
@@ -351,7 +352,7 @@ static const char *const PAGE_NAME[NPAGES] = { "HOME", "SOUND", "GROOVE", "MIX",
 static const uint8_t PAGE_BTN[NPAGES] = { B_HOME, B_EDIT, B_SEQ, B_ENV, B_FX, B_FX, B_FX, B_FX, B_FX, B_FX, B_LFO, B_GLO, B_GLO, B_GLO, B_GLO, B_ARP, B_ARP, B_ARP, B_ARP };
 enum { K_NONE, K_PCT, K_ENGINE, K_GEN, K_LEN, K_RATE, K_PITCH, K_PAN, K_TONE, K_SEND, K_RT, K_CT, K_DT, K_PT, K_DTIME,
        K_KEY, K_SCALE, K_TEMPO, K_ONOFF, K_SYNC, K_LCH, K_CH, K_PEGN, K_REC, K_ULVL, K_DECAY, K_ROUTE, K_STYLE, K_GENRE, K_DEALT,
-       K_BITS, K_CRATE, K_REVTO, K_REPTO, K_BT, K_BTDEV, K_BTLINK };   /* (K_BT on: Bluetooth's) */
+       K_BITS, K_CRATE, K_REVTO, K_REPTO, K_GLTO, K_BT, K_BTDEV, K_BTLINK };   /* (K_BT on: Bluetooth's) */
 typedef struct { const char *name; uint8_t kind, where; uint16_t off; } Knob;   /* where: 0 the groove, 1 the part, 2 the settings */
 #define GO(f) (uint16_t)__builtin_offsetof(Groove, f)
 #define PO(f) (uint16_t)__builtin_offsetof(PartP, f)
@@ -368,8 +369,8 @@ static const Knob PAGES[NPAGES][4] = {
     { { "FEEDBACK", K_PCT, 0, GO(dfb) }, { "GLITCH", K_PCT, 0, GO(glitch) }, { "", K_NONE, 0, 0 }, { "", K_NONE, 0, 0 } },
     /* the white keys' effects, tuned (the settings', not a groove's: REC leaves them) */
     { { "TAPE MASH", K_PCT, 2, SO(mash) }, { "CRUSH BITS", K_BITS, 2, SO(crush_bits) }, { "CRUSH RATE", K_CRATE, 2, SO(crush_rate) }, { "REVERSE", K_REVTO, 2, SO(rev_to) } },
-    { { "REPEATS", K_REPTO, 2, SO(rep_to) }, { "", K_NONE, 2, 0 }, { "", K_NONE, 2, 0 }, { "", K_NONE, 2, 0 } },   /* (the
-                                                  * repeat keys, 1/8 to 1/32: the whole kit, or all but the kick) */
+    { { "REPEATS", K_REPTO, 2, SO(rep_to) }, { "GLITCH", K_GLTO, 2, SO(rep_to) }, { "", K_NONE, 2, 0 }, { "", K_NONE, 2, 0 } },   /* (the
+                                                  * repeat keys, 1/8 to 1/32, and GLITCH: the whole kit, or all but the kick) */
     { { "LINK", K_PCT, 0, GO(link) }, { "WARP", K_PCT, 0, GO(warp) }, { "FLOW", K_PCT, 0, GO(flow) }, { "CHAOS", K_PCT, 0, GO(chaos) } },
     { { "MOOD", K_PCT, 0, GO(mood) }, { "ACTIVITY", K_PCT, 0, GO(activity) }, { "EVOLVE", K_PCT, 0, GO(evolve) }, { "DRIFT", K_PCT, 0, GO(drift) } },
     { { "PERSONALITY", K_GENRE, 0, GO(genre) }, { "", K_NONE, 0, 0 }, { "FX SENDS", K_DEALT, 2, SO(sends) }, { "", K_NONE, 0, 0 } },   /* (SENDS on
@@ -522,7 +523,8 @@ static void knob_text(int pg, int k, char *s)
     case K_BITS: int_text(v, s); text_cat(s, v == 1 ? " BIT" : " BITS"); break;
     case K_CRATE: { int hz = CRUSH_HZ[v % NCRUSH_HZ]; int_text(hz / 1000, s); text_cat(s, " KHZ"); break; }
     case K_REVTO: text_cat(s, v ? PART_NAME[(v - 1) % NPARTS] : "ALL"); break;
-    case K_REPTO: text_cat(s, v ? "ALL" : "NO KICK"); break;   /* (0, as older settings have it: NO KICK) */
+    case K_REPTO: text_cat(s, v & 1 ? "ALL" : "NO KICK"); break;   /* (0, as older settings have it: NO KICK) */
+    case K_GLTO: text_cat(s, v >> 1 & 1 ? "NO KICK" : "ALL"); break;   /* (0, as older settings have it: ALL) */
     case K_PITCH: { int o = (int8_t)v; if (o > 0) text_cat(s, "+"); int_text(o, s + (o > 0)); break; }
     case K_PAN: if (v >= 49 && v <= 51) text_cat(s, "C"); else { text_cat(s, v < 50 ? "L" : "R"); int_text(v < 50 ? 50 - v : v - 50, s + 1); } break;
     case K_DECAY: { int d = (int)v - 50; if (!d) text_cat(s, "AS DEALT"); else { if (d > 0) text_cat(s, "+"); int_text(d, s + strlen_(s)); } break; }
@@ -576,7 +578,8 @@ static float knob_frac(int pg, int k)
     case K_BITS: return (float)(v - 1) / 11.0f;
     case K_CRATE: return (float)v / (NCRUSH_HZ - 1);
     case K_REVTO: return (float)v / NPARTS;
-    case K_REPTO: return v ? 1.0f : 0.0f;
+    case K_REPTO: return (float)(v & 1);
+    case K_GLTO: return (float)(v >> 1 & 1);
     case K_PITCH: return ((float)(int8_t)v + 24.0f) / 48.0f;
     case K_RT: return (float)v / (NUM_RT - 1);
     case K_CT: return (float)v;
@@ -819,7 +822,7 @@ static void select_part(int p)
 static void knob_turn(int k, int d)
 {
     const Knob *kn = knob_of(ui.page, k); uint8_t *p = knob_ptr(ui.page, k); uint8_t was = p ? *p : 0;
-    int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : kn->kind == K_SYNC && CLK_THRU ? NSYNC : *p, lo = 0, hi = 100, step = 2, wrap = 0;
+    int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : kn->kind == K_SYNC && CLK_THRU ? NSYNC : kn->kind == K_REPTO ? *p & 1 : kn->kind == K_GLTO ? *p >> 1 & 1 : *p, lo = 0, hi = 100, step = 2, wrap = 0;
     if (kn->kind == K_NONE) return;
     if (kn->kind >= K_BT) {                      /* (Bluetooth: BT MIDI, kept; DEVICE the one found to connect to;
                                                   * CONNECT it, or let it go) */
@@ -854,7 +857,7 @@ static void knob_turn(int k, int d)
     case K_BITS: lo = 1; hi = 12; step = 1; break;
     case K_CRATE: hi = NCRUSH_HZ - 1; step = 1; break;
     case K_REVTO: hi = NPARTS; step = 1; break;
-    case K_REPTO: hi = 1; step = 1; break;
+    case K_REPTO: case K_GLTO: hi = 1; step = 1; break;
     case K_PITCH: lo = -24; hi = 24; step = 1; break;
     case K_PAN: case K_DECAY: step = 1; break;
     case K_RT: hi = NUM_RT - 1; step = 1; break;
@@ -876,6 +879,8 @@ static void knob_turn(int k, int d)
     if (kn->kind == K_PITCH) *(int8_t *)p = (int8_t)v;
     else if (kn->kind == K_REC) *p = (uint8_t)((*p & 2u) | (unsigned)v);          /* (CONTROL and OUTPUT share a byte) */
     else if (kn->kind == K_ROUTE) *p = (uint8_t)((*p & 1u) | (unsigned)v << 1);
+    else if (kn->kind == K_REPTO) *p = (uint8_t)((*p & 2u) | (unsigned)v);          /* (REPEATS and GLITCH share a byte) */
+    else if (kn->kind == K_GLTO) *p = (uint8_t)((*p & 1u) | (unsigned)v << 1);
     else if (kn->kind == K_RATE) *p = RATE_ORD[v];
     else if (kn->kind == K_ENGINE) *p = ENG_ORD[v];
     else if (kn->kind == K_SYNC) {               /* THRU: IN, with bt_on's bit 2 */
@@ -916,7 +921,8 @@ static void settings_apply(void)
     eng.crush_q = 0.75f * (float)(1u << (set.crush_bits - 1));   /* (6 bits: 24 steps a unit, CRUSH as it was) */
     eng.crush_hz = (float)CRUSH_HZ[set.crush_rate % NCRUSH_HZ];
     eng.rev_part = set.rev_to ? set.rev_to - 1 : -1;
-    eng.rep_nk = !set.rep_to;                    /* (REPEATS: 0 NO KICK, 1 ALL) */
+    eng.rep_nk = !(set.rep_to & 1u);             /* (REPEATS: 0 NO KICK, 1 ALL) */
+    eng.glitch_nk = (uint8_t)(set.rep_to >> 1 & 1u);   /* (GLITCH: 0 ALL, 1 NO KICK) */
     palette_apply();
 }
 
@@ -1447,7 +1453,7 @@ static void draw_panel_rows(int y0)
     } else {
         static const char *const HINT[NPAGES] = {
             "WHERE THE GROOVE GOES", "SELECT CHOOSES THE PART", "ITS PATTERN: ITS OWN LENGTH", "SELECT CHOOSES THE PART",
-            "THIS PART INTO EACH EFFECT", "THE WHOLE KIT'S EFFECTS", "EACH EFFECT'S KIND", "THE DELAY, IN TIME", "THE WHITE KEYS' EFFECTS", "THE REPEAT KEYS: THE KICK IN OR OUT",
+            "THIS PART INTO EACH EFFECT", "THE WHOLE KIT'S EFFECTS", "EACH EFFECT'S KIND", "THE DELAY, IN TIME", "THE WHITE KEYS' EFFECTS", "THE REPEATS AND GLITCH: THE KICK IN OR OUT",
             "HOW THE PARTS MOVE", "WHERE THE GROOVE GOES", "WHAT REC DEALS", "THE SQUARES", "THE PERC'S NOTES, THE TEMPO",
             "SYNC, AND AFTER IMAGES HEARD", "AFTER IMAGES' LAYERS, THE DRUMS OUT", "THE RECORDING'S LEVEL", "" };
         const char *h = HINT[pg];
@@ -1670,6 +1676,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "crush_rate")) *got = set.crush_rate;
     else if (!strcmp(what, "rev_to")) *got = set.rev_to;
     else if (!strcmp(what, "rep_to")) *got = set.rep_to;
+    else if (!strcmp(what, "glitch_nk")) *got = eng.glitch_nk;
     else if (!strncmp(what, "mute", 4) && what[4] >= '0' && what[4] <= '3') *got = eng.mute[what[4] - '0'];
     else if (!strcmp(what, "setver")) *got = set.ver;
     else if (!strcmp(what, "pend")) *got = eng.pend_on;

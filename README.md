@@ -39,7 +39,7 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
 - **Punch-ins on the white keys** (high-pass, kill kick, a fill key, glitch, repeats, pitch down and up, tape mash,
   reverse, freeze, swell, crush, low-pass; one at a time, FILL alongside; quantised to the beat, the repeats held to the
   grid, a beat light in the corner of the screen, holds on OCT- and OCT+ in either order; tape mash, crush and reverse
-  tuned on their own page, reverse on the whole kit or one part, the repeats with or without the kick); **mutes**
+  tuned on their own page, reverse on the whole kit or one part, the repeats and glitch with or without the kick); **mutes**
   on HOME held + the bottom four white keys; and **randomisers on the black keys** (each part's
   colours thrown at every hit, as many together as you like).
 - **The kit's bus.** Sends a part: REVERB, DELAY, PAN, COMP (all dry as dealt). A tape compressor with the kick wired to
