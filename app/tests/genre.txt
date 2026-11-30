@@ -8,7 +8,7 @@ expect tempo 100
 tap GLO
 tap GLO
 wait 100
-expect page 11
+expect page 12
 turn K1 1
 wait 300
 expect genre 1

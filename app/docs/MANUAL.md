@@ -37,6 +37,7 @@ repeat; past it, it flows freely and rewrites itself.
 |---|---|
 | K1 to K4 at home | the four parts' levels: KICK, SNARE, PERC, HATS |
 | HOME held + K1 to K4 | MOOD, ACTIVITY, EVOLVE, DRIFT |
+| HOME held + the bottom four white keys | mute and unmute KICK, SNARE, PERC, HATS (lit while playing) |
 | HOME tapped at home | the FM-1's health: CPU, drops, saving |
 | HOME elsewhere | back home |
 | REC | a new groove at the end of the loop playing (a new key too; one part's sound carried over; the tempo stays as it is) |
@@ -53,7 +54,7 @@ repeat; past it, it flows freely and rewrites itself.
 | EDIT | SOUND |
 | SEQ | GROOVE |
 | ENV | MIX |
-| FX, again, again, again, again | SENDS, EFFECTS, TYPES, DELAY, PUNCH-INS |
+| FX, again, again, again, again, again | SENDS, EFFECTS, TYPES, DELAY, PUNCH-INS, REPEATS |
 | LFO | MOTION |
 | GLO, twice, three, four times | MACROS, PERSONALITY, VISUALS, SCALE |
 | ARP, twice, three, four times | MIDI, CHANNELS, USB AUDIO, BLUETOOTH |
@@ -310,6 +311,10 @@ stutter).
 - **REVERSE**: ALL (the whole kit, as it was), or KICK, SNARE, PERC or HATS: that part alone played backwards, its
   sends with it, the rest going on forwards.
 
+**FX a sixth time: REPEATS**: the repeat keys (1/8, 1/12, 1/16, 1/32), NO KICK (the default: everything but the
+kick loops, and the kick plays on underneath, its own pattern going on through the repeat) or ALL (the whole kit
+loops, as before v1.3). Kept with your settings.
+
 **The balance** (always on, as After Images has it): each part is held at the same loudness against the others at
 every MOOD (measured in the simulator, weighted as the ear hears it), the mix's tone tilts slowly towards a steady
 top-to-bottom, and a leveller keeps every groove at about the same loudness. At the very end a limiter holds the
@@ -417,6 +422,12 @@ the instant you press, and stopped, everything is instant.
 
 The repeats are held to the grid: however late you press, the loop starts on a line of its own grid (an eighth, a
 sixteenth...) and repeats in time with the groove. GLITCH and REVERSE keep to the grid from the beat they start on.
+
+**Mutes.** Hold **HOME** and the bottom four white keys mute and unmute the parts: KICK, SNARE, PERC and HATS, lit
+while the part plays and dark while it's muted. A muted part's new hits aren't played (no sound, no MIDI note, no
+square knocked out), and what's ringing fades out in a moment, so nothing clicks. HOME's levels show MUTE under a
+muted part. Mutes stay through REC and saved grooves, until you unmute or switch off. While HOME is held those four
+keys only mute: their punch-ins (HIGH-PASS, KILL KICK, FILL, GLITCH) come back when you let go of HOME and the key.
 
 **Holds.** Hold **OCT-** as you press a key, or hold the key and tap OCT-, and it stays on to the end of the loop
 (the kick's pattern, at least a beat away); **OCT+** the same way and it stays on for good. Either order works, for

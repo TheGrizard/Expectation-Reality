@@ -53,7 +53,7 @@ tap GLO
 tap GLO
 tap GLO
 wait 100
-expect page 13
+expect page 14
 turn K4 10 250
 wait 300
 expect tempo 110

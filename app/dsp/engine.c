@@ -553,6 +553,7 @@ void engine_block_begin(Engine *e, int nsub)
             float at = ((float)(int32_t)(P->q[k].tick - e->tick) + P->q[k].sub - e->frac) / r;
             if (at >= (float)n) break;
             P->at[k] = (int16_t)clampi((int)at, 0, n - 1);
+            if (e->mute[p]) continue;            /* (muted: not played, start_voice passes it by) */
             midi_hit(e, p, &P->q[k]);
 #ifdef ER_HITLOG
             { extern void er_hitlog(int p, uint32_t tick); er_hitlog(p, P->q[k].tick); }   /* (the renderer's switch test) */
@@ -572,6 +573,7 @@ void engine_block_begin(Engine *e, int nsub)
 static void start_voice(Engine *e, Part *P, int p, const Ev *v)
 {
     int sounding = 0, free_v = -1, quiet = -1; float ql = 1e9f;
+    if (e->mute[p]) return;                      /* (muted: HOME held + its white key) */
     static const int CAP[NPARTS] = { 2, 3, 3, 3 };   /* (at most this many ringing at once: the oldest faintest let go) */
     int cap = e->gov < 0.45f ? 1 : e->gov < 0.6f ? 1 + (p != P_KICK) : e->gov < 0.85f ? 2 + (p == P_SNARE) : CAP[p];   /* (the load guard:
                                                   * fewer voices as it falls; at its deepest, one a part, a new hit
@@ -630,7 +632,7 @@ void engine_block_part(Engine *e, int p)
         P->nq -= P->nat; P->nat = 0;
     }
     /* TONE (the DJ filter), the level, DRIFT's presence: every sample glided */
-    float tone_t = clamp01((float)q->tone * 0.01f + P->tone_rnd), lv = (float)q->level * 0.01f, gain_t = lv * fm_sqrtf(lv) * 1.15f;
+    float tone_t = clamp01((float)q->tone * 0.01f + P->tone_rnd), lv = (float)q->level * 0.01f, gain_t = e->mute[p] ? 0.0f : lv * fm_sqrtf(lv) * 1.15f;
     float kt = glide_k(P->tone_rnd != 0 ? 0.006f : 0.03f), kg = glide_k(0.02f), kp = glide_k(60.0f / fm_maxf(e->bpm, 30.0f));
     float pk = 0;
     {   /* a silent part (no voice, its filters died away): nothing to filter, its glides simply arrive */
@@ -648,6 +650,7 @@ void engine_block_part(Engine *e, int p)
     for (int i = 0; i < n; i++) {
         if ((P->tone_cnt++ & 7) == 0 && fm_fabsf(tone_t - P->tone_now) > 0.0005f) { P->tone_now += (tone_t - P->tone_now) * fm_minf(1.0f, kt * 8.0f); tone_set(P, P->tone_now); }
         P->gain += (gain_t - P->gain) * kg; P->present += (P->present_t - P->present) * kp;
+        if (gain_t == 0.0f && P->gain < 1e-5f) P->gain = 0;   /* (muted: snapped to nothing, never left to creep denormal) */
         float g = P->gain * P->present;
         int use_lp = P->tone_now < 0.495f, use_hp = P->tone_now > 0.505f;   /* (one side at a time, none at 12 o'clock (open);
                                                     * the other held ready, its state the sound itself) */
@@ -949,7 +952,7 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
     for (int p = 0; p < NPARTS; p++) if (scmp[p] > 0) comp_on = 1;
     if (!comp_on && e->lev_comp < 0.0005f && t_comp * (1.0f - e->clean_g) < 0.0005f) e->lev_comp = 0;
     /* pass 1: the parts into the dry mix and the sends, part by part (a part not sent somewhere: nothing done for it there) */
-    static float mL[BLKN], mR[BLKN], kX0[BLKN], kX1[BLKN], kLb[BLKN], kRb[BLKN], cLb[BLKN], cRb[BLKN], rLb[BLKN], rRb[BLKN], dSb[BLKN];
+    static float mL[BLKN], mR[BLKN], kX0[BLKN], kX1[BLKN], kO0[BLKN], kO1[BLKN], kLb[BLKN], kRb[BLKN], cLb[BLKN], cRb[BLKN], rLb[BLKN], rRb[BLKN], dSb[BLKN];
     static float px0[BLKN], px1[BLKN], lpan[BLKN / 16 + 1], pph[BLKN / 16 + 1], pspin[BLKN / 16 + 1];
     for (int i = 0; i < n; i++) {                 /* the kick, through KILL KICK */
         kLb[i] = e->P[P_KICK].bus[0][i] * e->kill_g; kRb[i] = e->P[P_KICK].bus[1][i] * e->kill_g;
@@ -1008,7 +1011,7 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
                                                   * part alone: one part's memory only ever, the one reversing, or the one
                                                   * chosen for next time) */
         for (int i = 0; i < n; i++) { mL[i] += px0[i]; mR[i] += px1[i]; }
-        if (p == P_KICK) for (int i = 0; i < n; i++) { kX0[i] = px0[i]; kX1[i] = px1[i]; }
+        if (p == P_KICK) for (int i = 0; i < n; i++) { kX0[i] = kO0[i] = px0[i]; kX1[i] = kO1[i] = px1[i]; }
         if (scmp[p] > 0) { float a = scmp[p]; for (int i = 0; i < n; i++) { cLb[i] += px0[i] * a; cRb[i] += px1[i] * a; } }
         if (sroom[p] > 0) { float a = sroom[p]; for (int i = 0; i < n; i++) { rLb[i] += px0[i] * a; rRb[i] += px1[i] * a; } }
         if (sdly[p] > 0) { float a = sdly[p] * 0.5f; for (int i = 0; i < n; i++) dSb[i] += (px0[i] + px1[i]) * a; }
@@ -1211,6 +1214,10 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             gg += dg; gi += dgi;
             e->tl_s[0] += at * (outL[i] - e->tl_s[0]); e->tl_s[1] += at * (outR[i] - e->tl_s[1]);
             outL[i] = e->tl_s[0] * gg + (outL[i] - e->tl_s[0]) * gi; outR[i] = e->tl_s[1] * gg + (outR[i] - e->tl_s[1]) * gi;
+            if (e->rep_nk) {                      /* (REPEATS NO KICK: the kick's share tilted as the mix is) */
+                e->k_tl[0] += at * (kO0[i] - e->k_tl[0]); e->k_tl[1] += at * (kO1[i] - e->k_tl[1]);
+                kO0[i] = e->k_tl[0] * gg + (kO0[i] - e->k_tl[0]) * gi; kO1[i] = e->k_tl[1] * gg + (kO1[i] - e->k_tl[1]) * gi;
+            }
             ss += outL[i] * outL[i] + outR[i] * outR[i];
         }
         e->tl_g = g1;
@@ -1221,7 +1228,7 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             lg1 = lg0 + (lw - lg0) * (bs / 3.0f);
         }
         float dl = (lg1 - lg0) / (float)n, lg = lg0;
-        for (int i = 0; i < n; i++) { lg += dl; outL[i] *= lg; outR[i] *= lg; }
+        for (int i = 0; i < n; i++) { lg += dl; outL[i] *= lg; outR[i] *= lg; kO0[i] *= lg; kO1[i] *= lg; }
         e->lev_g = lg1;
     }
     /* the punch-ins */
@@ -1266,7 +1273,13 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             }
         }
         float y[2] = { outL[i], outR[i] };
-        if (!e->pu_frozen) { e->pb[0][e->pw] = to16(y[0]); e->pb[1][e->pw] = to16(y[1]); }
+        if (!e->pu_frozen) {
+            e->pb[0][e->pw] = to16(y[0]); e->pb[1][e->pw] = to16(y[1]);
+            if (e->rep_nk) e->kmb[e->pw] = to16(0.5f * (kO0[i] + kO1[i]));   /* (REPEATS NO KICK: the kick's share) */
+        }
+        if (e->rep_nk) {                          /* (where the kick sits, left to right: its share's two sides followed) */
+            e->k_aL += (fm_fabsf(kO0[i]) - e->k_aL) * 0.0005f; e->k_aR += (fm_fabsf(kO1[i]) - e->k_aR) * 0.0005f;
+        }
         { float a = fm_fabsf(y[0]) + fm_fabsf(y[1]); if (a > e->pk_run) e->pk_run = a; }
         float pu_[2] = { 0, 0 }, pd_[2] = { 0, 0 };
         if (e->pu == PU_PUP || e->pu == PU_PDOWN || want_pu == PU_PUP || want_pu == PU_PDOWN)
@@ -1373,6 +1386,12 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
                 while (rd < 0) rd += (float)PUNCH_BUF;
                 float fade = ph < 44.0f ? ph / 44.0f : ph > len - 44.0f ? (len - ph) / 44.0f : 1.0f;
                 int i0 = (int)rd % PUNCH_BUF;
+                if (e->rep_nk && (pu == PU_REP8 || pu == PU_REP12 || pu == PU_REP16 || pu == PU_REP32)) {
+                    /* REPEATS NO KICK: the slice without its kick, the kick playing on live through it */
+                    float sa = e->k_aL + e->k_aR, fl = sa > 1e-6f ? e->k_aL / sa : 0.5f, km = 2.0f * from16(e->kmb[i0]);
+                    fx[0] = (from16(e->pb[0][i0]) - km * fl) * clamp01(fade) + kO0[i];
+                    fx[1] = (from16(e->pb[1][i0]) - km * (1.0f - fl)) * clamp01(fade) + kO1[i];
+                } else
                 for (int c = 0; c < 2; c++) fx[c] = from16(e->pb[c][i0]) * clamp01(fade);
                 e->rpos += 1.0f;
                 if (e->rpos >= len) {

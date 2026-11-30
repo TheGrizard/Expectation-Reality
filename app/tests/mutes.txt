@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: MPL-2.0
+# HOME held + the bottom four white keys: KICK, SNARE, PERC, HATS muted and back (their punch-ins untouched meanwhile);
+# let go of HOME, the keys are punch-ins again
+wait 3000
+expect playing 1
+press HOME
+wait 100
+key w1 down 100
+wait 100
+expect mute1 1
+expect pu_want 0
+key w1 up
+wait 100
+key w0 down 100
+wait 100
+expect mute0 1
+expect pu_want 0
+shot mutes_held.png
+key w0 up
+release HOME
+wait 300
+shot mutes_home.png
+expect mute0 1
+expect mute1 1
+# the snare's key again with HOME held: it plays again
+press HOME
+wait 100
+key w1 down 100
+wait 100
+key w1 up
+release HOME
+wait 100
+expect mute1 0
+expect mute0 1
+# HOME let go first, the key still down: no punch-in till it's let go and pressed again
+press HOME
+wait 100
+key w2 down 100
+wait 100
+expect mute2 1
+release HOME
+wait 200
+expect fill_want 0
+key w2 up
+wait 100
+key w2 down 100
+wait 200
+expect fill_want 1
+key w2 up
+wait 100
+press HOME
+wait 100
+key w2 down 100
+wait 100
+key w2 up
+wait 100
+key w0 down 100
+wait 100
+key w0 up
+wait 100
+release HOME
+wait 100
+expect mute2 0
+expect mute0 0

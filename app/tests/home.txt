@@ -52,41 +52,52 @@ expect page 8
 shot punch_page.png
 tap FX
 wait 200
+expect page 9
+shot repeats_page.png
+expect rep_to 0
+turn K1 1
+wait 100
+expect rep_to 1
+turn K1 -1
+wait 100
+expect rep_to 0
+tap FX
+wait 200
 expect page 4
 tap LFO
 wait 200
-expect page 9
+expect page 10
 shot motion.png
 tap GLO
 wait 200
-expect page 10
-tap GLO
-wait 200
 expect page 11
-shot genre.png
 tap GLO
 wait 200
 expect page 12
+shot genre.png
 tap GLO
 wait 200
 expect page 13
+tap GLO
+wait 200
+expect page 14
 shot scale.png
 tap ARP
 wait 200
-expect page 14
+expect page 15
 tap ARP
 wait 200
-expect page 15
+expect page 16
 shot bluetooth.png
 turn K4 -1
 wait 200
 shot bluetooth_off.png
 turn K4 1
 wait 200
-expect page 15
+expect page 16
 tap ARP
 wait 200
-expect page 16
+expect page 17
 tap HOME
 wait 200
 expect page 0
@@ -106,7 +117,7 @@ tap ARP
 tap ARP
 tap ARP
 wait 100
-expect page 16
+expect page 17
 turn K1 1
 wait 200
 expect clean 1
@@ -126,7 +137,7 @@ tap GLO
 tap GLO
 tap GLO
 wait 100
-expect page 12
+expect page 13
 turn K4 1
 wait 1500
 expect style 1

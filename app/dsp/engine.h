@@ -119,6 +119,11 @@ struct Engine {
     float mash_amt, crush_q, crush_hz; int rev_part, rev_now;
     /* REVERSE on one part: its own memory (that part alone, as it goes into the mix) and its eighths, in step with the
      * whole kit's (ch_*) */
+    uint8_t mute[NPARTS];                     /* HOME held + the bottom four white keys: a part's new hits not played (no
+                                                  * sound, no note out, no square), what rings faded out over 20 ms */
+    int16_t kmb[PUNCH_BUF]; float k_tl[2], k_aL, k_aR; uint8_t rep_nk;   /* REPEATS NO KICK (the PUNCH-INS page): the
+                                                  * kick's own share of the punch-ins' memory (mono, as it reaches the
+                                                  * output), taken out of the repeats' loop and the kick played on live */
     int16_t prb[2][PUNCH_BUF]; int prw, pr_on, pr_act, pr_pact, pr_s0, pr_ps0, pr_len, pr_plen, pr_xf; float pr_ph, pr_pph, pr_step, pr_mix;
     int ch_act, ch_pact, ch_s0, ch_ps0, ch_len, ch_plen, ch_xf; float ch_ph, ch_pph, ch_step;   /* (GLITCH, REVERSE: the
                                                   * live chopper, this step and the one it crossfades from) */ float frz_got, frz_lv;   /* (FREEZE's catch: the last half beat from the
