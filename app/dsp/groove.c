@@ -224,6 +224,39 @@ void groove_roll(Groove *g, uint32_t seed, int all)
     }
 }
 
+/* ENV held + REC: a new MIX for the four parts, around REC's own (the kick centred and on top, the perc and hats spread
+ * wide; the hits a little shorter or longer; the snare, perc and hats retuned a few semitones, the kick a little) */
+void groove_roll_mix(Groove *g, uint32_t seed)
+{
+    Rng r; rng_seed(&r, seed ^ 0x51E7A11Du);
+    static const uint8_t LV[NPARTS][2] = { { 80, 92 }, { 62, 80 }, { 52, 72 }, { 48, 68 } }, PN[NPARTS][2] = { { 50, 50 }, { 44, 58 }, { 22, 78 }, { 22, 78 } };
+    static const int8_t PT[NPARTS] = { 2, 4, 5, 5 };
+    int lo = g->genre == GENRE_AMBIENT ? 45 : 30, hi = g->genre == GENRE_AMBIENT ? 85 : g->genre == GENRE_TECHNO ? 62 : 72;
+    for (int p = 0; p < NPARTS; p++) {
+        PartP *q = &g->p[p];
+        q->level = (uint8_t)(LV[p][0] + rng_int(&r, LV[p][1] - LV[p][0] + 1));
+        q->decay = (uint8_t)(lo + rng_int(&r, hi - lo + 1));
+        q->pitch = (int8_t)(rng_chance(&r, p == P_KICK ? 0.35f : 0.6f) ? rng_int(&r, 2 * PT[p] + 1) - PT[p] : 0);
+        q->pan = (uint8_t)(PN[p][0] + rng_int(&r, PN[p][1] - PN[p][0] + 1));
+    }
+}
+
+/* LFO held + REC: a new MOTION, in the personality's own way: FLOORS tight and machine-like, CLOUDS drifting,
+ * IMPLODE loose and human, BRAINDANCE anywhere (CHAOS kept moderate: turn it up by hand) */
+void groove_roll_motion(Groove *g, uint32_t seed)
+{
+    Rng r; rng_seed(&r, seed ^ 0x0F1A2B3Cu);
+    static const uint8_t M[NUM_GENRES][4][2] = {
+        { { 20, 70 }, { 10, 40 }, { 15, 55 }, { 5, 40 } },   /* BRAINDANCE: LINK, WARP, FLOW, CHAOS */
+        { { 30, 70 }, { 0, 20 }, { 10, 40 }, { 0, 20 } },    /* FLOORS */
+        { { 20, 60 }, { 15, 45 }, { 30, 70 }, { 0, 25 } },   /* CLOUDS */
+        { { 20, 60 }, { 20, 50 }, { 10, 40 }, { 0, 20 } },   /* IMPLODE */
+    };
+    const uint8_t (*m)[2] = M[g->genre < NUM_GENRES ? g->genre : 0];
+    uint8_t *v[4] = { &g->link, &g->warp, &g->flow, &g->chaos };
+    for (int k = 0; k < 4; k++) *v[k] = (uint8_t)(m[k][0] + rng_int(&r, m[k][1] - m[k][0] + 1));
+}
+
 void groove_roll_part(Groove *g, int part, uint32_t seed)
 {
     Rng r; rng_seed(&r, seed ^ (uint32_t)part * 0x9E3779B9u);

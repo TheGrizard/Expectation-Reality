@@ -726,12 +726,33 @@ static void new_groove(int keep)          /* REC: a new groove (a new key too); 
  * SWING, the accents and the bar's weight). SEL: the sounds (each part's ENGINE, TONE, WEIGHT, ENTROPY; MIX kept). FX:
  * the effects (REVERB SIZE, COMP and PAN AMOUNT, the four types, DELAY's TIME, FEEDBACK and GLITCH; the sends too when
  * PERSONALITY's SENDS is DEALT: DRY keeps yours). Dealt as the personality's REC would */
-enum { ROLL_SEQ, ROLL_SOUND, ROLL_FX };
+enum { ROLL_SEQ, ROLL_SOUND, ROLL_FX, ROLL_MIX, ROLL_MOTION };
 static void roll_some(int what)
 {
     const Groove *base = groove_next();
     if (!eng.pend_on) hist_push();
     uint32_t seed = (base->seed * 1664525u + 1013904223u) ^ plat_ms() * 2654435761u ^ plat_ticks24() ^ (uint32_t)what * 0x9E3779B9u;
+    if (what >= ROLL_MIX) {                      /* ENV and LFO held + REC: a new MIX or MOTION, at once, as if the knobs
+                                                  * were turned (in a groove waiting for the loop's end too) */
+        Groove *gs[2] = { &set.cur, eng.pend_on ? &eng.pend : 0 };
+        for (int k = 0; k < 2; k++) if (gs[k]) {
+            if (what == ROLL_MIX) groove_roll_mix(gs[k], seed);
+            else groove_roll_motion(gs[k], seed);
+        }
+        changed(); set.slot = 255;
+        ui.roll_mask = what == ROLL_MIX ? 8 : 16;
+        char t[8];
+        if (what == ROLL_MIX) {
+            pop("NEW MIX", "", C_TXT);
+            for (int p = 0; p < NPARTS; p++) { if (p) text_cat(ui.pop_3, " "); int_text(set.cur.p[p].level, t); text_cat(ui.pop_3, t); }
+        } else {
+            pop("NEW MOTION", "", C_TXT);
+            static const char *const NM[4] = { "L", " W", " F", " C" };
+            const uint8_t v[4] = { set.cur.link, set.cur.warp, set.cur.flow, set.cur.chaos };
+            for (int k = 0; k < 4; k++) { text_cat(ui.pop_3, NM[k]); int_text(v[k], t); text_cat(ui.pop_3, t); }
+        }
+        return;
+    }
     Groove ng = *base, d = *base;
     groove_roll(&d, seed, 0);
     if (what == ROLL_SEQ) {
@@ -1173,6 +1194,8 @@ static void input(void)
         if (btn >> B_SEL & 1u) { roll_some(ROLL_SOUND); ui.sel_used = 1; ui.rec_t = 0; }
         else if (btn >> B_SEQ & 1u) { roll_some(ROLL_SEQ); ui.rec_t = 0; }
         else if (btn >> B_FX & 1u) { roll_some(ROLL_FX); ui.rec_t = 0; }
+        else if (btn >> B_ENV & 1u) { roll_some(ROLL_MIX); ui.rec_t = 0; }
+        else if (btn >> B_LFO & 1u) { roll_some(ROLL_MOTION); ui.rec_t = 0; }
         else { ui.rec_t = plat_ms(); ui.rec_used = 0; }
     }
     if (ui.rec_t && (btn >> B_REC & 1u) && !ui.rec_used && plat_ms() - ui.rec_t >= 900u) { new_groove(1); ui.rec_used = 1; }
@@ -1704,6 +1727,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "evolve")) *got = set.cur.evolve;
     else if (!strcmp(what, "drift")) *got = set.cur.drift;
     else if (!strcmp(what, "warp")) *got = set.cur.warp;
+    else if (!strcmp(what, "link")) *got = set.cur.link;
     else if (!strcmp(what, "room")) *got = set.cur.room;
     else if (!strcmp(what, "comp_t")) *got = set.cur.comp_t;
     else if (!strcmp(what, "sync")) *got = set.sync;

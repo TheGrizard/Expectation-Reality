@@ -124,7 +124,8 @@ Generative at its core, with macros across the main features, as After Images ha
 - SCREEN's STYLE: KNOCKOUT, or TONES (greys from each part's colour's lightness; a hit floods the square with the
   colour, fading back to its grey).
 - SEQ, SEL or FX held + REC (v1.5, as Bubble Gardens'): new patterns, sounds or effects only, the rest kept, at the
-  loop's end and into history (app.c roll_some; SEL + REC was one part anew before).
+  loop's end and into history (app.c roll_some; SEL + REC was one part anew before). ENV and LFO held + REC: a new
+  MIX or MOTION (groove_roll_mix, groove_roll_motion), at once like knob turns.
 - REC carries one part (at random) into the new groove: its EDIT settings (SOUND: engine, TONE, WEIGHT, ENTROPY;
   MIX: LEVEL, DECAY, PITCH, PAN) as they were, its pattern new: flow between grooves when building a set.
 - TEMPO the owner's: 100 BPM at power-on. Playing, nothing changes it but the owner: PERSONALITY chosen, REC, a saved

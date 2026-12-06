@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # REC: a new groove (a new seed, a new palette) at the loop's end, held: the same key; SEQ, SEL or FX held + REC:
-# only the patterns, the sounds or the effects new, the rest kept (in history too);
+# only the patterns, the sounds or the effects new, the rest kept (in history too); ENV or LFO held + REC: a new MIX or
+# MOTION at once;
 # OCT- / OCT+: back and forward through the grooves REC replaced (each heard; one replaced while still waiting isn't
 # kept); every part still playing afterwards
 wav rec.wav
@@ -45,6 +46,21 @@ wait 300
 expect rollmask 4
 wait 11000
 expect hist 6
+press ENV
+tap REC
+release ENV
+wait 300
+expect rollmask 8
+expect hist 7
+expect pend 0
+press LFO
+tap REC
+release LFO
+wait 300
+expect rollmask 16
+expect hist 8
+expect warp <51
+expect link >19
 tap HOME
 wait 100
 tap OCT-
