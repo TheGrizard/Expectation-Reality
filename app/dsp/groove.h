@@ -70,7 +70,7 @@ int groove_ok(const Groove *g);
 void groove_roll(Groove *g, uint32_t seed, int all);
 extern int groove_sends;                          /* PERSONALITY's SENDS: 0 DRY (every part dealt dry), 1 DEALT (each
                                                    * personality's own, the kick always dry) */
-void groove_roll_part(Groove *g, int part, uint32_t seed);   /* SEL held + REC: that part anew */
+void groove_roll_part(Groove *g, int part, uint32_t seed);   /* that part anew (SEL held + REC's before v1.5) */
 void groove_part_engine(Groove *g, int part);                /* its engine changed: its colours dealt to suit */
 void groove_name(uint32_t seed, char *out);                  /* two words: STATIC LATTICE */
 

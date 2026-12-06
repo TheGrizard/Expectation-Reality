@@ -42,7 +42,9 @@ repeat; past it, it flows freely and rewrites itself.
 | HOME elsewhere | back home |
 | REC | a new groove at the end of the loop playing (a new key too; one part's sound carried over; the tempo stays as it is) |
 | REC held | a new groove in the same key |
-| SEL held + REC | the chosen part dealt afresh |
+| SEQ held + REC | new patterns only: the sounds, mix and effects kept |
+| SEL held + REC | new sounds only: the patterns, mix and effects kept |
+| FX held + REC | new effects only: the sounds and patterns kept |
 | OCT- / OCT+ held as you press a key, or tapped while you hold it | hold that punch-in or randomiser: to the loop's end (OCT-) or for good (OCT+) |
 | OCT+ alone | let every hold go |
 | HOME held + OCT- / OCT+ | back and forward through the grooves REC replaced |
@@ -60,6 +62,16 @@ repeat; past it, it flows freely and rewrites itself.
 | ARP, twice, three, four times | MIDI, CHANNELS, USB AUDIO, BLUETOOTH |
 | white keys | punch-in effects (section 13) |
 | black keys | randomisers (section 13) |
+
+**Rolling one side of the groove.** Hold **SEQ**, **SEL** or **FX** and press REC to deal just that side of it anew,
+dealt as your PERSONALITY's REC would, everything else kept. Like REC, it comes in at the end of the loop (stopped: at
+once), the popup says what's new, and the groove it replaces goes into history (HOME held + OCT- to go back).
+
+| Press | What's new | What's kept |
+|---|---|---|
+| **SEQ held + REC** | the patterns: each part's generator, length, rate and density, the groove map, SWING, the accents and the bar's weight | the sounds, the mix, the effects, the key, tempo and macros |
+| **SEL held + REC** | the sounds: each part's ENGINE, TONE, WEIGHT and ENTROPY (the popup lists the four engines) | the patterns, the mix (LEVEL, DECAY, PITCH, PAN), the effects |
+| **FX held + REC** | the effects: REVERB SIZE, COMP and PAN AMOUNT, the four types, DELAY's TIME, FEEDBACK and GLITCH; the sends too when PERSONALITY's SENDS is DEALT (DRY keeps your sends) | the sounds, the patterns, the mix |
 
 ## 2. Installing
 

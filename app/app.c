@@ -420,7 +420,7 @@ static struct {
     int last_knob; uint32_t knob_at;
     char pop_t[28], pop_s[28], pop_3[64]; uint16_t pop_c; uint32_t pop_until;
     uint32_t list_until;
-    uint32_t rec_t; int rec_used, sel_used, home_used;
+    uint32_t rec_t; int rec_used, sel_used, home_used; uint8_t roll_mask;
     uint32_t panel_until; int panel_kind;
     uint32_t last_view, last_head;
     float t;
@@ -648,7 +648,7 @@ static void palette_next(void)           /* REC's palettes: a shuffled deck, non
 
 static void vis_deal(void);
 static const uint8_t GT[NUM_GENRES] = { 140, 130, 65, 85 };   /* each personality's own tempo (BRAINDANCE, FLOORS, CLOUDS, IMPLODE) */
-enum { PEND_REC = 1, PEND_SLOT, PEND_HIST };
+enum { PEND_REC = 1, PEND_SLOT, PEND_HIST, PEND_ROLL };   /* (PEND_ROLL: SEQ, SEL or FX held + REC, a part of it new) */
 
 /* the switch: the end of the loop playing (the kick's pattern, to the bar line at or after its end), counted from where
  * the groove began; not within a sixteenth of now (the next one then) */
@@ -678,7 +678,7 @@ static void groove_queue(const Groove *ng, int kind, int slot)
 {
     if (set.playing) {
         eng.pend_on = 0; __asm__ volatile("" ::: "memory");   /* (not switched in half written) */
-        eng.pend = *ng; eng.pend_carry = kind == PEND_REC; eng.pend_at = next_switch();
+        eng.pend = *ng; eng.pend_carry = kind == PEND_REC || kind == PEND_ROLL; eng.pend_at = next_switch();
         ui.pend_kind = (uint8_t)kind; ui.pend_slot = (uint8_t)slot;
         __asm__ volatile("" ::: "memory"); eng.pend_on = 1;
     } else { set.cur = *ng; after_switch(kind, slot); }
@@ -721,12 +721,66 @@ static void new_groove(int keep)          /* REC: a new groove (a new key too); 
     }
 }
 
-static void new_part(void)
+/* a key held + REC (as Bubble Gardens'): one side of the groove new, the rest kept, at the loop's end (stopped: at once),
+ * in history like REC's. SEQ: the patterns (each part's generator, length, rate, density and its seed; the groove map,
+ * SWING, the accents and the bar's weight). SEL: the sounds (each part's ENGINE, TONE, WEIGHT, ENTROPY; MIX kept). FX:
+ * the effects (REVERB SIZE, COMP and PAN AMOUNT, the four types, DELAY's TIME, FEEDBACK and GLITCH; the sends too when
+ * PERSONALITY's SENDS is DEALT: DRY keeps yours). Dealt as the personality's REC would */
+enum { ROLL_SEQ, ROLL_SOUND, ROLL_FX };
+static void roll_some(int what)
 {
-    groove_roll_part(&set.cur, ui.sel, plat_ms() * 2654435761u ^ plat_ticks24() ^ (uint32_t)ui.sel);
-    changed();
-    pop(PART_NAME[ui.sel], "ANEW", PART_C[ui.sel]);
-    text_cat(ui.pop_3, GEN_NAME[set.cur.p[ui.sel].gen]); text_cat(ui.pop_3, " + "); text_cat(ui.pop_3, ENGINE_NAME[set.cur.p[ui.sel].engine]);
+    const Groove *base = groove_next();
+    if (!eng.pend_on) hist_push();
+    uint32_t seed = (base->seed * 1664525u + 1013904223u) ^ plat_ms() * 2654435761u ^ plat_ticks24() ^ (uint32_t)what * 0x9E3779B9u;
+    Groove ng = *base, d = *base;
+    groove_roll(&d, seed, 0);
+    if (what == ROLL_SEQ) {
+        ng.seed = d.seed; ng.mapx = d.mapx; ng.mapy = d.mapy; ng.swing = d.swing; ng.accent = d.accent; ng.breathe = d.breathe;
+        for (int p = 0; p < NPARTS; p++) {
+            PartP *q = &ng.p[p]; const PartP *o = &d.p[p];
+            q->gen = o->gen; q->len = o->len; q->density = o->density; q->rate = o->rate; q->salt = o->salt; q->muts = 0;
+        }
+    } else if (what == ROLL_SOUND) {
+        for (int p = 0; p < NPARTS; p++) {
+            PartP *q = &ng.p[p]; const PartP *o = &d.p[p];
+            q->engine = o->engine; q->tone = o->tone; q->weight = o->weight; q->entropy = o->entropy;
+        }
+    } else {
+        ng.room = d.room; ng.comp = d.comp; ng.pan = d.pan; ng.room_t = d.room_t; ng.comp_t = d.comp_t;
+        ng.delay_t = d.delay_t; ng.pan_t = d.pan_t; ng.dtime = d.dtime; ng.dfb = d.dfb; ng.glitch = d.glitch;
+        if (groove_sends) for (int p = 0; p < NPARTS; p++) {
+            PartP *q = &ng.p[p]; const PartP *o = &d.p[p];
+            q->s_room = o->s_room; q->s_delay = o->s_delay; q->s_pan = o->s_pan; q->s_comp = o->s_comp;
+        }
+    }
+    {   /* (for the tests: which sides of it came out changed: 1 the patterns, 2 the sounds, 4 the effects, 8 anything else) */
+        int m = 0;
+        if (base->seed != ng.seed || base->mapx != ng.mapx || base->mapy != ng.mapy || base->swing != ng.swing) m |= 1;
+        if (base->room != ng.room || base->pan != ng.pan || base->comp != ng.comp || base->room_t != ng.room_t || base->delay_t != ng.delay_t
+            || base->pan_t != ng.pan_t || base->comp_t != ng.comp_t || base->dtime != ng.dtime || base->dfb != ng.dfb) m |= 4;
+        for (int p = 0; p < NPARTS; p++) {
+            const PartP *x = &base->p[p], *y = &ng.p[p];
+            if (x->gen != y->gen || x->len != y->len || x->density != y->density || x->rate != y->rate || x->salt != y->salt) m |= 1;
+            if (x->engine != y->engine || x->tone != y->tone || x->weight != y->weight || x->entropy != y->entropy) m |= 2;
+            if (x->s_room != y->s_room || x->s_delay != y->s_delay || x->s_pan != y->s_pan || x->s_comp != y->s_comp) m |= 4;
+            if (x->level != y->level || x->decay != y->decay || x->pitch != y->pitch || x->pan != y->pan) m |= 8;
+        }
+        if (base->key != ng.key || base->scale != ng.scale || base->tempo != ng.tempo || base->genre != ng.genre || base->mood != ng.mood
+            || base->activity != ng.activity || base->evolve != ng.evolve || base->drift != ng.drift) m |= 8;
+        ui.roll_mask = (uint8_t)m;
+    }
+    groove_queue(&ng, PEND_ROLL, 255);
+    static const char *const WHAT[3] = { "NEW PATTERNS", "NEW SOUNDS", "NEW EFFECTS" };
+    pop(WHAT[what], set.playing ? "NEXT LOOP" : "", C_TXT);
+    if (what == ROLL_SOUND) for (int p = 0; p < NPARTS; p++) {   /* (the four engines) */
+        if (p) text_cat(ui.pop_3, " ");
+        text_cat(ui.pop_3, ENGINE_NAME[ng.p[p].engine]);
+    } else if (what == ROLL_FX) {
+        text_cat(ui.pop_3, RT_NAME[ng.room_t]); text_cat(ui.pop_3, " "); text_cat(ui.pop_3, DT_NAME[ng.delay_t]);
+        text_cat(ui.pop_3, " "); text_cat(ui.pop_3, PT_NAME[ng.pan_t]); text_cat(ui.pop_3, " "); text_cat(ui.pop_3, CT_NAME[ng.comp_t]);
+    } else {
+        char sw[8]; int_text(ng.swing, sw); text_cat(ui.pop_3, "SWING "); text_cat(ui.pop_3, sw);
+    }
 }
 
 static void hist_step(int d)
@@ -1115,8 +1169,10 @@ static void input(void)
     if ((up >> B_HOME & 1u) && !ui.home_used) info();
     if (down >> B_SEL & 1u) ui.sel_used = 0;
     if ((up >> B_SEL & 1u) && !ui.sel_used) select_part(ui.sel + 1);
-    if (down >> B_REC & 1u) {
-        if (btn >> B_SEL & 1u) { new_part(); ui.sel_used = 1; ui.rec_t = 0; }
+    if (down >> B_REC & 1u) {                    /* (SEQ, SEL or FX held: one side of it new; REC alone: all of it) */
+        if (btn >> B_SEL & 1u) { roll_some(ROLL_SOUND); ui.sel_used = 1; ui.rec_t = 0; }
+        else if (btn >> B_SEQ & 1u) { roll_some(ROLL_SEQ); ui.rec_t = 0; }
+        else if (btn >> B_FX & 1u) { roll_some(ROLL_FX); ui.rec_t = 0; }
         else { ui.rec_t = plat_ms(); ui.rec_used = 0; }
     }
     if (ui.rec_t && (btn >> B_REC & 1u) && !ui.rec_used && plat_ms() - ui.rec_t >= 900u) { new_groove(1); ui.rec_used = 1; }
@@ -1676,6 +1732,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "crush_rate")) *got = set.crush_rate;
     else if (!strcmp(what, "rev_to")) *got = set.rev_to;
     else if (!strcmp(what, "rep_to")) *got = set.rep_to;
+    else if (!strcmp(what, "rollmask")) *got = ui.roll_mask;
     else if (!strcmp(what, "glitch_nk")) *got = eng.glitch_nk;
     else if (!strncmp(what, "mute", 4) && what[4] >= '0' && what[4] <= '3') *got = eng.mute[what[4] - '0'];
     else if (!strcmp(what, "setver")) *got = set.ver;

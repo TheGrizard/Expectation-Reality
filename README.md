@@ -58,7 +58,8 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
 1. **Install.** Open the [web installer](https://TheGrizard.github.io/Expectation-Reality/install/) in Chrome or Edge
    on a computer, plug in the FM-1 by USB and follow the page.
 2. **Listen.** It starts playing. **K1 to K4** set the four parts' levels.
-3. **Press REC** for a new groove, coming in at the end of the loop (the tempo stays yours). Hold it for one in the same key.
+3. **Press REC** for a new groove, coming in at the end of the loop (the tempo stays yours). Hold it for one in the same key;
+   hold SEQ, SEL or FX and press REC for new patterns, sounds or effects only, the rest kept.
 4. **Hold HOME and turn K1 to K4** for the macros: MOOD, ACTIVITY, EVOLVE and DRIFT.
 5. **Hold a white key** for a punch-in, **a black key** for a randomiser.
 6. **SAVE** keeps a groove; ALGORITHM steps through your saved ones.

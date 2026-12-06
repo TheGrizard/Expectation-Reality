@@ -35,7 +35,7 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
 
 1. Open the [installer](install/) in Chrome or Edge on a computer, plug in the FM-1 by USB and follow the page.
 2. It starts playing. **K1 to K4** set KICK, SNARE, PERC and HATS.
-3. **REC** for a new groove at the end of the loop; **held**, a new groove in the same key.
+3. **REC** for a new groove at the end of the loop; **held**, a new groove in the same key; **SEQ, SEL or FX held + REC**, new patterns, sounds or effects only.
 4. **Hold HOME and turn K1 to K4** for the macros: MOOD, ACTIVITY, EVOLVE and DRIFT.
 5. **Hold a white key** for a punch-in; **a black key** for a randomiser.
 6. **SAVE** keeps a groove; ALGORITHM steps through your saved ones.
