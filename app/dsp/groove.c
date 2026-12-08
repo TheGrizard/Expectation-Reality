@@ -65,8 +65,10 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
             { { 4, 3, 2, 2, 0, 2, 2, 1, 1, 1 }, { 4, 3, 2, 2, 2, 2, 1, 1, 1, 2 }, { 3, 3, 2, 3, 2, 2, 2, 1, 2, 2 }, { 2, 3, 2, 3, 3, 1, 3, 1, 2, 2 } },   /* BRAINDANCE */
             { { 5, 1, 1, 5, 0, 3, 2, 0, 0, 4 }, { 7, 2, 1, 1, 1, 3, 1, 0, 4, 1 }, { 3, 3, 1, 1, 1, 3, 1, 1, 1, 1 }, { 3, 1, 3, 0, 3, 3, 4, 1, 1, 1 } },   /* FLOORS: the pounding
                                                   * kicks and RUMBLE, the clap and SYNTH, metal, FM HAT and the shaker */
-            { { 6, 3, 1, 0, 0, 1, 0, 3, 4, 1 }, { 0, 1, 4, 5, 2, 1, 1, 5, 0, 3 }, { 2, 2, 3, 3, 1, 2, 2, 1, 4, 4 }, { 0, 5, 1, 2, 5, 3, 1, 5, 0, 3 } },   /* CLOUDS: soft kicks,
-                                                  * THUD and TAPE, brushes and springs, tines and bottles, air and foil */
+            { { 6, 3, 1, 0, 0, 1, 0, 3, 4, 1 }, { 0, 1, 3, 4, 1, 1, 1, 5, 0, 2 }, { 3, 2, 1, 4, 0, 3, 3, 4, 1, 1 }, { 0, 5, 0, 3, 2, 4, 0, 5, 0, 1 } },   /* CLOUDS: soft kicks,
+                                                  * THUD and TAPE, brushes and grain, wood, foley and hand drums, dust,
+                                                  * air and the shaker (v1.6: less piercing; rarely tines, bottles,
+                                                  * clicks or foil, never metal, digital, FM hats or chips) */
             { { 6, 1, 4, 0, 0, 1, 0, 5, 4, 0 }, { 2, 5, 3, 1, 0, 5, 4, 3, 2, 0 }, { 3, 1, 1, 4, 0, 3, 3, 4, 2, 1 }, { 3, 5, 0, 1, 1, 4, 1, 1, 2, 2 } },   /* IMPLODE: TAPE and THUD,
                                                   * rims, snaps and brushes, hand drums, the shaker */
         };
@@ -94,15 +96,17 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
             if (p <= P_SNARE) { q->gen = G_MAP; q->len = rng_chance(r, 0.35f) ? 32 : 16; q->rate = R_16; }
             else if (p == P_PERC) { q->gen = rng_chance(r, 0.8f) ? G_EUCLID : G_TURING; q->len = TPL[rng_int(r, 8)]; q->rate = rng_chance(r, 0.85f) ? R_16 : R_8; }
             else { q->gen = G_TURING; q->len = THL[rng_int(r, 8)]; q->rate = rng_chance(r, 0.88f) ? R_16 : R_16T; }
-        } else if (g->genre == GENRE_AMBIENT) {   /* AMBIENT: a kick once a bar or so (written), the snare a rare texture,
-                                                  * the perc and hats micro-sounds on odd lengths, often 1/32 or in
-                                                  * triplets, all sparse */
-            static const uint8_t AL[] = { 7, 9, 11, 13, 15, 19 }, SL[] = { 13, 16, 24, 32 };
-            static const uint8_t ARW[NUM_RATES] = { 5, 0, 3, 2, 0 };
+        } else if (g->genre == GENRE_AMBIENT) {   /* AMBIENT (v1.6, the owner's: it was too random): a straightforward,
+                                                  * sparse groove. The kick once a bar or so on the beat (written), the
+                                                  * snare a rare backbeat (written), the perc and hats evenly spread
+                                                  * (Euclid's) on a bar or two, now and then a gentle polymeter (12, 24),
+                                                  * in sixteenths or eighths, a few 1/32s */
+            static const uint8_t AL[] = { 16, 16, 16, 32, 12, 24 };
+            static const uint8_t ARW[NUM_RATES] = { 6, 3, 1, 0, 0 };
             if (p == P_KICK) { q->gen = G_MAP; q->len = 32; q->rate = R_16; }
-            else if (p == P_SNARE) { q->gen = rng_chance(r, 0.6f) ? G_EUCLID : G_TURING; q->len = SL[rng_int(r, 4)]; q->rate = R_16; }
-            else { q->gen = rng_chance(r, p == P_HATS ? 0.75f : 0.5f) ? G_TURING : G_EUCLID; q->len = AL[rng_int(r, 6)]; q->rate = (uint8_t)pick(r, ARW, NUM_RATES); }
-            q->density = (uint8_t)(16 + rng_int(r, 18));
+            else if (p == P_SNARE) { q->gen = G_MAP; q->len = 32; q->rate = R_16; }
+            else { q->gen = rng_chance(r, p == P_HATS ? 0.2f : 0.1f) ? G_TURING : G_EUCLID; q->len = AL[rng_int(r, 6)]; q->rate = (uint8_t)pick(r, ARW, NUM_RATES); }
+            q->density = (uint8_t)(10 + rng_int(r, 14));
         } else if (g->genre == GENRE_LOFI) {      /* LOFI: the kick, snare and hats written (boom-bap), the perc a sparse
                                                   * rim or shaker */
             if (p != P_PERC) { q->gen = G_MAP; q->len = rng_chance(r, 0.5f) ? 32 : 16; q->rate = R_16; }
@@ -153,7 +157,8 @@ void groove_part_engine(Groove *g, int p)
     if (p == P_PERC && rng_chance(&r, 0.3f)) q->tone = (uint8_t)(36 + rng_int(&r, 12));   /* (perc darkened) */
     if (g->genre == GENRE_AMBIENT) {          /* AMBIENT: soft starts, darker, the perc and hats tiny (micro-sounds), the
                                                * kick soft and long */
-        static const uint8_t WL[NPARTS][2] = { { 45, 26 }, { 20, 26 }, { 8, 23 }, { 8, 21 } }, TL[NPARTS][2] = { { 50, 1 }, { 34, 13 }, { 36, 13 }, { 38, 11 } };
+        static const uint8_t WL[NPARTS][2] = { { 45, 26 }, { 20, 26 }, { 8, 23 }, { 8, 21 } }, TL[NPARTS][2] = { { 50, 1 }, { 32, 11 }, { 32, 11 }, { 30, 10 } };   /* (v1.6:
+                                                  * the snare, perc and hats a little darker: nothing piercing) */
         q->entropy = (uint8_t)(4 + rng_int(&r, 25));
         q->weight = (uint8_t)(WL[p][0] + rng_int(&r, WL[p][1]));
         q->tone = (uint8_t)(TL[p][0] + rng_int(&r, TL[p][1]));
@@ -212,7 +217,7 @@ void groove_roll(Groove *g, uint32_t seed, int all)
     else { g->mapx = (uint8_t)rng_int(&r, 101); g->mapy = (uint8_t)rng_int(&r, 101); }
     g->swing = (uint8_t)(rng_chance(&r, 0.6f) ? 30 + rng_int(&r, 41) : rng_int(&r, 13));   /* SWING: a 2-step shuffle, or IDM's straight */
     if (g->genre == GENRE_TECHNO) g->swing = (uint8_t)(g->swing / 4);   /* (TECHNO: straight, a touch of swing at most) */
-    if (g->genre == GENRE_AMBIENT) g->swing = (uint8_t)(g->swing / 2);
+    if (g->genre == GENRE_AMBIENT) g->swing = (uint8_t)(22 + g->swing % 19);   /* (AMBIENT, v1.6: a light, funky swing, 22-40) */
     if (g->genre == GENRE_LOFI) g->swing = (uint8_t)(48 + g->swing % 27);   /* (LOFI: a heavy, lazy swing, 48-74) */
     { static const uint8_t AC[6] = { 0, 3, 5, 7, 5, 3 }; g->accent = AC[rng_int(&r, 6)]; }   /* the accents' cycle (Autechre's drifting groups) */
     g->breathe = (uint8_t)(30 + rng_int(&r, 61));                                          /* the bar's weight and the slow wave (BoC's breathing) */
@@ -366,13 +371,24 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
                 if (i < len && pt->s[i].lvl < 200) { pt->s[i].lvl = (uint8_t)(110 + rng_int(&r, 60)); pt->s[i].vel = (uint8_t)(28 + rng_int(&r, 24)); }
             }
         }
-    } else if (g->genre == GENRE_AMBIENT && part == P_KICK) {   /* AMBIENT's kick: soft, once a bar, sometimes off the one */
-        static const uint8_t K2[5] = { 16, 16, 22, 26, 20 };
-        int second = K2[rng_int(&r, 5)];
+    } else if (g->genre == GENRE_AMBIENT && part <= P_SNARE) {   /* AMBIENT's kick and snare (written, v1.6): the kick soft,
+                                                  * on the one of each bar or the second bar's third beat; the snare a
+                                                  * backbeat, the second bar's third beat (now and then the first's too);
+                                                  * in reserve for ACTIVITY, a beat or two more, on the beats */
         for (int i = 0; i < len; i++) { pt->s[i].lvl = (uint8_t)rng_int(&r, 25); pt->s[i].vel = (uint8_t)(50 + rng_int(&r, 20)); }
-        pt->s[0].lvl = 255; pt->s[0].vel = (uint8_t)(86 + rng_int(&r, 14));
-        if (second < len) { pt->s[second].lvl = 252; pt->s[second].vel = (uint8_t)(72 + rng_int(&r, 18)); }
-        for (int k = 0; k < 2; k++) { int i = 2 + rng_int(&r, len - 2); if (pt->s[i].lvl < 200) { pt->s[i].lvl = (uint8_t)(110 + rng_int(&r, 50)); pt->s[i].vel = (uint8_t)(55 + rng_int(&r, 20)); } }
+        if (part == P_KICK) {
+            static const uint8_t K2[3] = { 16, 16, 24 };
+            int second = K2[rng_int(&r, 3)];
+            pt->s[0].lvl = 255; pt->s[0].vel = (uint8_t)(86 + rng_int(&r, 14));
+            if (second < len) { pt->s[second].lvl = 252; pt->s[second].vel = (uint8_t)(72 + rng_int(&r, 18)); }
+        } else {
+            if (len > 24) { pt->s[24].lvl = 252; pt->s[24].vel = (uint8_t)(70 + rng_int(&r, 20)); }
+            if (rng_chance(&r, 0.35f)) { pt->s[8].lvl = 240; pt->s[8].vel = (uint8_t)(55 + rng_int(&r, 15)); }
+        }
+        for (int k = 0; k < 2; k++) {             /* (ACTIVITY's: on a beat) */
+            int i = 4 * (1 + rng_int(&r, len / 4 - 1));
+            if (pt->s[i].lvl < 200) { pt->s[i].lvl = (uint8_t)(110 + rng_int(&r, 50)); pt->s[i].vel = (uint8_t)(50 + rng_int(&r, 20)); }
+        }
     } else if (g->genre == GENRE_TECHNO && part <= P_SNARE) {   /* TECHNO's kick and snare: written, straight */
         for (int i = 0; i < len; i++) {
             Step *s = &pt->s[i]; int b = i & 15;
@@ -404,6 +420,8 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
         break;
     case G_EUCLID: {
         float kf = part <= P_PERC ? 0.13f + 0.18f * rng_f(&r) : 0.25f + 0.35f * rng_f(&r);   /* (the kick, snare and perc: few hits a loop) */
+        if (g->genre == GENRE_AMBIENT) kf = part <= P_PERC ? 0.08f + 0.1f * rng_f(&r) : 0.16f + 0.16f * rng_f(&r);   /* (AMBIENT,
+                                                  * v1.6: sparse, a hit or two a beat at most) */
         int k = clampi((int)((float)len * kf + 0.5f), 2, len - 1), rot = rng_int(&r, len);
         int k2 = clampi(k + 1 + rng_int(&r, len / 3 + 1), k + 1, len);
         for (int i = 0; i < len; i++) {
@@ -445,14 +463,18 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
         if (part == P_KICK) pt->s[0].lvl = 255;
         break; }
     }
-    if (g->genre == GENRE_AMBIENT)                /* (AMBIENT: every hit gentler) */
+    if (g->genre == GENRE_AMBIENT) {              /* (AMBIENT: every hit gentler; the hats leaning on the off-sixteenths, the
+                                                  * beats' quieter: a little funk in the micro groove, v1.6) */
         for (int i = 0; i < len; i++) pt->s[i].vel = (uint8_t)clampi(pt->s[i].vel * 3 / 4, 1, 127);
+        if (part == P_HATS && q->rate != R_8) for (int i = 0; i < len; i++) if (!(i & 1)) pt->s[i].vel = (uint8_t)clampi(pt->s[i].vel * 3 / 4, 1, 127);
+    }
     /* every pattern its core: at least so many strong steps (the strongest it has, raised), whatever wrote it */
     {
         int want = part == P_KICK ? (len + 7) / 8 : part == P_SNARE ? (len + 7) / 8 : part == P_PERC ? (len + 5) / 6 : (len + 2) / 3, have = 0;
         if (want < 2) want = 2;
         if (g->genre == GENRE_AMBIENT)            /* (AMBIENT: sparser cores, the kick and snare about one a bar) */
-            want = part <= P_SNARE ? (len + 15) / 16 : part == P_PERC ? (len + 7) / 8 : (len + 5) / 6;
+            want = part <= P_SNARE ? (len + 15) / 16 : part == P_PERC ? (len + 15) / 16 : (len + 7) / 8;   /* (v1.6: the
+                                                  * perc once a bar, the hats twice) */
         for (int i = 0; i < len; i++) have += pt->s[i].lvl >= 170;
         for (int k = have; k < want; k++) {
             int best = -1;
@@ -467,7 +489,8 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
      * percussion reads as a steel band) */
     if (part == P_PERC) { static const int8_t PD[8] = { 0, 0, 0, 0, 0, 4, 7, 2 }; for (int i = 0; i < len; i++) pt->s[i].pitch = PD[rng_int(&r, 8)]; }
     if (part == P_HATS && q->gen != G_TURING) for (int i = 0; i < len; i++) pt->s[i].alt = rng_chance(&r, 0.08f) && pt->s[i].lvl > 100;
-    for (int i = 0; i < len; i++) if (rng_chance(&r, 0.45f)) deal_component(&pt->s[i], part, &r, i == 0);
+    for (int i = 0; i < len; i++) if (rng_chance(&r, g->genre == GENRE_AMBIENT ? 0.2f : 0.45f)) deal_component(&pt->s[i], part, &r, i == 0);   /* (AMBIENT
+                                                  * fewer conditions and probabilities: steadier) */
     uint32_t n = q->muts > 999u ? 999u : q->muts;
     for (uint32_t i = 0; i < n; i++) pattern_mutate(pt, g, part, i);
 }

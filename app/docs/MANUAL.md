@@ -369,9 +369,11 @@ as it has always been: broken, shuffled, machine-like. **FLOORS** (techno) deals
   with a looping sixteenth machine round them, often on a length that isn't 16: polymeters, hypnotic;
 - the punchier kicks, the clap, the metallic and digital hats; and next to no swing.
 
-**CLOUDS** (ambient) deals soft and sparse, out of micro-sounds: a soft, long kick about once a bar (sometimes off the one), the
-snare a rare texture of wires and grains rather than a backbeat, and the perc and hats tiny clicks, dust, grains and
-foley, often in 1/32s or triplets on odd loop lengths. Soft attacks, darker tones, gentler hits, a little swing.
+**CLOUDS** (ambient) deals a soft, sparse, straightforward micro groove: a soft, long kick on the one (and the next bar's
+one or third beat), a soft snare backbeat on the second bar's third beat (now and then the first's too), and the perc
+and hats a few gentle micro-sounds a bar (dust, air, the shaker, wood, foley and hand drums, brushes and grain)
+spread evenly over a bar or two, mostly in sixteenths or eighths, the hats leaning on the off-sixteenths. Nothing
+piercing: soft attacks, darker tones, gentler hits, and a light, funky swing.
 
 **IMPLODE** (lo-fi hip hop) deals boom-bap: a written hip-hop kick (the one, then a second hit that moves from groove to groove, with
 extras that ACTIVITY brings in), a crack or rim on two and four with quiet ghosts, dusty hats (quarters at ACTIVITY

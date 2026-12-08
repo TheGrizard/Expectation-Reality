@@ -46,8 +46,9 @@ Generative at its core, with macros across the main features, as After Images ha
   PERSONALITY, VISUALS, SCALE; in the code, a groove's genre) chooses what REC deals: BRAINDANCE (IDM, the first),
   FLOORS (techno: four on the floor always, the snare or clap on two and four, perc Euclid's on odd lengths and
   Turing hats round an off-beat: polymetric, hypnotic; next to no swing), CLOUDS (ambient: soft and sparse,
-  micro-sounds: a soft kick about once a bar, the snare a rare texture, tiny clicks, dust and grains in 1/32s and
-  triplets on odd lengths) or IMPLODE (lo-fi hip hop: boom-bap, written kicks, a crack on two and four with ghosts,
+  micro-sounds; v1.6, the owner's: it was too random, so a straightforward, sparse, slightly funky micro groove: the
+  kick on the one, a soft snare backbeat on bar two's third beat, the perc and hats Euclid's, a few a bar, mostly in
+  sixteenths or eighths, the hats leaning on the off-sixteenths, a light swing 22-40, nothing piercing) or IMPLODE (lo-fi hip hop: boom-bap, written kicks, a crack on two and four with ghosts,
   dusty hats, dark tones, heavy swing). Choosing one sets its tempo (BRAINDANCE 140, FLOORS 130, CLOUDS 65, IMPLODE
   85); a groove keeps its personality.
 - Generators: Turing machines for the high percussion (hats, shakers); Euclidean rhythms, a Grids-style groove map,
