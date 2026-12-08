@@ -146,7 +146,9 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     hp->weight = clamp01((float)q->weight * 0.01f + (c - 0.45f) * 0.3f + P->fw_v);
     hp->entropy = clamp01((float)q->entropy * 0.01f + P->fe_v);
     hp->bright = clamp01(0.88f - 0.7f * c + P->fb_v);
-    hp->decay = fm_exp2f(((float)q->decay - 50.0f) * 0.04f) * (p == P_KICK ? fm_exp2f(lerpf(-0.15f, 0.5f, craw)) : fm_exp2f(lerpf(-1.2f, 1.3f, c)));   /* (x0.44 .. x2.5;
+    int surgical = g->genre == GENRE_TECHNO && p >= P_PERC;   /* (FLOORS' perc and hats, v1.6: clean and surgical, MOOD's
+                                                  * heavy end lengthening them only a little, x1.15 at most) */
+    hp->decay = fm_exp2f(((float)q->decay - 50.0f) * 0.04f) * (p == P_KICK ? fm_exp2f(lerpf(-0.15f, 0.5f, craw)) : fm_exp2f(lerpf(-1.2f, surgical ? 0.2f : 1.3f, c)));   /* (x0.44 .. x2.5;
                                                     * the kick only x0.9 .. x1.4: never cut short at MOOD's bright end) */
     hp->soft = clamp01((c - 0.55f) / 0.45f);
     hp->bright = clamp01(hp->bright + (hp->vel - 0.7f) * 0.25f);   /* (harder: brighter, and a little heavier) */
@@ -164,7 +166,8 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
         }
     }
     if (alt) {
-        if (p == P_HATS) { hp->decay *= 4.0f; hp->weight = clamp01(hp->weight + 0.1f); }   /* the open hat */
+        if (p == P_HATS) { hp->decay *= surgical ? 2.0f : 4.0f; hp->weight = clamp01(hp->weight + 0.1f); }   /* the open hat (FLOORS':
+                                                  * half as open) */
         else if (p == P_SNARE) { hp->decay *= 0.35f; hp->entropy = clamp01(hp->entropy + 0.2f); }
         else if (p == P_PERC) { hp->note += 12.0f; }
         else hp->decay *= 0.6f;

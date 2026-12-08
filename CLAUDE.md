@@ -45,7 +45,9 @@ Generative at its core, with macros across the main features, as After Images ha
 - First iteration: IDM in feel and machine-like. GLO's PERSONALITY (its own page, GLO twice; GLO is MACROS,
   PERSONALITY, VISUALS, SCALE; in the code, a groove's genre) chooses what REC deals: BRAINDANCE (IDM, the first),
   FLOORS (techno: four on the floor always, the snare or clap on two and four, perc Euclid's on odd lengths and
-  Turing hats round an off-beat: polymetric, hypnotic; next to no swing), CLOUDS (ambient: soft and sparse,
+  Turing hats round an off-beat: polymetric, hypnotic; next to no swing; v1.6, the owner's: clean, surgical techno, the
+  perc and hats short: DECAY 30-36 / 27-34 dealt from the groove's seed (not REC's draws), WEIGHT 12-35 / 9-29, MOOD's
+  lengthening x1.15 at most, the open hat x2), CLOUDS (ambient: soft and sparse,
   micro-sounds; v1.6, the owner's: it was too random, so a straightforward, sparse, slightly funky micro groove: the
   kick on the one, a soft snare backbeat on bar two's third beat, the perc and hats Euclid's, a few a bar, mostly in
   sixteenths or eighths, the hats leaning on the off-sixteenths, a light swing 22-40, nothing piercing) or IMPLODE (lo-fi hip hop: boom-bap, written kicks, a crack on two and four with ghosts,

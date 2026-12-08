@@ -367,6 +367,8 @@ as it has always been: broken, shuffled, machine-like. **FLOORS** (techno) deals
 - the snare (mostly a clap) on two and four, with ghosts that ACTIVITY brings in;
 - the perc as Euclidean rhythms on odd loop lengths (5, 7, 9, 11, 13 steps) against the bar, and the hats off-beat
   with a looping sixteenth machine round them, often on a length that isn't 16: polymeters, hypnotic;
+- the perc and hats clean and surgical: short, tight hits (a shorter DECAY and a lighter WEIGHT dealt; MOOD turned
+  down lengthens them only a little, and the open hat is only half open);
 - the punchier kicks, the clap, the metallic and digital hats; and next to no swing.
 
 **CLOUDS** (ambient) deals a soft, sparse, straightforward micro groove: a soft, long kick on the one (and the next bar's

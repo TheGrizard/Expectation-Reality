@@ -115,6 +115,11 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
     }
     static const uint8_t LV[NPARTS] = { 85, 72, 62, 58 };
     q->level = LV[p]; q->decay = 50; q->pitch = 0;
+    if (g->genre == GENRE_TECHNO && p >= P_PERC)  /* (FLOORS, v1.6: clean, surgical techno, the perc and hats cut short) */
+    {   uint32_t h = (g->seed ^ q->salt * 2654435761u) >> 9;   /* (from the groove's own seed, not REC's draws: the rest of
+                                                  * the groove dealt exactly as before) */
+        q->decay = (uint8_t)(p == P_PERC ? 30 + h % 7u : 27 + h % 8u);
+    }
     static const uint8_t PAN[NPARTS] = { 50, 52, 38, 64 };
     q->pan = (uint8_t)clampi(PAN[p] + (p >= P_PERC ? rng_int(r, 17) - 8 : 0), 0, 100);
     /* the sends. DRY (PERSONALITY's SENDS): every part dealt dry, REVERB, DELAY, PAN and COMP yours to add. DEALT: each
@@ -162,6 +167,8 @@ void groove_part_engine(Groove *g, int p)
         q->entropy = (uint8_t)(4 + rng_int(&r, 25));
         q->weight = (uint8_t)(WL[p][0] + rng_int(&r, WL[p][1]));
         q->tone = (uint8_t)(TL[p][0] + rng_int(&r, TL[p][1]));
+    } else if (g->genre == GENRE_TECHNO && p >= P_PERC) {   /* FLOORS' perc and hats (v1.6): short and tight */
+        q->weight = (uint8_t)(p == P_PERC ? 12 + rng_int(&r, 24) : 9 + rng_int(&r, 21));
     } else if (g->genre == GENRE_LOFI) {      /* LOFI: dusty and dark, the kick boomy, the hats and snare filtered */
         static const uint8_t WL[NPARTS][2] = { { 40, 21 }, { 20, 21 }, { 15, 21 }, { 15, 21 } }, TL[NPARTS][2] = { { 46, 5 }, { 38, 10 }, { 40, 9 }, { 30, 13 } };
         q->entropy = (uint8_t)(8 + rng_int(&r, 33));
