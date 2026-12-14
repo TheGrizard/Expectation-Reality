@@ -44,7 +44,9 @@ Generative at its core, with macros across the main features, as After Images ha
   mixer: drum parts fading in and out over time; 0 keeps everything as set). Timing lives in MOTION's WARP.
 - The LFO page keeps After Images' MOTION settings by name (LINK, WARP, FLOW, CHAOS), read for drums: LINK the
   parts (and After Images) answering each other, WARP swing and push/drag, FLOW slow drift of the sounds, CHAOS
-  ratchets, skips and displacement. WARP is a humaniser (timing and velocity); SWING is its own setting (GLO's
+  ratchets, skips and displacement (v1.8: FLOW also breathes the snare's, perc's and hats' reverb and delay sends, x(1 ± 0.5
+  FLOW), their own dice (Part srng), the sends glided per sample; a fill, the key's or its own, opens them x1.6 / x1.8,
+  e fill_lift glided). WARP is a humaniser (timing and velocity); SWING is its own setting (GLO's
   SCALE page), dealt by REC.
 - Velocity is shaped for groove, experimental but groovy (Autechre, Boards of Canada): the bar's weight (downbeats
   strongest), a drifting accent cycle of 3, 5 or 7 sixteenths, a slow wave; harder hits brighter and heavier.

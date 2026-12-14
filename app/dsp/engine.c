@@ -55,6 +55,8 @@ void engine_init(Engine *e, Groove *g)
             for (int c = 0; c < 2; c++) svf_set(&P->floor[c], FLOOR[p] > 0 ? FLOOR[p] : 20.0f, 0.707f);
         }
         P->fw.len = 23.0f + 7.0f * (float)p; P->fe.len = 31.0f + 5.0f * (float)p; P->fb.len = 19.0f + 11.0f * (float)p;
+        P->fr.len = 9.0f + 3.0f * (float)p; P->fd.len = 7.0f + 4.0f * (float)p;   /* (the sends: a move every several seconds) */
+        rng_seed(&P->srng, 0x5E4Du + 977u * (uint32_t)p);
     }
     e->bpm = (float)(g->tempo + 40);
     e->rate = e->bpm * ((float)TPB / 60.0f) / SR;
@@ -521,6 +523,8 @@ void engine_block_begin(Engine *e, int nsub)
         P->fw_v = drift_step(&P->fw, &e->rng, dt) * F * 0.25f;
         P->fe_v = drift_step(&P->fe, &e->rng, dt) * F * 0.3f;
         P->fb_v = drift_step(&P->fb, &e->rng, dt) * F * 0.2f;
+        P->fr_v = drift_step(&P->fr, &P->srng, dt) * F * 0.5f;   /* (v1.8: the sends, at FLOW 100 half again either way) */
+        P->fd_v = drift_step(&P->fd, &P->srng, dt) * F * 0.5f;
     }
     e->ai_act *= fm_expf(-dt / 1.5f);
     for (int p = 0; p < NPARTS; p++) if (e->off_left[p] && --e->off_left[p] == 0 && e->midi) e->midi(0x08u | (0x80u | e->midi_ch) << 8 | (uint32_t)e->off_note[p] << 16);
@@ -934,11 +938,20 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
         float m = (float)g->mood * 0.04f; int j = (int)m; if (j > 3) j = 3; m -= (float)j;
         for (int p = 0; p < NPARTS; p++) pgt[p] = engine_balance_raw == 1 ? 1.0f : fm_exp2f((BAL[p][j] + (BAL[p][j + 1] - BAL[p][j]) * m) * 0.16609f);
     }
+    {   /* (v1.8, the owner's: a fill, the FILL key's or one of its own, opens the reverb and delay a little for its length:
+         * a push into it, the echoes carrying over the bar line. Glided in over ~60 ms, out over ~0.4 s) */
+        float want = e->fill_to > e->fill_from && e->tick >= e->fill_from && e->tick < e->fill_to ? 1.0f : 0.0f;
+        e->fill_lift += (want - e->fill_lift) * (1.0f - fm_expf(-(float)n / ((want > e->fill_lift ? 0.06f : 0.4f) * SR)));
+        if (e->fill_lift < 1e-4f) e->fill_lift = 0;
+    }
     for (int p = 0; p < NPARTS; p++) {
         const PartP *q = &g->p[p];
         scmp[p] = (float)q->s_comp * 0.01f;
         sroom[p] = (float)q->s_room * 0.01f;      /* (the kick's too: dry unless you send it) */
         sdly[p] = (float)q->s_delay * 0.01f;
+        if (p != P_KICK) { sroom[p] *= (1.0f + e->P[p].fr_v) * (1.0f + 0.6f * e->fill_lift); sdly[p] *= (1.0f + e->P[p].fd_v) * (1.0f + 0.8f * e->fill_lift); }   /* (v1.8: FLOW breathing the
+                                                  * snare's, perc's and hats' reverb and delay sends, gently, round what
+                                                  * they're set to: a part not sent stays dry; the kick, the anchor, as set) */
         span[p] = (float)q->s_pan * 0.01f;
     }
     /* the room's type and size; its type changed: a dip, the switch, back */
@@ -969,7 +982,7 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
     float bps = e->bpm / 60.0f;
     float c_att = glide_k(0.003f), c_rel = glide_k(0.15f), c_g = glide_k(0.004f);
     int fed = 0, comp_on = 0, dl_in = 0, dl_rest = e->dl_quiet > 8; float dl_mx = 0;
-    for (int p = 0; p < NPARTS; p++) if (sdly[p] > 0) dl_rest = 0;   /* (sent to: awake at once) */
+    for (int p = 0; p < NPARTS; p++) if (sdly[p] > 0 || e->P[p].s_d > 0) dl_rest = 0;   /* (sent to: awake at once) */
     for (int p = 0; p < NPARTS; p++) if (scmp[p] > 0) comp_on = 1;
     if (!comp_on && e->lev_comp < 0.0005f && t_comp * (1.0f - e->clean_g) < 0.0005f) e->lev_comp = 0;
     /* pass 1: the parts into the dry mix and the sends, part by part (a part not sent somewhere: nothing done for it there) */
@@ -993,7 +1006,7 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
         e->lev_pan = lp; e->pan_ph = ph; e->pan_spin = sp;
     }
     int any_c = 0, any_r = 0, any_d = 0;
-    for (int p = 0; p < NPARTS; p++) { any_c |= scmp[p] > 0; any_r |= sroom[p] > 0; any_d |= sdly[p] > 0; }
+    for (int p = 0; p < NPARTS; p++) { any_c |= scmp[p] > 0; any_r |= sroom[p] > 0 || e->P[p].s_r > 0; any_d |= sdly[p] > 0 || e->P[p].s_d > 0; }
     for (int i = 0; i < n; i++) mL[i] = mR[i] = 0;
     if (any_c) for (int i = 0; i < n; i++) cLb[i] = cRb[i] = 0;
     if (any_r) for (int i = 0; i < n; i++) rLb[i] = rRb[i] = 0;
@@ -1034,8 +1047,12 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
         for (int i = 0; i < n; i++) { mL[i] += px0[i]; mR[i] += px1[i]; }
         if (p == P_KICK) for (int i = 0; i < n; i++) { kX0[i] = kO0[i] = px0[i]; kX1[i] = kO1[i] = px1[i]; }
         if (scmp[p] > 0) { float a = scmp[p]; for (int i = 0; i < n; i++) { cLb[i] += px0[i] * a; cRb[i] += px1[i] * a; } }
-        if (sroom[p] > 0) { float a = sroom[p]; for (int i = 0; i < n; i++) { rLb[i] += px0[i] * a; rRb[i] += px1[i] * a; } }
-        if (sdly[p] > 0) { float a = sdly[p] * 0.5f; for (int i = 0; i < n; i++) dSb[i] += (px0[i] + px1[i]) * a; }
+        {   Part *P = &e->P[p];                   /* (the reverb and delay sends glided sample by sample from the last block's:
+                                                  * FLOW's breathing and a knob turned, never a step) */
+            if (sroom[p] > 0 || P->s_r > 0) { float a = P->s_r, da = (sroom[p] - a) / (float)n; for (int i = 0; i < n; i++) { a += da; rLb[i] += px0[i] * a; rRb[i] += px1[i] * a; } }
+            if (sdly[p] > 0 || P->s_d > 0) { float a = P->s_d * 0.5f, da = (sdly[p] - P->s_d) * 0.5f / (float)n; for (int i = 0; i < n; i++) { a += da; dSb[i] += (px0[i] + px1[i]) * a; } }
+            P->s_r = sroom[p] < 1e-5f ? 0.0f : sroom[p]; P->s_d = sdly[p] < 1e-5f ? 0.0f : sdly[p];
+        }
     }
     /* pass 2: the kick ducking the rest, the punch-ins, the effects */
     for (int i = 0; i < n; i++) {

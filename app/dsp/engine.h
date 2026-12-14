@@ -30,6 +30,9 @@ typedef struct {
     float gain, present, present_t; int drift_bars;
     Drift fw, fe, fb;                    /* FLOW: its colours wandering */
     float fw_v, fe_v, fb_v;
+    Drift fr, fd; float fr_v, fd_v;      /* (v1.8) FLOW: its reverb and delay sends breathing, gently */
+    Rng srng;                            /* (their own dice: the groove's draws untouched) */
+    float s_r, s_d;                      /* its reverb and delay sends as last sent (glided to the new, sample by sample) */
     float meter;
     int remap; int remap_beat;           /* EVOLVE past 85: this beat played from another (reality) */
     float tone_rnd;                      /* a black key's: TONE's random offset, held till the next hit */
@@ -90,6 +93,7 @@ struct Engine {
     int pu_cap, pu_fwd, rec_since;       /* capturing forward: how much so far; the memory's clean run since it last froze */
     volatile int fill_want; uint32_t mfill_last;   /* the FILL key held (or held by OCT); the last beat it was looked at */
     Pattern fpat[NPARTS]; uint32_t fill_from, fill_to, fill_n, afill_bar;   /* a fill: the groove's variation, and when it plays */
+    float fill_lift;                     /* (v1.8) a fill's push on the reverb and delay sends, glided in and out */
     float m_d, m_x, m_tgt, m_g, m_gt, m_wow, m_flt, m_lp[2]; int m_cnt;   /* TAPE MASH: the tape's delay, a catch, a dropout, wow, flutter */
     Shifter shf[2]; float crush_h, crush_v[2]; float kill_g; float frz; int swell_left, swell_len;
     /* MIDI out */

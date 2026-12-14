@@ -299,7 +299,7 @@ four, the offbeats softest; the kick leaning on it most), an accent every three,
 across the bar, and a slow swell over a few bars.
 
 Every eight bars (every four, EVOLVE well up) a fill may come on the last beat: the kick steps out, the perc and hats
-get busier, the snare plays a little variation, then the groove comes back. The FILL key (section 13) plays one whenever you like.
+get busier, the snare plays a little variation, the reverb and delay open a little, then the groove comes back. The FILL key (section 13) plays one whenever you like.
 
 ## 10. Effects
 
@@ -364,7 +364,9 @@ at full, or USB AUDIO's GAIN at 100, is unity.
   leans into After Images' bass notes, the perc answers its melody.
 - **WARP**: the humaniser: every hit's timing loosened and its velocity varied, with a player's lean (the snare a
   touch late, the hats a touch early).
-- **FLOW**: each part's sound slowly wandering.
+- **FLOW**: each part's sound slowly wandering, and the snare's, perc's and hats' reverb and delay sends gently
+  breathing round what they're set to (at 100, up to half again either way; a part not sent stays dry, the kick's
+  sends never move; at 0 everything stays as set).
 - **CHAOS**: rolls, skipped hits and hits pushed off the grid, at random (never the kick's).
 
 ## 12. Personality, key, swing and tempo
@@ -455,7 +457,9 @@ while it follows a clock.
 FILL plays alongside the other white keys. A fill is a contrast, a simple change of the groove, not a roll: the
 kick steps out (only the bar's downbeat, if the fill reaches one) and the snare plays a slight variation of its own.
 With ACTIVITY low, the perc and hats get busier: their whole patterns, ghosts included, and where a pattern is sparse some sixteenths of their own (a light run on the hats, a 3-3-2 on the perc), never rolled or speeding up; with ACTIVITY high, they drop back to their core hits, a breakdown; in between, each fill goes one way or the
-other at random. Then the groove comes back as it was. Each fill is a different variation.
+other at random. Then the groove comes back as it was. Each fill is a different variation. A fill also opens the
+snare's, perc's and hats' reverb and delay a little (only where they're sent), the echoes carrying over the bar line,
+then settling back.
 
 None of them goes silent if you press between the hits. The repeats loop one piece of sound and hold it: if the slice
 you pressed on has no hit in it, they take the nearest one before it on the same grid that has, or listen on to the
