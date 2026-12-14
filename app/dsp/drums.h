@@ -70,6 +70,15 @@ enum {
                   * down, the level in sixteen steps; WEIGHT: longer, lower */
     D_FOIL,      /* HATS: tin foil crinkled: tiny clicks through two high resonances, thinning; ENTROPY: denser, ringing
                   * (crinkle to tinkle); WEIGHT: a longer crinkle */
+    /* v1.7: four for FUTURA (breakbeat) and NEURO (drum and bass), their bodies taking ENTROPY's whole range */
+    D_PUNCH,     /* KICK: the tight, layered kick of breaks and drum and bass: a beater's click on a body whose pitch drops
+                  * in a few milliseconds; ENTROPY: a knock layered in, then driven hard (neuro); WEIGHT: longer, lower */
+    D_BREAK,     /* SNARE: a breakbeat's snare, as if sampled off a record: a stick's crack, a skin's two modes, the wires
+                  * and a small room; ENTROPY: compressed, then the sampler's crunch (rate and bits); WEIGHT: body, ring */
+    D_NEURO,     /* SNARE: a neurofunk snare: a triangle's tone diving to ~200 Hz under noise through a resonant high-pass,
+                  * driven; ENTROPY: the noise torn by a comb diving down it (a noise synth's growl); WEIGHT: longer */
+    D_RIDE,      /* HATS: a ride: its bell and its wash (square waves at a cymbal's ratios); ENTROPY: rivets sizzling, the
+                  * bell louder, towards a trashy china; WEIGHT: longer, fuller */
     NUM_ENGINES
 };
 extern const char *const ENGINE_NAME[NUM_ENGINES];

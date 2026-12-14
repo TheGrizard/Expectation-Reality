@@ -23,7 +23,8 @@ Generative at its core, with macros across the main features, as After Images ha
   a circuit-bent BENT (wild, every WEIGHT/ENTROPY setting its own), FOLEY (box and wood bangs, footsteps, drags: low,
   never metallic), an almost-vocal hat and impulse-click hats; and (v0.13, the owner's ask: five more a part, expressive across WEIGHT
   and ENTROPY, their bodies taking ENTROPY's whole range) PING, FOLD, TAPE, THUD, RUMBLE; RIM, SNAP, BRUSH, SYNTH,
-  SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL. The ENGINE knob steps through them
+  SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.7, for FUTURA and NEURO) PUNCH,
+  BREAK, NEURO, RIDE (PUNCH's attack character kept to its first moments: no hiss riding the kick). The ENGINE knob steps through them
   grouped by part. The owner may send reference samples to tune towards.
 - The kick is the anchor: ACTIVITY adds only a few kicks a bar (never neighbouring sixteenths unless written strong),
   CHAOS never touches it, EVOLVE gives it only accents, ghosts and conditions (no nudges, rolls, drops, swapped beats
@@ -50,9 +51,14 @@ Generative at its core, with macros across the main features, as After Images ha
   lengthening x1.15 at most, the open hat x2), CLOUDS (ambient: soft and sparse,
   micro-sounds; v1.6, the owner's: it was too random, so a straightforward, sparse, slightly funky micro groove: the
   kick on the one, a soft snare backbeat on bar two's third beat, the perc and hats Euclid's, a few a bar, mostly in
-  sixteenths or eighths, the hats leaning on the off-sixteenths, a light swing 22-40, nothing piercing) or IMPLODE (lo-fi hip hop: boom-bap, written kicks, a crack on two and four with ghosts,
-  dusty hats, dark tones, heavy swing). Choosing one sets its tempo (BRAINDANCE 140, FLOORS 130, CLOUDS 65, IMPLODE
-  85); a groove keeps its personality.
+  sixteenths or eighths, the hats leaning on the off-sixteenths, a light swing 22-40, nothing piercing) IMPLODE (lo-fi hip hop: boom-bap, written kicks, a crack on two and four with ghosts,
+  dusty hats, dark tones, heavy swing), FUTURA (v1.7, the owner's: nu skool breaks, Stanton Warriors: a written breakbeat,
+  ghosts and rolls in reserve, off-beat hats often open, perc polymetric, swing 22-51) or NEURO (v1.7: neurofunk, Phace
+  and Noisia: a written two-step or (a quarter) half-time, Turing hats round the off-beat, perc Euclid's on odd
+  lengths, near straight). Both deal every part short (DECAY 24-43 from the groove's seed, MOOD's lengthening x1.15 at
+  most for all but the kick: the owner found the first renders rang on) and the kick a low ENTROPY (a clean click).
+  Choosing one sets its tempo (BRAINDANCE 140, FLOORS 130, CLOUDS 65, IMPLODE 85, FUTURA 132, NEURO 174); a groove keeps
+  its personality.
 - Generators: Turing machines for the high percussion (hats, shakers); Euclidean rhythms, a Grids-style groove map,
   polymeters, fills as simple groove changes (no rolls, nothing accelerating), probability and ghost notes.
 - Effects, in three places:

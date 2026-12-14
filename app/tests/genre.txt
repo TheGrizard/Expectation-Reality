@@ -42,6 +42,45 @@ turn K1 1
 wait 300
 expect genre 3
 expect tempo 85
+# (v1.7: FUTURA 132, NEURO 174; REC deals each its own; then back to IMPLODE)
+turn K1 1
+wait 300
+expect genre 4
+expect tempo 132
+turn K1 1
+wait 300
+expect genre 5
+expect tempo 174
+turn K1 1
+wait 300
+expect genre 5
+tap HOME
+wait 100
+tap REC
+wait 500
+expect pend 0
+expect genre 5
+expect tempo 174
+tap GLO
+tap GLO
+wait 100
+turn K1 -1
+wait 300
+expect genre 4
+expect tempo 132
+tap HOME
+wait 100
+tap REC
+wait 500
+expect genre 4
+expect tempo 132
+tap GLO
+tap GLO
+wait 100
+turn K1 -1
+wait 300
+expect genre 3
+expect tempo 85
 tap HOME
 wait 100
 tap REC

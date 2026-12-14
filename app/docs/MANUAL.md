@@ -76,7 +76,7 @@ the groove as it was goes into history (HOME held + OCT- to go back).
 | **SEL held + REC** | the sounds: each part's ENGINE, TONE, WEIGHT and ENTROPY (the popup lists the four engines) | the patterns, the mix (LEVEL, DECAY, PITCH, PAN), the effects |
 | **FX held + REC** | the effects: REVERB SIZE, COMP and PAN AMOUNT, the four types, DELAY's TIME, FEEDBACK and GLITCH; the sends too when PERSONALITY's SENDS is DEALT (DRY keeps your sends) | the sounds, the patterns, the mix |
 | **ENV held + REC** | the MIX: each part's LEVEL (around REC's balance, the kick on top), DECAY, PITCH (a few semitones, the kick a little) and PAN (the kick centred, the perc and hats spread); the popup shows the four levels | everything else |
-| **LFO held + REC** | MOTION: LINK, WARP, FLOW and CHAOS, in the personality's way (FLOORS tight, CLOUDS drifting, IMPLODE loose, BRAINDANCE anywhere; CHAOS kept moderate) | everything else |
+| **LFO held + REC** | MOTION: LINK, WARP, FLOW and CHAOS, in the personality's way (FLOORS tight, CLOUDS drifting, IMPLODE loose, FUTURA a little loose, NEURO tight, BRAINDANCE anywhere; CHAOS kept moderate) | everything else |
 
 ## 2. Installing
 
@@ -254,9 +254,14 @@ drops to a kick's depth (STRING only to about 86 Hz, made duller there). REC dea
 | HATS | AIR | a breath | tightening into a whistle that wavers |
 | HATS | CHIP | an 8-bit console's noise channel, its level in sixteen steps | its short loop's metallic tone, stepping down |
 | HATS | FOIL | tin foil crinkled: tiny clicks through two high resonances | denser and ringing: crinkle to tinkle |
+| KICK | PUNCH | the tight kick of breaks and drum and bass: a beater's click on a body whose pitch drops in a few milliseconds | a knock layered in, then driven hard |
+| SNARE | BREAK | a breakbeat's snare, as if sampled off a record: a stick's crack, the skin, the wires and a small room | compressed, then an old sampler's crunch (lower rate, fewer bits) |
+| SNARE | NEURO | a neurofunk snare: a tone diving to about 200 Hz under noise through a resonant filter, driven | the noise torn by a diving comb: a noise synth's growl |
+| HATS | RIDE | a ride cymbal: its bell and its wash | rivets sizzling, the bell louder, towards a trashy china |
 
-WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The twenty newest take ENTROPY's whole range
-into their sound as well as their attack.
+WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The twenty-four newest take ENTROPY's whole
+range into their sound as well as their attack. The last four (v1.7) are dealt by FUTURA and NEURO; any part can still
+play them, chosen by hand.
 
 The perc plays low, in the octave just above the kick (C2 to B2, in the groove's key). Every engine is short and
 staccato as dealt; REC deals WEIGHT mostly low. MIX's DECAY and MOOD make them longer.
@@ -358,7 +363,7 @@ at full, or USB AUDIO's GAIN at 100, is unity.
 
 ![PERSONALITY](img/genre.png)
 
-**GLO twice: PERSONALITY**: what REC deals: BRAINDANCE, FLOORS, CLOUDS or IMPLODE. **BRAINDANCE** (IDM) is the groove
+**GLO twice: PERSONALITY**: what REC deals: BRAINDANCE, FLOORS, CLOUDS, IMPLODE, FUTURA or NEURO. **BRAINDANCE** (IDM) is the groove
 as it has always been: broken, shuffled, machine-like. **FLOORS** (techno) deals:
 
 - the kick four on the floor, every beat, always: ACTIVITY only adds a pounding extra on top (a pickup into the one, a
@@ -382,15 +387,28 @@ extras that ACTIVITY brings in), a crack or rim on two and four with quiet ghost
 0, eighths as it rises, sixteenth pickups near the top, an open hat into the bar now and then) and a sparse rim or
 shaker for the perc. The hats and snare filtered dark, the kick boomy, and a heavy, lazy swing.
 
+**FUTURA** (nu skool breaks) deals a breakbeat: the kick on the one and the third beat's "and" (now and then a push
+before it), the snare on two and four with quiet ghosts and rolls that ACTIVITY brings in, the hats' off-beats
+strongest (often all open, or just the bar's last), each bar of two its own; the perc (bongos, blocks, tabla) rolling
+on a length of its own across the break. PUNCH kicks and BREAK snares, metal hats and shakers; short hits, a garage
+shuffle of swing (22-51), a dub delay on the dotted eighth.
+
+**NEURO** (neurofunk drum and bass) deals a two-step: the kick on the one and the third beat's "and" (or the last
+sixteenth before the third beat, or a double), the snare on two and four, the second bar's second snare now and then an
+eighth late; a quarter of grooves half-time, the snare on the third beat with a flick before the bar. The hats a
+looping sixteenth machine round the off-beat, often on a length that isn't 16; the perc FM zaps and metal on odd
+lengths. PUNCH kicks, NEURO snares, rides and metal hats; everything short and tight, next to no swing, rooms often
+gated and the compressor smashing more often.
+
 **FX SENDS** (the third knob): **DRY**, every part dealt dry, the reverb, delay, pan and compressor yours to add (and
 the analogue out as clean as the kit); or **DEALT**, REC deals each personality's own sends for the snare, perc and
 hats (BRAINDANCE varied, FLOORS dub delay and a pumping compressor, CLOUDS rooms and trails, IMPLODE a small room and
-tape glue), all under 50. The kick is never sent to the reverb, delay or pan; DEALT gives it some compressor (most in
-FLOORS and IMPLODE). Starts on DRY.
+tape glue, FUTURA the snare's room and the perc's echoes, NEURO tight rooms and everything crushed together), all under 50. The kick is never sent to the reverb, delay or pan; DEALT gives it some compressor (most in
+FLOORS, IMPLODE, FUTURA and NEURO). Starts on DRY.
 
 **The tempo while it plays is yours.** Playing, choosing a personality, REC, a saved groove and history all keep the
 tempo as it is, so a set holds together. Stopped, choosing a personality sets its own tempo (BRAINDANCE 140, FLOORS
-130, CLOUDS 65, IMPLODE 85 BPM), REC deals at the personality's tempo, and a saved groove comes back at its own. A saved groove keeps its personality. MOOD, EVOLVE, DRIFT, MOTION and every punch-in work just the same in each.
+130, CLOUDS 65, IMPLODE 85, FUTURA 132, NEURO 174 BPM), REC deals at the personality's tempo, and a saved groove comes back at its own. A saved groove keeps its personality. MOOD, EVOLVE, DRIFT, MOTION and every punch-in work just the same in each.
 
 ![SCALE](img/scale.png)
 

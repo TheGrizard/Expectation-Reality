@@ -146,8 +146,10 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     hp->weight = clamp01((float)q->weight * 0.01f + (c - 0.45f) * 0.3f + P->fw_v);
     hp->entropy = clamp01((float)q->entropy * 0.01f + P->fe_v);
     hp->bright = clamp01(0.88f - 0.7f * c + P->fb_v);
-    int surgical = g->genre == GENRE_TECHNO && p >= P_PERC;   /* (FLOORS' perc and hats, v1.6: clean and surgical, MOOD's
-                                                  * heavy end lengthening them only a little, x1.15 at most) */
+    int surgical = (g->genre == GENRE_TECHNO && p >= P_PERC) || ((g->genre == GENRE_BREAKS || g->genre == GENRE_DNB) && p >= P_SNARE);
+                                                 /* (FLOORS' perc and hats, v1.6: clean and surgical, MOOD's heavy end
+                                                  * lengthening them only a little, x1.15 at most; v1.7, FUTURA's and
+                                                  * NEURO's snare, perc and hats too) */
     hp->decay = fm_exp2f(((float)q->decay - 50.0f) * 0.04f) * (p == P_KICK ? fm_exp2f(lerpf(-0.15f, 0.5f, craw)) : fm_exp2f(lerpf(-1.2f, surgical ? 0.2f : 1.3f, c)));   /* (x0.44 .. x2.5;
                                                     * the kick only x0.9 .. x1.4: never cut short at MOOD's bright end) */
     hp->soft = clamp01((c - 0.55f) / 0.45f);
@@ -276,8 +278,11 @@ static void deal_step(Engine *e, int p, uint32_t s)
         /* each genre its cores (hits a bar) and how much more ACTIVITY brings in, at 100: IDM (what 40 was in v0.2,
          * measured); TECHNO (the kick's core its four on the floor, its pounding extras and the snare's ghosts in
          * reach); AMBIENT (sparser); LOFI (the hats' quarters their core, the eighths and pickups in reach) */
-        static const float CORE[NUM_GENRES][NPARTS] = { { 2.0f, 2.0f, 1.0f, 2.0f }, { 4.0f, 2.0f, 1.0f, 2.0f }, { 1.0f, 1.0f, 1.0f, 2.0f }, { 2.0f, 2.0f, 1.0f, 4.0f } };
-        static const float FRAC[NUM_GENRES][NPARTS] = { { 0.25f, 0.12f, 0.6f, 0.68f }, { 0.6f, 0.45f, 0.6f, 0.68f }, { 0.2f, 0.15f, 0.5f, 0.55f }, { 0.35f, 0.35f, 0.5f, 0.6f } };
+        static const float CORE[NUM_GENRES][NPARTS] = { { 2.0f, 2.0f, 1.0f, 2.0f }, { 4.0f, 2.0f, 1.0f, 2.0f }, { 1.0f, 1.0f, 1.0f, 2.0f }, { 2.0f, 2.0f, 1.0f, 4.0f },
+                                                        { 2.0f, 2.0f, 1.0f, 4.0f }, { 2.0f, 2.0f, 1.0f, 4.0f } };   /* (v1.7: FUTURA, NEURO: the
+                                                  * kick's two, the backbeat, the hats' off-beats) */
+        static const float FRAC[NUM_GENRES][NPARTS] = { { 0.25f, 0.12f, 0.6f, 0.68f }, { 0.6f, 0.45f, 0.6f, 0.68f }, { 0.2f, 0.15f, 0.5f, 0.55f }, { 0.35f, 0.35f, 0.5f, 0.6f },
+                                                        { 0.6f, 0.4f, 0.5f, 0.6f }, { 0.6f, 0.35f, 0.55f, 0.65f } };   /* (the kick's extras in reach) */
         int gn = g->genre < NUM_GENRES ? g->genre : 0;
         float spb16 = (float)BAR / (float)tps;   /* (its steps a bar) */
         int core_n = (int)((float)len * CORE[gn][p] / spb16 + 0.5f); if (core_n < 1) core_n = 1;
