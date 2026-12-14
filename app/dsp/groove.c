@@ -138,16 +138,14 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
     }
     static const uint8_t LV[NPARTS] = { 85, 72, 62, 58 };
     q->level = LV[p]; q->decay = 50; q->pitch = 0;
-    if (g->genre == GENRE_TECHNO && p >= P_PERC)  /* (FLOORS, v1.6: clean, surgical techno, the perc and hats cut short) */
-    {   uint32_t h = (g->seed ^ q->salt * 2654435761u) >> 9;   /* (from the groove's own seed, not REC's draws: the rest of
-                                                  * the groove dealt exactly as before) */
-        q->decay = (uint8_t)(p == P_PERC ? 30 + h % 7u : 27 + h % 8u);
-    }
-    if (g->genre == GENRE_BREAKS || g->genre == GENRE_DNB)   /* (FUTURA and NEURO: every part short, the owner's ask:
-                                                  * the first renders rang on; from the groove's seed, as FLOORS') */
+    if (g->genre != GENRE_AMBIENT)                /* (every personality but CLOUDS short, the owner's ask (v1.8): nothing too
+                                                  * long, FUTURA and NEURO shortest; FLOORS' perc and hats as v1.6's clean,
+                                                  * surgical techno; CLOUDS long and slow. From the groove's own seed, not
+                                                  * REC's draws: the rest of the groove dealt exactly as before) */
     {   uint32_t h = (g->seed ^ q->salt * 2654435761u) >> 9;
-        static const uint8_t DC[2][NPARTS] = { { 36, 34, 28, 25 }, { 34, 30, 28, 24 } };
-        q->decay = (uint8_t)(DC[g->genre == GENRE_DNB][p] + h % 8u);
+        static const uint8_t DC[NUM_GENRES][NPARTS] = { { 40, 38, 36, 34 }, { 40, 36, 30, 27 }, { 50, 50, 50, 50 }, { 40, 38, 36, 34 },
+                                                        { 32, 30, 25, 22 }, { 30, 27, 24, 20 } };
+        q->decay = (uint8_t)(DC[g->genre][p] + (g->genre == GENRE_TECHNO && p == P_PERC ? h % 7u : h % 8u));
     }
     static const uint8_t PAN[NPARTS] = { 50, 52, 38, 64 };
     q->pan = (uint8_t)clampi(PAN[p] + (p >= P_PERC ? rng_int(r, 17) - 8 : 0), 0, 100);
@@ -218,6 +216,13 @@ void groove_part_engine(Groove *g, int p)
         q->weight = (uint8_t)(WL[k][p][0] + rng_int(&r, WL[k][p][1]));
         q->entropy = (uint8_t)(EL2[k][p][0] + rng_int(&r, EL2[k][p][1]));
         q->tone = (uint8_t)(TL[k][p][0] + rng_int(&r, TL[k][p][1]));
+    }
+    if (p == P_KICK) {                            /* (v1.8, the owner's, in every personality: the kick dealt ENTROPY 25 at
+                                                  * most (past it the attack's noise rides the whole kick: white noise) and
+                                                  * WEIGHT 40 at most; folded into 10-25 and 20-40, not flattened onto the
+                                                  * cap. Turned by hand, both still go to 100) */
+        if (q->entropy > 25) q->entropy = (uint8_t)(10 + q->entropy % 16);
+        if (q->weight > 40) q->weight = (uint8_t)(20 + q->weight % 21);
     }
 }
 
@@ -298,8 +303,9 @@ void groove_roll_mix(Groove *g, uint32_t seed)
     Rng r; rng_seed(&r, seed ^ 0x51E7A11Du);
     static const uint8_t LV[NPARTS][2] = { { 80, 92 }, { 62, 80 }, { 52, 72 }, { 48, 68 } }, PN[NPARTS][2] = { { 50, 50 }, { 44, 58 }, { 22, 78 }, { 22, 78 } };
     static const int8_t PT[NPARTS] = { 2, 4, 5, 5 };
-    int lo = g->genre == GENRE_AMBIENT ? 45 : g->genre >= GENRE_BREAKS ? 24 : 30,
-        hi = g->genre == GENRE_AMBIENT ? 85 : g->genre >= GENRE_BREAKS ? 45 : g->genre == GENRE_TECHNO ? 62 : 72;   /* (FUTURA, NEURO: short) */
+    int lo = g->genre == GENRE_AMBIENT ? 45 : g->genre >= GENRE_BREAKS ? 20 : 28,
+        hi = g->genre == GENRE_AMBIENT ? 85 : g->genre >= GENRE_BREAKS ? 40 : 50;   /* (v1.8: nothing too long but in
+                                                  * CLOUDS; FUTURA and NEURO shortest) */
     for (int p = 0; p < NPARTS; p++) {
         PartP *q = &g->p[p];
         q->level = (uint8_t)(LV[p][0] + rng_int(&r, LV[p][1] - LV[p][0] + 1));

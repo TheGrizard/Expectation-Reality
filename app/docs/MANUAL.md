@@ -75,7 +75,7 @@ the groove as it was goes into history (HOME held + OCT- to go back).
 | **SEQ held + REC** | the patterns: each part's generator, length, rate and density, the groove map, SWING, the accents and the bar's weight | the sounds, the mix, the effects, the key, tempo and macros |
 | **SEL held + REC** | the sounds: each part's ENGINE, TONE, WEIGHT and ENTROPY (the popup lists the four engines) | the patterns, the mix (LEVEL, DECAY, PITCH, PAN), the effects |
 | **FX held + REC** | the effects: REVERB SIZE, COMP and PAN AMOUNT, the four types, DELAY's TIME, FEEDBACK and GLITCH; the sends too when PERSONALITY's SENDS is DEALT (DRY keeps your sends) | the sounds, the patterns, the mix |
-| **ENV held + REC** | the MIX: each part's LEVEL (around REC's balance, the kick on top), DECAY, PITCH (a few semitones, the kick a little) and PAN (the kick centred, the perc and hats spread); the popup shows the four levels | everything else |
+| **ENV held + REC** | the MIX: each part's LEVEL (around REC's balance, the kick on top), DECAY (short: 28-50, FUTURA and NEURO 20-40, CLOUDS 45-85), PITCH (a few semitones, the kick a little) and PAN (the kick centred, the perc and hats spread); the popup shows the four levels | everything else |
 | **LFO held + REC** | MOTION: LINK, WARP, FLOW and CHAOS, in the personality's way (FLOORS tight, CLOUDS drifting, IMPLODE loose, FUTURA a little loose, NEURO tight, BRAINDANCE anywhere; CHAOS kept moderate) | everything else |
 
 ## 2. Installing
@@ -151,7 +151,9 @@ Hold **HOME** and turn K1 to K4 (they're also on GLO's first page):
 - **MOOD**: how the hits are played. To the left, heavy, long, full and soft, darker; to the right, bright, short,
   hard and staccato. In the middle a mix: each part is dealt its own place between the two (some tight, some ringing), and
   every hit varies a little around it. The kick stays out of it: at every MOOD it plays as at 50, the anchor, never
-  thinner or weaker as you turn MOOD up.
+  thinner or weaker as you turn MOOD up. MOOD never moves a pitch: every engine keeps its notes at every MOOD; only the
+  fullness, length, tone and attack change. Outside CLOUDS, turning MOOD down lengthens the snare, perc and hats only a
+  little (CLOUDS is the one personality that goes long and slow).
   The mix stays balanced across MOOD: each part is held at the same loudness against the others at every setting,
   and the whole kit at about the same level (After Images' balance: see section 10).
 - **ACTIVITY**: how much of each pattern plays. At 0, stripped back: each part's core (about two kicks and two snares a
@@ -193,6 +195,10 @@ Choose the part with **SEL** (or the SELECT knob), then:
   rasp, the zap keeps diving, the ring and the crush stay, lighter. The attack stretches as the hit gets longer
   (DECAY, MOOD). ENTROPY still changes each engine's body a little, in its own way (FOLEY's and BENT's a lot: see
   section 8). The level stays steady as it moves.
+
+  **The kick** is dealt clean: REC never gives it ENTROPY above 25 (past it the attack's noise snap rides the whole
+  kick, a white noise) or WEIGHT above 40, and FLOW, its black keys and harder hits don't push it past them. You can
+  still turn both higher by hand, and it stays where you put it.
 
 ![GROOVE](img/groove.png)
 
@@ -257,14 +263,16 @@ drops to a kick's depth (STRING only to about 86 Hz, made duller there). REC dea
 | KICK | PUNCH | the tight kick of breaks and drum and bass: a beater's click on a body whose pitch drops in a few milliseconds | a knock layered in, then driven hard |
 | SNARE | BREAK | a breakbeat's snare, as if sampled off a record: a stick's crack, the skin, the wires and a small room | compressed, then an old sampler's crunch (lower rate, fewer bits) |
 | SNARE | NEURO | a neurofunk snare: a tone diving to about 200 Hz under noise through a resonant filter, driven | the noise torn by a diving comb: a noise synth's growl |
-| HATS | RIDE | a ride cymbal: its bell and its wash | rivets sizzling, the bell louder, towards a trashy china |
+| HATS | RIDE | a ride cymbal: its bell and its wash, short, on its own note | rivets sizzling, the bell louder, towards a trashy china |
 
 WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The twenty-four newest take ENTROPY's whole
 range into their sound as well as their attack. The last four (v1.7) are dealt by FUTURA and NEURO; any part can still
 play them, chosen by hand.
 
 The perc plays low, in the octave just above the kick (C2 to B2, in the groove's key). Every engine is short and
-staccato as dealt; REC deals WEIGHT mostly low. MIX's DECAY and MOOD make them longer.
+staccato as dealt; REC deals WEIGHT mostly low, and DECAY short in every personality but CLOUDS (shortest in FUTURA
+and NEURO). MIX's DECAY makes them longer, and MOOD a little (in CLOUDS a lot). Open hats ring twice as long as a
+closed one (in CLOUDS four times).
 
 Every hit is also shaped by how hard it is: harder hits are a little brighter and heavier, as a real drum is.
 
@@ -373,7 +381,8 @@ as it has always been: broken, shuffled, machine-like. **FLOORS** (techno) deals
 - the perc as Euclidean rhythms on odd loop lengths (5, 7, 9, 11, 13 steps) against the bar, and the hats off-beat
   with a looping sixteenth machine round them, often on a length that isn't 16: polymeters, hypnotic;
 - the perc and hats clean and surgical: short, tight hits (a shorter DECAY and a lighter WEIGHT dealt; MOOD turned
-  down lengthens them only a little, and the open hat is only half open);
+  down lengthens them only a little, and the open hat is only half open: since v1.8 the other personalities but CLOUDS
+  too);
 - the punchier kicks, the clap, the metallic and digital hats; and next to no swing.
 
 **CLOUDS** (ambient) deals a soft, sparse, straightforward micro groove: a soft, long kick on the one (and the next bar's

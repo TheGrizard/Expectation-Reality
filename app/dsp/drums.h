@@ -93,6 +93,8 @@ typedef struct {
     float decay;                         /* the length, times (MIX's DECAY, a step's open hat) */
     float shift;                         /* semitones it was moved to play on another part's lane (0 on its own) */
     float soft;                          /* MOOD's soft side: 0 a hard front, 1 a soft one (the attack eased, the exciter lower) */
+    float pw, pb; uint8_t pref;          /* (v1.8) WEIGHT and brightness as MOOD's middle would have them: what every pitch
+                                          * follows, so MOOD never moves one (the owner's ask); pref 0 (the tools): as weight, bright */
     uint32_t seed;                       /* the hit's own (ENTROPY's randomness), and the groove's (METAL's ratios) */
     uint32_t gseed;
 } HitP;

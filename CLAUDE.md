@@ -24,7 +24,10 @@ Generative at its core, with macros across the main features, as After Images ha
   never metallic), an almost-vocal hat and impulse-click hats; and (v0.13, the owner's ask: five more a part, expressive across WEIGHT
   and ENTROPY, their bodies taking ENTROPY's whole range) PING, FOLD, TAPE, THUD, RUMBLE; RIM, SNAP, BRUSH, SYNTH,
   SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.7, for FUTURA and NEURO) PUNCH,
-  BREAK, NEURO, RIDE (PUNCH's attack character kept to its first moments: no hiss riding the kick). The ENGINE knob steps through them
+  BREAK, NEURO, RIDE (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
+  own pitch, short). The kick (v1.8, the owner's, every personality): dealt ENTROPY 25 at most (past it the attack's
+  noise snap rides the whole kick) and WEIGHT 40 at most, folded into 10-25 and 20-40; FLOW, the black keys and
+  velocity capped there too, unless set past by hand. The ENGINE knob steps through them
   grouped by part. The owner may send reference samples to tune towards.
 - The kick is the anchor: ACTIVITY adds only a few kicks a bar (never neighbouring sixteenths unless written strong),
   CHAOS never touches it, EVOLVE gives it only accents, ghosts and conditions (no nudges, rolls, drops, swapped beats
@@ -34,7 +37,9 @@ Generative at its core, with macros across the main features, as After Images ha
   like Teenage Engineering's and Elektron's sequencers (conditions, ratchets, nudges and so on).
 - HOME held + K1-K4 (and GLO's MACROS page) keep After Images' names: MOOD (how the hits are played: heavy, long,
   full and soft (darker) at 0; bright, short, hard and staccato at 100; in the middle a variety, each part dealt its own place;
-  the kick out of its reach since v1.4, always as at 50: turned up it went weak),
+  the kick out of its reach since v1.4, always as at 50: turned up it went weak; v1.8, the owner's: MOOD never moves a
+  pitch (HitP pw/pb, MOOD's share taken out, feed every engine's pitches, resonances and pitch falls), and outside
+  CLOUDS its lengthening is x1.15 at most for the snare, perc and hats, the open hat x2),
   ACTIVITY (density), EVOLVE (from the fixed loop, expectation, towards variation and evolving, reality), DRIFT (the
   mixer: drum parts fading in and out over time; 0 keeps everything as set). Timing lives in MOTION's WARP.
 - The LFO page keeps After Images' MOTION settings by name (LINK, WARP, FLOW, CHAOS), read for drums: LINK the
@@ -57,7 +62,9 @@ Generative at its core, with macros across the main features, as After Images ha
   and Noisia: a written two-step or (a quarter) half-time, Turing hats round the off-beat, perc Euclid's on odd
   lengths, near straight). Both deal every part short (DECAY 24-43 from the groove's seed, MOOD's lengthening x1.15 at
   most for all but the kick: the owner found the first renders rang on) and the kick a low ENTROPY (a clean click).
-  Choosing one sets its tempo (BRAINDANCE 140, FLOORS 130, CLOUDS 65, IMPLODE 85, FUTURA 132, NEURO 174); a groove keeps
+  v1.8, the owner's: nothing too long but in CLOUDS (long and slow): DECAY dealt from the seed, BRAINDANCE and IMPLODE
+  40/38/36/34 +0-7, FLOORS' kick 40, snare 36, FUTURA 32/30/25/22, NEURO 30/27/24/20; ENV + REC 28-50 (FUTURA, NEURO
+  20-40). Choosing one sets its tempo (BRAINDANCE 140, FLOORS 130, CLOUDS 65, IMPLODE 85, FUTURA 132, NEURO 174); a groove keeps
   its personality.
 - Generators: Turing machines for the high percussion (hats, shakers); Euclidean rhythms, a Grids-style groove map,
   polymeters, fills as simple groove changes (no rolls, nothing accelerating), probability and ghost notes.

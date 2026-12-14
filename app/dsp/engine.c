@@ -146,10 +146,11 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     hp->weight = clamp01((float)q->weight * 0.01f + (c - 0.45f) * 0.3f + P->fw_v);
     hp->entropy = clamp01((float)q->entropy * 0.01f + P->fe_v);
     hp->bright = clamp01(0.88f - 0.7f * c + P->fb_v);
-    int surgical = (g->genre == GENRE_TECHNO && p >= P_PERC) || ((g->genre == GENRE_BREAKS || g->genre == GENRE_DNB) && p >= P_SNARE);
+    int surgical = g->genre != GENRE_AMBIENT && p >= P_SNARE;
                                                  /* (FLOORS' perc and hats, v1.6: clean and surgical, MOOD's heavy end
                                                   * lengthening them only a little, x1.15 at most; v1.7, FUTURA's and
-                                                  * NEURO's snare, perc and hats too) */
+                                                  * NEURO's snare, perc and hats too; v1.8, the owner's: every
+                                                  * personality's but CLOUDS', which may be long and slow) */
     hp->decay = fm_exp2f(((float)q->decay - 50.0f) * 0.04f) * (p == P_KICK ? fm_exp2f(lerpf(-0.15f, 0.5f, craw)) : fm_exp2f(lerpf(-1.2f, surgical ? 0.2f : 1.3f, c)));   /* (x0.44 .. x2.5;
                                                     * the kick only x0.9 .. x1.4: never cut short at MOOD's bright end) */
     hp->soft = clamp01((c - 0.55f) / 0.45f);
@@ -168,8 +169,8 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
         }
     }
     if (alt) {
-        if (p == P_HATS) { hp->decay *= surgical ? 2.0f : 4.0f; hp->weight = clamp01(hp->weight + 0.1f); }   /* the open hat (FLOORS':
-                                                  * half as open) */
+        if (p == P_HATS) { hp->decay *= surgical ? 2.0f : 4.0f; hp->weight = clamp01(hp->weight + 0.1f); }   /* the open hat (but in
+                                                  * CLOUDS half as open) */
         else if (p == P_SNARE) { hp->decay *= 0.35f; hp->entropy = clamp01(hp->entropy + 0.2f); }
         else if (p == P_PERC) { hp->note += 12.0f; }
         else hp->decay *= 0.6f;
@@ -181,6 +182,15 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
         if (rb & 2u) hp->weight = clamp01(hp->weight + rng_bi(&e->rng) * 0.6f * d);
         if (rb & 4u) hp->entropy = clamp01(hp->entropy + rng_bi(&e->rng) * 0.7f * d);
     } else P->tone_rnd = 0;
+    if (p == P_KICK) {                            /* (v1.8, the owner's: the kick's FLOW, its black keys and how hard it's
+                                                  * hit take it no further than WEIGHT 40, ENTROPY 25, unless set past them
+                                                  * by hand: past 25 the attack's noise rides the whole kick) */
+        hp->weight = fm_minf(hp->weight, fm_maxf(0.4f, (float)q->weight * 0.01f));
+        hp->entropy = fm_minf(hp->entropy, fm_maxf(0.25f, (float)q->entropy * 0.01f));
+    }
+    hp->pw = clamp01(hp->weight - (c - 0.5f) * 0.3f); hp->pb = clamp01(hp->bright + (c - 0.5f) * 0.7f); hp->pref = 1;   /* (v1.8:
+                                                  * MOOD's share taken out, for the pitches: MOOD moves the fullness, the
+                                                  * length and the tone, never a note) */
     hp->seed = rng_u32(&e->rng); hp->gseed = g->seed ^ (uint32_t)q->salt;
 }
 
