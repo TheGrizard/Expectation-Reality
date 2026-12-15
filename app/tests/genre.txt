@@ -24,7 +24,7 @@ expect genre 1
 expect tempo 100
 tap SAVE
 wait 1500
-# stopped: each personality its own tempo when chosen (BRAINDANCE 140, FLOORS 130, CLOUDS 65, IMPLODE 85)
+# stopped: each personality its own tempo when chosen (BRAINDANCE 132, FLOORS 130, CLOUDS 65, IMPLODE 80)
 tap PLAY
 wait 300
 tap GLO
@@ -33,7 +33,7 @@ wait 100
 turn K1 -1
 wait 300
 expect genre 0
-expect tempo 140
+expect tempo 132
 turn K1 2
 wait 300
 expect genre 2
@@ -41,16 +41,16 @@ expect tempo 65
 turn K1 1
 wait 300
 expect genre 3
-expect tempo 85
-# (v1.7: FUTURA 132, NEURO 174; REC deals each its own; then back to IMPLODE)
+expect tempo 80
+# (v1.10: FUTURA 138, NEURO 172; REC deals each its own; then back to IMPLODE)
 turn K1 1
 wait 300
 expect genre 4
-expect tempo 132
+expect tempo 138
 turn K1 1
 wait 300
 expect genre 5
-expect tempo 174
+expect tempo 172
 turn K1 1
 wait 300
 expect genre 5
@@ -60,34 +60,34 @@ tap REC
 wait 500
 expect pend 0
 expect genre 5
-expect tempo 174
+expect tempo 172
 tap GLO
 tap GLO
 wait 100
 turn K1 -1
 wait 300
 expect genre 4
-expect tempo 132
+expect tempo 138
 tap HOME
 wait 100
 tap REC
 wait 500
 expect genre 4
-expect tempo 132
+expect tempo 138
 tap GLO
 tap GLO
 wait 100
 turn K1 -1
 wait 300
 expect genre 3
-expect tempo 85
+expect tempo 80
 tap HOME
 wait 100
 tap REC
 wait 500
 expect pend 0
 expect genre 3
-expect tempo 85
+expect tempo 80
 # a saved groove recalled while playing (FLOORS, saved at 100) waits for the loop's end and keeps the tempo playing, 85
 tap PLAY
 wait 2000
@@ -98,7 +98,7 @@ wait 11000
 expect pend 0
 expect slot 0
 expect genre 1
-expect tempo 85
+expect tempo 80
 # stopped, recalled: its own saved tempo, at once
 tap PLAY
 wait 300

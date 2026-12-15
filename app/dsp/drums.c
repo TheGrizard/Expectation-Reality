@@ -8,15 +8,15 @@ const char *const ENGINE_NAME[NUM_ENGINES] = { "MEMBRANE", "BOX", "FM KICK", "WI
                                                "MATERIAL", "FM PERC", "STRING", "METAL", "DUST", "DIGITAL", "808", "CLAP", "VOX", "CLICK", "FOLEY", "BENT",
                                                "PING", "FOLD", "TAPE", "THUD", "RUMBLE", "RIM", "SNAP", "BRUSH", "SYNTH", "SPRING",
                                                "BLOCK", "TABLA", "HAND", "TINE", "BOTTLE", "SHAKER", "FM HAT", "AIR", "CHIP", "FOIL",
-                                               "PUNCH", "BREAK", "NEURO", "RIDE" };
+                                               "PUNCH", "BREAK", "NEURO", "RIDE", "BOOM" };
 const uint8_t ENGINE_PART[NUM_ENGINES] = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0, 1, 3, 3, 2, 1,
                                            0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3,
-                                           0, 1, 1, 3 };
+                                           0, 1, 1, 3, 0 };
 
 /* each engine's level at a firm hit, mid settings: measured (tools/render calibrate), so the four parts sit together */
 static const float GAIN[NUM_ENGINES] = { 0.42f, 2.7f, 0.7f, 0.96f, 0.85f, 2.3f, 0.93f, 0.45f, 1.12f, 0.88f, 0.65f, 1.15f, 0.6f, 1.6f, 2.2f, 1.4f, 1.1f, 0.97f,
                                          1.25f, 0.59f, 0.40f, 1.07f, 0.41f, 6.99f, 1.40f, 0.74f, 0.51f, 0.53f, 0.42f, 0.42f, 0.48f, 0.38f, 0.41f, 1.00f, 0.34f, 1.12f, 0.64f, 0.55f,
-                                         0.524f, 0.531f, 0.432f, 0.356f };   /* (the twenty newer: render calibrate,
+                                         0.525f, 0.536f, 0.435f, 0.356f, 0.504f };   /* (the twenty newer: render calibrate,
                                                   * each to its part's median; BRUSH and SHAKER, which swell, by their peak) */
 
 #include "drums_level.h"                 /* LEVEL: each engine's loudness across WEIGHT and ENTROPY, measured (render levels) */
@@ -631,7 +631,8 @@ void hit_start(Hit *h, const HitP *p)
         h->ek = dk((0.045f + 0.15f * w) * d);
         break;
     case D_BREAK: {
-        h->f0 = (180.0f + 50.0f * pb) * (1.1f - 0.2f * pw) * pit;
+        h->f0 = (148.0f + 42.0f * pb) * (1.1f - 0.2f * pw) * pit;   /* (v1.10: down ~3 semitones, its body near
+                                                  * 180 Hz as in the owner's reference tracks) */
         h->f = h->f0 * 1.3f; h->fk = dk(0.008f);
         h->df[1] = 1.72f; h->a[0] = 0.7f + 0.4f * w; h->a[1] = 0.4f; h->ak[0] = dk(0.035f + 0.08f * w); h->ak[1] = dk(0.025f + 0.05f * w);
         h->nenv = 1.0f; h->nk = dk((0.04f + 0.09f * w) * d);   /* (the wires) */
@@ -649,7 +650,8 @@ void hit_start(Hit *h, const HitP *p)
         h->ek = dk((0.045f + 0.09f * w) * d);
         break; }
     case D_NEURO:
-        h->f0 = (190.0f + 50.0f * pb) * (1.08f - 0.18f * pw) * pit;
+        h->f0 = (152.0f + 40.0f * pb) * (1.08f - 0.18f * pw) * pit;   /* (v1.10: down ~4 semitones, its body near
+                                                  * 190 Hz as in the owner's reference tracks) */
         h->f = h->f0 * 2.2f; h->fk = dk(0.006f + 0.006f * pw);   /* (the triangle's dive) */
         h->a[0] = 1.0f; h->ak[0] = dk(0.03f + 0.07f * w);
         h->nenv = 1.0f; h->nk = dk((0.04f + 0.1f * w) * d);
@@ -675,6 +677,15 @@ void hit_start(Hit *h, const HitP *p)
         svf_set(&h->f3, clampf((9500.0f + 2000.0f * pb) * pit, 2000.0f, 16000.0f), 7.0f);
         h->ek = dk((0.04f + 0.12f * w) * d);     /* (v1.8: shorter, the owner's ask) */
         break; }
+    case D_BOOM:                                  /* (v1.10) the long 808 sub */
+        h->f0 = (44.0f + 8.0f * pb) * (1.05f - 0.12f * pw) * pit;   /* (about F1 to G1) */
+        h->f = h->f0 * (2.5f + 1.5f * pb); h->fk = dk(0.012f + 0.01f * pw);   /* (onto its note in a few tens of ms: no slow sweep) */
+        h->idx = 1.4f + 7.0f * e * e; h->hv = 1.0f / soft_clip(h->idx);   /* (saturated: harmonics a small speaker can carry) */
+        h->nenv = 0.22f + 0.2f * b; h->nk = dk(0.0012f);   /* (a soft beater) */
+        svf_set(&h->f1, clampf(2800.0f * pit, 400.0f, 6000.0f), 0.8f);
+        op_set(&h->o1, 1400.0f + 2600.0f * b + 3000.0f * e);
+        h->ek = dk((0.18f + 0.45f * w) * d);        /* (long: most of a second to fall 20 dB) */
+        break;
     }
 }
 
@@ -1134,6 +1145,13 @@ int hit_render(Hit *h, float *out, int n)
             float riv = h->hk > 0 && nu(&h->ns) < h->hk ? nz(&h->ns) * 1.2f : 0.0f;   /* (a rivet: a tick ringing, not a spike) */
             s = (wash + bpn(&h->f3, riv)) * h->env + bell * 0.35f;
             fade(&h->a[0], h->ak[0]); fade(&h->a[1], h->ak[1]); fade(&h->env, h->ek);
+            break; }
+        case D_BOOM: {
+            glide(h);
+            h->ph[0] += h->f / SR; if (h->ph[0] > 1024.0f) h->ph[0] -= 1024.0f;
+            x = svf_hp(&h->f1, nz(&h->ns)) * h->nenv;
+            s = op_lp(&h->o1, soft_clip(sine_c(h->ph[0]) * h->idx) * h->hv * h->env + x);
+            fade(&h->nenv, h->nk); fade(&h->env, h->ek);
             break; }
         }
         if (h->fr.tail || h->n < h->fr.len) {

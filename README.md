@@ -2,7 +2,7 @@
 
 **Generative percussion for the M-VAVE FM-1, a partner to [After Images](https://github.com/TheGrizard/After-Images).**
 Press REC and it writes a groove: four parts (KICK, SNARE, PERC, HATS), each a pattern on its own length driving one
-of forty-two synthesised drum engines. **Expectation** is the groove it deals, a loop that plays the same every time.
+of forty-three synthesised drum engines. **Expectation** is the groove it deals, a loop that plays the same every time.
 Turn up EVOLVE and it becomes **reality**: to halfway the groove's step components come in one by one, weirder but still
 looping exactly; past halfway it flows freely and rewrites itself.
 
@@ -21,8 +21,8 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
 - **Always a kit, never the same groove.** REC deals four sounds (one carried over from the last groove), four patterns, a palette, the effects and
   a name. IDM and machine-like first: Autechre, Boards of Canada, Burial, Objekt. That's the BRAINDANCE personality; GLO's PERSONALITY also
   has FLOORS (techno: four on the floor, hypnotic polymetric perc and hats), CLOUDS (ambient: a soft, sparse micro groove),
-  IMPLODE (lo-fi hip hop: boom-bap, dusty, swung), FUTURA (nu skool breaks: a breakbeat, ghosts and rolls, a garage
-  shuffle) and NEURO (neurofunk drum and bass at 174: a two-step or half-time, tight and crushed).
+  IMPLODE (cloud rap and lo-fi hip hop: boom-bap, long 808 booms), FUTURA (nu skool breaks: a breakbeat, ghosts and
+  rolls) and NEURO (neurofunk drum and bass at 172: a two-step or half-time, tight and crushed).
 - **Polymeters.** The kick and snare hold the bar; the perc and hats loop on odd lengths (5, 7, 11, 13 ...), drifting
   against it and meeting again.
 - **Generators.** A groove map that blends half-time, 2-step, electro and broken grooves; Euclidean rhythms; Turing
@@ -31,7 +31,7 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
   ghosts, open hats, pitches, accents. Each switches on at its own point on EVOLVE.
 - **A groove that breathes.** Velocities shaped by the bar's weight, a drifting accent cycle and a slow swell; WARP a
   humaniser; fills that change the groove a little, and a FILL key.
-- **Forty-two drum engines**: kicks 808, MEMBRANE, BOX, FM KICK, PING, FOLD, TAPE, THUD, RUMBLE, PUNCH; snares CLAP,
+- **Forty-three drum engines**: kicks 808, MEMBRANE, BOX, FM KICK, PING, FOLD, TAPE, THUD, RUMBLE, PUNCH, BOOM; snares CLAP,
   WIRES, GRAIN, CRACK, BENT (circuit-bent), RIM, SNAP, BRUSH, SYNTH, SPRING, BREAK, NEURO; perc MATERIAL, FM PERC, STRING, FOLEY
   (boxes, wood, footsteps, drags), BLOCK, TABLA, HAND, TINE, BOTTLE; hats METAL, DUST, DIGITAL, VOX, CLICK, SHAKER,
   FM HAT, AIR, CHIP, FOIL, RIDE. WEIGHT sets a hit's

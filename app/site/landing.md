@@ -17,11 +17,11 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
   palette and a name; the tempo stays yours.
 - **Polymeters:** the kick and snare hold the bar while the perc and hats loop on odd lengths, drifting against it.
 - **Generators, not dice:** a groove map, Euclidean rhythms, Turing machines and broken IDM groupings; or other
-  personalities: FLOORS' four on the floor, CLOUDS' soft, sparse micro groove, IMPLODE's dusty boom-bap,
+  personalities: FLOORS' four on the floor, CLOUDS' soft, sparse micro groove, IMPLODE's dusty boom-bap and 808 booms,
   FUTURA's nu skool breakbeats, NEURO's neurofunk drum and bass.
 - **Step components:** ratchets, nudges, conditions, probabilities and ghosts, brought in by EVOLVE one at a time.
-- **Forty-two drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
-  felt thumps, rumbles and a tight punch; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's
+- **Forty-three drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
+  felt thumps, rumbles, a tight punch and a long 808 boom; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's
   snare, a spring, a breakbeat's snare and a neurofunk one; wood and glass, strings, foley, wood blocks and slit drums, tabla, hand drums, tines and bottles;
   metal clusters, crackle, digital noise, an almost-vocal hat, impulse clicks, shakers, FM hats, breath, 8-bit noise
   crinkled foil and a ride. WEIGHT sets the fullness, ENTROPY the attack, MOOD heavy and long to bright

@@ -548,7 +548,7 @@ static void knob_text(int pg, int k, char *s)
 /* ENGINE on the knob grouped by part (the kicks, the snares, the perc, the hats), each group's newer five after its
  * older; kept in a groove by its own number */
 static const uint8_t ENG_ORD[NUM_ENGINES] = {
-    D_MEMBRANE, D_BOX, D_FMKICK, D_808, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH,
+    D_MEMBRANE, D_BOX, D_FMKICK, D_808, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM,
     D_WIRES, D_GRAIN, D_CRACK, D_CLAP, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO,
     D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE,
     D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE };
@@ -647,7 +647,8 @@ static void palette_next(void)           /* REC's palettes: a shuffled deck, non
 }
 
 static void vis_deal(void);
-static const uint8_t GT[NUM_GENRES] = { 140, 130, 65, 85, 132, 174 };   /* each personality's own tempo (BRAINDANCE, FLOORS, CLOUDS,
+static const uint8_t GT[NUM_GENRES] = { 132, 130, 65, 80, 138, 172 };   /* (v1.10: BRAINDANCE, FUTURA and
+                                                  * NEURO from the owner's reference tracks: 132, 138 and 172; IMPLODE's, 80) */   /* each personality's own tempo (BRAINDANCE, FLOORS, CLOUDS,
                                                   * IMPLODE, FUTURA, NEURO) */
 enum { PEND_REC = 1, PEND_SLOT, PEND_HIST, PEND_ROLL };   /* (PEND_ROLL: SEQ, SEL or FX held + REC, a part of it new) */
 

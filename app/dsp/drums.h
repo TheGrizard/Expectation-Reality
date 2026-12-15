@@ -79,6 +79,9 @@ enum {
                   * driven; ENTROPY: the noise torn by a comb diving down it (a noise synth's growl); WEIGHT: longer */
     D_RIDE,      /* HATS: a ride: its bell and its wash (square waves at a cymbal's ratios); ENTROPY: rivets sizzling, the
                   * bell louder, towards a trashy china; WEIGHT: longer, fuller */
+    D_BOOM,      /* KICK (v1.10, for IMPLODE, the owner's cloud rap references): the long 808 sub: a sine that drops fast
+                  * onto its note and booms on, saturated so it carries on a small speaker; ENTROPY: driven harder, towards
+                  * distortion; WEIGHT: longer, lower. The one kick allowed to ring long */
     NUM_ENGINES
 };
 extern const char *const ENGINE_NAME[NUM_ENGINES];

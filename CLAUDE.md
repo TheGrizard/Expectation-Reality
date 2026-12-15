@@ -24,7 +24,7 @@ Generative at its core, with macros across the main features, as After Images ha
   never metallic), an almost-vocal hat and impulse-click hats; and (v0.13, the owner's ask: five more a part, expressive across WEIGHT
   and ENTROPY, their bodies taking ENTROPY's whole range) PING, FOLD, TAPE, THUD, RUMBLE; RIM, SNAP, BRUSH, SYNTH,
   SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.7, for FUTURA and NEURO) PUNCH,
-  BREAK, NEURO, RIDE (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
+  BREAK, NEURO, RIDE, and (v1.10, IMPLODE's) BOOM (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
   own pitch, short). The kick (v1.8, the owner's, every personality): dealt ENTROPY 25 at most (past it the attack's
   noise snap rides the whole kick) and WEIGHT 40 at most, folded into 10-25 and 20-40; FLOW, the black keys and
   velocity capped there too, unless set past by hand. v1.9, the owner finding the kicks soft and quiet but in CLOUDS:
@@ -70,8 +70,15 @@ Generative at its core, with macros across the main features, as After Images ha
   most for all but the kick: the owner found the first renders rang on) and the kick a low ENTROPY (a clean click).
   v1.8, the owner's: nothing too long but in CLOUDS (long and slow): DECAY dealt from the seed, BRAINDANCE and IMPLODE
   40/38/36/34 +0-7, FLOORS' kick 40, snare 36, FUTURA 32/30/25/22, NEURO 30/27/24/20; ENV + REC 28-50 (FUTURA, NEURO
-  20-40). Choosing one sets its tempo (BRAINDANCE 140, FLOORS 130, CLOUDS 65, IMPLODE 85, FUTURA 132, NEURO 174); a groove keeps
-  its personality.
+  20-40). v1.10, from the owner's references (measured: tempo, swing, kick and snare pitch, band balance): FLOORS (20
+  techno drum loops): the kick about 125 ms to -20 dB (DECAY 32+), the clean kicks dealt (PUNCH, 808, THUD, RUMBLE, PING;
+  FM KICK, MEMBRANE, BOX, FOLD seldom: 9 dB too much 300 Hz-2 kHz), a backbeat in 2 grooves of 5 (floors_backbeat; else
+  the snare a Euclid's on an odd length), levels 100/60/50/64, hats TONE 54-62, CLICK seldom; FUTURA (Stanton
+  Warriors-style tracks) 138, straight (swing 0-12), BREAK's body ~183 Hz; NEURO (Phace/Noisia) 172, NEURO's body
+  ~191 Hz; BRAINDANCE (electro, braindance) 132, swing 0-25; IMPLODE (cloud rap) 80, straight (0-18), the snare PITCH
+  -4 (~217 Hz), and BOOM, the long 808 sub (the one kick allowed to ring long), dealt in ~2 grooves of 3. Choosing one
+  sets its tempo (BRAINDANCE 132, FLOORS 130, CLOUDS 65, IMPLODE 80, FUTURA 138, NEURO 172); a groove keeps its
+  personality.
 - Generators: Turing machines for the high percussion (hats, shakers); Euclidean rhythms, a Grids-style groove map,
   polymeters, fills as simple groove changes (no rolls, nothing accelerating), probability and ghost notes.
 - Effects, in three places:
