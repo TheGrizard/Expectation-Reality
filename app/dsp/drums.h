@@ -82,6 +82,17 @@ enum {
     D_BOOM,      /* KICK (v1.10, for IMPLODE, the owner's cloud rap references): the long 808 sub: a sine that drops fast
                   * onto its note and booms on, saturated so it carries on a small speaker; ENTROPY: driven harder, towards
                   * distortion; WEIGHT: longer, lower. The one kick allowed to ring long */
+    /* v1.11: four for BRAINDANCE's surgical, glitching drums (the owner's IDM references; what his library loops had that
+     * nothing here covered: mid-forward, gated snares, short tonal blips and pips) */
+    D_MICRO,     /* KICK: a microsound kick: a pure sine dropping onto its note in a couple of milliseconds and a tiny tick;
+                  * clean, exact. ENTROPY: its first milliseconds stutter (the attack restarted, 2-4 times), then crushed;
+                  * WEIGHT: longer, lower */
+    D_GATE,      /* SNARE: a modern, processed snare: a tight tuned body and a band of noise round 2 kHz with its sizzle,
+                  * hard-gated (full, then shut); ENTROPY: driven, the gate chopping it, then crushed; WEIGHT: a longer gate */
+    D_BLIP,      /* PERC: microsound: a sine grain, a few milliseconds, on its note; ENTROPY: a cloud of grains, each its own
+                  * interval, then FM-roughened and decimated; WEIGHT: longer grains, lower */
+    D_PIXEL,     /* HATS: digital pips: a square wave's few milliseconds, high and aliased; ENTROPY: the pip repeating like a
+                  * stuck buffer, each a step up or down, then roughened and crushed; WEIGHT: longer */
     NUM_ENGINES
 };
 extern const char *const ENGINE_NAME[NUM_ENGINES];

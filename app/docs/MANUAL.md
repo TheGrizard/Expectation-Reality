@@ -266,10 +266,14 @@ drops to a kick's depth (STRING only to about 86 Hz, made duller there). REC dea
 | SNARE | BREAK | a breakbeat's snare, as if sampled off a record: a stick's crack, the skin, the wires and a small room | compressed, then an old sampler's crunch (lower rate, fewer bits) |
 | SNARE | NEURO | a neurofunk snare: a tone diving to about 200 Hz under noise through a resonant filter, driven | the noise torn by a diving comb: a noise synth's growl |
 | HATS | RIDE | a ride cymbal: its bell and its wash, short, on its own note | rivets sizzling, the bell louder, towards a trashy china |
+| KICK | MICRO | a microsound kick: a pure sine dropping onto its note in a couple of milliseconds, and a tiny tick: clean, exact | its first milliseconds stutter (the attack restarted two to four times), then crushed |
+| SNARE | GATE | a modern, processed snare: a tight tuned body and a band of noise round 2 kHz with its sizzle, hard-gated: full, then shut | driven, the gate chopping it, then crushed |
+| PERC | BLIP | microsound: a sine grain a few milliseconds long, on its note | a cloud of grains, each its own interval, then roughened (FM) and decimated |
+| HATS | PIXEL | digital pips: a square wave's few milliseconds, high and aliased | the pip repeating like a stuck buffer, a step up or down each time, then roughened and crushed |
 
-WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The twenty-five newest take ENTROPY's whole
+WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The twenty-nine newest take ENTROPY's whole
 range into their sound as well as their attack. PUNCH, BREAK, NEURO and RIDE are dealt by FUTURA and NEURO, BOOM by
-IMPLODE; any part can still
+IMPLODE, MICRO, GATE, BLIP and PIXEL by BRAINDANCE; any part can still
 play them, chosen by hand.
 
 The perc plays low, in the octave just above the kick (C2 to B2, in the groove's key). Every engine is short and
@@ -377,8 +381,14 @@ at full, or USB AUDIO's GAIN at 100, is unity.
 
 ![PERSONALITY](img/genre.png)
 
-**GLO twice: PERSONALITY**: what REC deals: BRAINDANCE, FLOORS, CLOUDS, IMPLODE, FUTURA or NEURO. **BRAINDANCE** (IDM) is the groove
-as it has always been: broken, machine-like, straight or lightly swung. **FLOORS** (techno, modelled on a set of
+**GLO twice: PERSONALITY**: what REC deals: BRAINDANCE, FLOORS, CLOUDS, IMPLODE, FUTURA or NEURO. **BRAINDANCE** (IDM, 150 BPM) fuses NEURO,
+IMPLODE and FUTURA into surgical, punchy drums with microsound glitches. The kick and snare are written over two bars in
+one of three families: half-time (IMPLODE's boom-bap at half speed, the snare on the third beat; about two grooves of
+five), NEURO's two-step, or FUTURA's breakbeat, with ghosts and extra kicks that ACTIVITY brings in. The perc plays on
+odd lengths and the hats are a looping sixteenth machine, both now and then in 32nds, and a few of their hits stutter
+three or four times in a step (a snare ghost now and then flams): glitches written into the loop, there from EVOLVE's
+first few. Short, tight hits, played machine-straight; MICRO and PUNCH kicks, GATE and NEURO snares, BLIP perc and
+PIXEL hats first. **FLOORS** (techno, modelled on a set of
 techno drum loops) deals:
 
 - the kick four on the floor, every beat, always: ACTIVITY only adds a pounding extra on top (a pickup into the one, a
@@ -400,7 +410,7 @@ and hats a few gentle micro-sounds a bar (dust, air, the shaker, wood, foley and
 spread evenly over a bar or two, mostly in sixteenths or eighths, the hats leaning on the off-sixteenths. Nothing
 piercing: soft attacks, darker tones, gentler hits, and a light, funky swing.
 
-**IMPLODE** (cloud rap and lo-fi hip hop) deals boom-bap with long 808 booms (BOOM, in about two grooves of three): a written hip-hop kick (the one, then a second hit that moves from groove to groove, with
+**IMPLODE** (cloud rap and lo-fi hip hop) deals boom-bap with long 808 booms (BOOM, in about two grooves of three): a written hip-hop kick (the one, then a second hit or two that move from groove to groove, with
 extras that ACTIVITY brings in), a crack or rim on two and four with quiet ghosts, dusty hats (quarters at ACTIVITY
 0, eighths as it rises, sixteenth pickups near the top, an open hat into the bar now and then) and a sparse rim or
 shaker for the perc. The hats and snare filtered dark, the snare dealt four semitones down, and played straight.
@@ -409,14 +419,19 @@ shaker for the perc. The hats and snare filtered dark, the snare dealt four semi
 before it), the snare on two and four with quiet ghosts and rolls that ACTIVITY brings in, the hats' off-beats
 strongest (often all open, or just the bar's last), each bar of two its own; the perc (bongos, blocks, tabla) rolling
 on a length of its own across the break. PUNCH kicks and BREAK snares, metal hats and shakers; short hits, played
-straight (a touch of swing at most), a dub delay on the dotted eighth.
+straight (a touch of swing at most), a dub delay on the dotted eighth. In about two grooves of five, a half-time, dubstep-style groove instead: the
+kick on the one with a second hit or two that change from bar to bar, a hard snare on the third beat, and the hats
+sparse, on eighths or in busy sixteenths.
 
 **NEURO** (neurofunk drum and bass) deals a two-step: the kick on the one and the third beat's "and" (or the last
-sixteenth before the third beat, or a double), the snare on two and four, the second bar's second snare now and then an
-eighth late; a quarter of grooves half-time, the snare on the third beat with a flick before the bar. The hats a
-looping sixteenth machine round the off-beat, often on a length that isn't 16; the perc FM zaps and metal on odd
+sixteenth before the third beat, or a double; in some grooves the second bar's kick moves to the third sixteenth, the
+two-step's answer), the snare on two and four, the second bar's second snare now and then an
+eighth late; a quarter of grooves half-time, the snare on the third beat with a flick before the bar. The hats on every eighth
+(the off-beats strongest) with a looping sixteenth machine round them, often on a length that isn't 16; the perc FM zaps and metal on odd
 lengths. PUNCH kicks, NEURO snares, rides and metal hats; everything short and tight, next to no swing, rooms often
-gated and the compressor smashing more often.
+gated and the compressor smashing more often. NEURO's fills are its
+own: the snare rolls in sixteenths through the second half of the bar, rising, the kick getting out of its way (the
+FILL key, and EVOLVE's fills).
 
 **FX SENDS** (the third knob): **DRY**, every part dealt dry, the reverb, delay, pan and compressor yours to add (and
 the analogue out as clean as the kit); or **DEALT**, REC deals each personality's own sends for the snare, perc and
@@ -425,7 +440,7 @@ tape glue, FUTURA the snare's room and the perc's echoes, NEURO tight rooms and 
 FLOORS, IMPLODE, FUTURA and NEURO). Starts on DRY.
 
 **The tempo while it plays is yours.** Playing, choosing a personality, REC, a saved groove and history all keep the
-tempo as it is, so a set holds together. Stopped, choosing a personality sets its own tempo (BRAINDANCE 132, FLOORS
+tempo as it is, so a set holds together. Stopped, choosing a personality sets its own tempo (BRAINDANCE 150, FLOORS
 130, CLOUDS 65, IMPLODE 80, FUTURA 138, NEURO 172 BPM), REC deals at the personality's tempo, and a saved groove comes back at its own. A saved groove keeps its personality. MOOD, EVOLVE, DRIFT, MOTION and every punch-in work just the same in each.
 
 ![SCALE](img/scale.png)

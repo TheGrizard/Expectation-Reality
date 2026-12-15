@@ -24,7 +24,7 @@ Generative at its core, with macros across the main features, as After Images ha
   never metallic), an almost-vocal hat and impulse-click hats; and (v0.13, the owner's ask: five more a part, expressive across WEIGHT
   and ENTROPY, their bodies taking ENTROPY's whole range) PING, FOLD, TAPE, THUD, RUMBLE; RIM, SNAP, BRUSH, SYNTH,
   SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.7, for FUTURA and NEURO) PUNCH,
-  BREAK, NEURO, RIDE, and (v1.10, IMPLODE's) BOOM (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
+  BREAK, NEURO, RIDE, and (v1.10, IMPLODE's) BOOM, and (v1.11, BRAINDANCE's) MICRO, GATE, BLIP, PIXEL (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
   own pitch, short). The kick (v1.8, the owner's, every personality): dealt ENTROPY 25 at most (past it the attack's
   noise snap rides the whole kick) and WEIGHT 40 at most, folded into 10-25 and 20-40; FLOW, the black keys and
   velocity capped there too, unless set past by hand. v1.9, the owner finding the kicks soft and quiet but in CLOUDS:
@@ -77,8 +77,23 @@ Generative at its core, with macros across the main features, as After Images ha
   Warriors-style tracks) 138, straight (swing 0-12), BREAK's body ~183 Hz; NEURO (Phace/Noisia) 172, NEURO's body
   ~191 Hz; BRAINDANCE (electro, braindance) 132, swing 0-25; IMPLODE (cloud rap) 80, straight (0-18), the snare PITCH
   -4 (~217 Hz), and BOOM, the long 808 sub (the one kick allowed to ring long), dealt in ~2 grooves of 3. Choosing one
-  sets its tempo (BRAINDANCE 132, FLOORS 130, CLOUDS 65, IMPLODE 80, FUTURA 138, NEURO 172); a groove keeps its
+  sets its tempo (BRAINDANCE 150, FLOORS 130, CLOUDS 65, IMPLODE 80, FUTURA 138, NEURO 172); a groove keeps its
   personality.
+  v1.11: the owner's artist tracks are the gospel; his Ghosthack "MD" library loops (clean, named by genre) only add
+  detail, never against the tracks (the kicks' and snares' pitch, length and the personalities' tempos stay the tracks').
+  From them: FUTURA two grooves in five (futura_half from the seed; the owner wants the dubstep feel too) a half-time,
+  dubstep groove; IMPLODE's
+  kick more second hits (the second beat's "a", the third's "and", or both); NEURO the second bar's kick on the third
+  sixteenth in some grooves (from the seed), the hats on every eighth (the tracks agree), level 52, and its own fill,
+  the owner's ask: the snare rolling in sixteenths through the bar's second half, rising, the kick out of the way
+  (fill_start; the no-rolls rule kept elsewhere). FLOORS: the first set of 20 loops the better source.
+  v1.11, BRAINDANCE anew, the owner's: NEURO, IMPLODE and FUTURA fused at 150, surgical punchy drums, microsound
+  glitches (his two IDM library tracks for the feel). The kick and snare written, 32 steps, in one of three families
+  (idm_family, from the seed: half-time boom-bap 4 in 10, NEURO's two-step 3, FUTURA's breakbeat 3); the perc odd
+  lengths, the hats Turing, both now and then in 32nds; glitch stutters written in (C_RATCHET 3-4 on a few perc and hat
+  hits, 2-3 on a snare ghost, unlocking at EVOLVE 1-12); straight (swing 0-12); DECAY 44/30/26/22; four new engines,
+  its first choices: MICRO (kick), GATE (snare), BLIP (perc), PIXEL (hats), from the sounds his library loops had that
+  no engine covered (mid-forward gated snares, short tonal blips and pips); 0 weight in the other personalities.
 - Generators: Turing machines for the high percussion (hats, shakers); Euclidean rhythms, a Grids-style groove map,
   polymeters, fills as simple groove changes (no rolls, nothing accelerating), probability and ghost notes.
 - Effects, in three places:

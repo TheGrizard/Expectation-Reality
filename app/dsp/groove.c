@@ -35,6 +35,14 @@ static const uint8_t MAP[4][3][16] = {
  * techno loops mostly have none) */
 static int floors_backbeat(const Groove *g) { return ((g->seed * 2654435761u) >> 24) % 5u < 2u; }
 
+/* FUTURA (v1.11): about two grooves in five (from the groove's seed) a half-time, dubstep groove, the owner's ask (the feel
+ * of his 140 BPM library loops); his artist tracks (the gospel) are breakbeats, so they stay the rest */
+static int futura_half(const Groove *g) { return ((g->seed * 2246822519u) >> 24) % 5u < 2u; }
+
+/* BRAINDANCE (v1.11): which of its three fused families a groove's kick and snare are written in, from the seed: 0 half-time
+ * (IMPLODE's boom-bap at half speed, the snare on the third beat), 1 two-step (NEURO's), 2 breakbeat (FUTURA's) */
+static int idm_family(const Groove *g) { uint32_t u = ((g->seed * 3266489917u) >> 24) % 10u; return u < 4u ? 0 : u < 7u ? 1 : 2; }
+
 static float map_level(int row, int step, float x, float y)
 {
     step &= 15;
@@ -63,31 +71,36 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
         /* each part's ten (the first five as before, then the five added in v0.13), weighted by personality */
         /* (v1.7: two more columns, PUNCH (v1.10: and BOOM); BREAK and NEURO; none for the perc; RIDE. The older personalities' weights there
          * 0: what they deal is as it was) */
-        static const uint8_t EL[NPARTS][12] = {
-            { D_808, D_MEMBRANE, D_BOX, D_FMKICK, D_FMKICK, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM },
-            { D_CLAP, D_CRACK, D_WIRES, D_GRAIN, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO },
-            { D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BENT, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_HAND, D_HAND },
-            { D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_RIDE } };
-        static const uint8_t GW[NUM_GENRES][NPARTS][12] = {
-            { { 4, 3, 2, 2, 0, 2, 2, 1, 1, 1, 0, 0 }, { 4, 3, 2, 2, 2, 2, 1, 1, 1, 2, 0, 0 }, { 3, 3, 2, 3, 2, 2, 2, 1, 2, 2, 0, 0 }, { 2, 3, 2, 3, 3, 1, 3, 1, 2, 2, 0, 0 } },   /* BRAINDANCE */
-            { { 4, 0, 0, 2, 0, 3, 0, 2, 3, 3, 5, 0 }, { 7, 2, 1, 1, 1, 3, 1, 0, 4, 1, 0, 0 }, { 3, 3, 1, 1, 1, 3, 1, 1, 1, 1, 0, 0 }, { 4, 1, 2, 0, 1, 3, 4, 1, 1, 1, 0, 0 } },   /* FLOORS: clean kicks
+        /* (v1.11: a thirteenth column, MICRO, GATE, BLIP and PIXEL; 0 in the other personalities: what they deal is as it was) */
+        static const uint8_t EL[NPARTS][13] = {
+            { D_808, D_MEMBRANE, D_BOX, D_FMKICK, D_FMKICK, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO },
+            { D_CLAP, D_CRACK, D_WIRES, D_GRAIN, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE },
+            { D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BENT, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_HAND, D_HAND, D_BLIP },
+            { D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_RIDE, D_PIXEL } };
+        static const uint8_t GW[NUM_GENRES][NPARTS][13] = {
+            { { 2, 0, 0, 1, 0, 2, 0, 0, 2, 0, 5, 1, 6 }, { 2, 3, 0, 2, 2, 2, 2, 0, 2, 0, 2, 4, 7 }, { 2, 4, 1, 1, 3, 2, 1, 0, 1, 0, 0, 0, 8 }, { 2, 1, 3, 1, 2, 0, 2, 0, 3, 2, 0, 0, 8 } },   /* BRAINDANCE
+                                                  * (v1.11, the owner's: surgical, punchy, microsound glitches): MICRO and
+                                                  * PUNCH, now and then the 808, PING, THUD or a BOOM; GATE and NEURO, cracks,
+                                                  * rims and snaps; BLIP, FM blips and bent perc; PIXEL, clicks, digital and
+                                                  * chip hats */
+            { { 4, 0, 0, 2, 0, 3, 0, 2, 3, 3, 5, 0, 0 }, { 7, 2, 1, 1, 1, 3, 1, 0, 4, 1, 0, 0, 0 }, { 3, 3, 1, 1, 1, 3, 1, 1, 1, 1, 0, 0, 0 }, { 4, 1, 2, 0, 1, 3, 4, 1, 1, 1, 0, 0, 0 } },   /* FLOORS: clean kicks
                                                   * (v1.10, the owner's loops: PUNCH, the 808, THUD, RUMBLE, PING; little
                                                   * of the mid-heavy ones), the clap and SYNTH, metal, FM HAT and the
                                                   * shaker (CLICK seldom: thinned and up front it spat) */
-            { { 6, 3, 1, 0, 0, 1, 0, 3, 4, 1, 0, 0 }, { 0, 1, 3, 4, 1, 1, 1, 5, 0, 2, 0, 0 }, { 3, 2, 1, 4, 0, 3, 3, 4, 1, 1, 0, 0 }, { 0, 5, 0, 3, 2, 4, 0, 5, 0, 1, 0, 0 } },   /* CLOUDS: soft kicks,
+            { { 6, 3, 1, 0, 0, 1, 0, 3, 4, 1, 0, 0, 0 }, { 0, 1, 3, 4, 1, 1, 1, 5, 0, 2, 0, 0, 0 }, { 3, 2, 1, 4, 0, 3, 3, 4, 1, 1, 0, 0, 0 }, { 0, 5, 0, 3, 2, 4, 0, 5, 0, 1, 0, 0, 0 } },   /* CLOUDS: soft kicks,
                                                   * THUD and TAPE, brushes and grain, wood, foley and hand drums, dust,
                                                   * air and the shaker (v1.6: less piercing; rarely tines, bottles,
                                                   * clicks or foil, never metal, digital, FM hats or chips) */
-            { { 3, 0, 1, 0, 0, 1, 0, 3, 3, 0, 0, 20 }, { 2, 5, 3, 1, 0, 5, 4, 3, 2, 0, 0, 0 }, { 3, 1, 1, 4, 0, 3, 3, 4, 2, 1, 0, 0 }, { 3, 5, 0, 1, 1, 4, 1, 1, 2, 2, 0, 0 } },   /* IMPLODE: BOOM, the long 808
+            { { 3, 0, 1, 0, 0, 1, 0, 3, 3, 0, 0, 20, 0 }, { 2, 5, 3, 1, 0, 5, 4, 3, 2, 0, 0, 0, 0 }, { 3, 1, 1, 4, 0, 3, 3, 4, 2, 1, 0, 0, 0 }, { 3, 5, 0, 1, 1, 4, 1, 1, 2, 2, 0, 0, 0 } },   /* IMPLODE: BOOM, the long 808
                                                   * sub (v1.10, the owner's cloud rap references), now and then TAPE, THUD
                                                   * or the 808; rims, snaps and brushes, hand drums, the shaker */
-            { { 3, 2, 0, 1, 0, 2, 0, 2, 1, 1, 8, 0 }, { 3, 1, 2, 0, 0, 1, 1, 0, 2, 0, 9, 1 }, { 1, 1, 0, 1, 1, 3, 2, 5, 0, 1, 0, 0 }, { 5, 1, 1, 0, 1, 4, 2, 0, 1, 0, 2, 0 } },   /* FUTURA:
+            { { 3, 2, 0, 1, 0, 2, 0, 2, 1, 1, 8, 0, 0 }, { 3, 1, 2, 0, 0, 1, 1, 0, 2, 0, 9, 1, 0 }, { 1, 1, 0, 1, 1, 3, 2, 5, 0, 1, 0, 0, 0 }, { 5, 1, 1, 0, 1, 4, 2, 0, 1, 0, 2, 0, 0 } },   /* FUTURA:
                                                   * PUNCH and the 808, BREAK and the clap, bongos and blocks, metal
                                                   * hats and the shaker */
-            { { 0, 1, 0, 2, 0, 2, 2, 0, 0, 2, 10, 0 }, { 1, 2, 0, 1, 1, 0, 0, 0, 2, 0, 2, 10 }, { 3, 5, 0, 1, 3, 2, 0, 0, 1, 0, 0, 0 }, { 4, 0, 2, 0, 2, 3, 3, 0, 1, 0, 5, 0 } },   /* NEURO:
+            { { 0, 1, 0, 2, 0, 2, 2, 0, 0, 2, 10, 0, 0 }, { 1, 2, 0, 1, 1, 0, 0, 0, 2, 0, 2, 10, 0 }, { 3, 5, 0, 1, 3, 2, 0, 0, 1, 0, 0, 0, 0 }, { 4, 0, 2, 0, 2, 3, 3, 0, 1, 0, 5, 0, 0 } },   /* NEURO:
                                                   * PUNCH, NEURO, FM zaps, metal and bent perc, the ride and metal */
         };
-        int k = pick(r, GW[g->genre < NUM_GENRES ? g->genre : 0][p], 12);
+        int k = pick(r, GW[g->genre < NUM_GENRES ? g->genre : 0][p], 13);
         q->engine = EL[p][k];
     }
     groove_part_engine(g, p);
@@ -147,11 +160,22 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
             else if (p == P_PERC) { q->gen = rng_chance(r, 0.75f) ? G_EUCLID : G_TURING; q->len = NPL[rng_int(r, 7)]; q->rate = rng_chance(r, 0.85f) ? R_16 : R_8;
                                     q->density = (uint8_t)(18 + rng_int(r, 17)); }
             else { q->gen = G_TURING; q->len = NHL[rng_int(r, 6)]; q->rate = R_16; }
+        } else if (g->genre == GENRE_IDM) {       /* BRAINDANCE (v1.11, the owner's: NEURO, IMPLODE and FUTURA fused at 150,
+                                                  * surgical and glitching): the kick and snare written, two bars (see
+                                                  * pattern_make); the perc on odd lengths, now and then in 32nds; the hats a
+                                                  * Turing machine, now and then in 32nds: microsound, polymetric */
+            static const uint8_t IPL[] = { 5, 7, 9, 11, 13, 6, 10 }, IHL[] = { 16, 12, 24, 14, 32, 10 };
+            if (p <= P_SNARE) { q->gen = G_MAP; q->len = 32; q->rate = R_16; }
+            else if (p == P_PERC) { float u = rng_f(r); q->gen = u < 0.5f ? G_EUCLID : u < 0.8f ? G_TURING : G_BROKEN; q->len = IPL[rng_int(r, 7)];
+                                    float v = rng_f(r); q->rate = v < 0.7f ? R_16 : v < 0.9f ? R_32 : R_16T; q->density = (uint8_t)(20 + rng_int(r, 17)); }
+            else { q->gen = G_TURING; q->len = IHL[rng_int(r, 6)]; q->rate = rng_chance(r, 0.82f) ? R_16 : R_32; }
         }
     }
     static const uint8_t LV[NPARTS] = { 85, 72, 62, 58 };
     q->level = (uint8_t)(p == P_KICK && g->genre != GENRE_AMBIENT ? 100 : LV[p]); q->decay = 50; q->pitch = 0;
     if (g->genre == GENRE_TECHNO) { static const uint8_t FLV[NPARTS] = { 100, 60, 50, 64 }; q->level = FLV[p]; }
+    if (g->genre == GENRE_DNB && p == P_HATS) q->level = q->engine == D_RIDE ? 40 : 52;   /* (v1.11: NEURO's hats, on every
+                                                  * eighth now, a little lower; a ride lower still: it stood out) */
     if (g->genre == GENRE_LOFI && p == P_SNARE) q->pitch = -4;   /* (v1.10: IMPLODE's snare four semitones down, its body near
                                                   * 215 Hz as in the owner's reference tracks; MIX's PITCH, so it can be moved) */   /* (v1.10, the
                                                   * owner's loops: the kick and hats up front, little in the mids: the
@@ -162,8 +186,9 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
                                                   * surgical techno; CLOUDS long and slow. From the groove's own seed, not
                                                   * REC's draws: the rest of the groove dealt exactly as before) */
     {   uint32_t h = (g->seed ^ q->salt * 2654435761u) >> 9;
-        static const uint8_t DC[NUM_GENRES][NPARTS] = { { 48, 38, 36, 34 }, { 32, 36, 30, 27 }, { 50, 50, 50, 50 }, { 48, 38, 36, 34 },
-                                                        { 44, 30, 25, 22 }, { 42, 27, 24, 20 } };   /* (v1.9: the kicks
+        static const uint8_t DC[NUM_GENRES][NPARTS] = { { 44, 30, 26, 22 }, { 32, 36, 30, 27 }, { 50, 50, 50, 50 }, { 48, 38, 36, 34 },
+                                                        { 44, 30, 25, 22 }, { 42, 27, 24, 20 } };   /* (v1.11: BRAINDANCE short and
+                                                  * surgical, as FUTURA) */   /* (v1.9: the kicks
                                                   * longer again, the owner finding them soft) */
         q->decay = (uint8_t)(DC[g->genre][p] + (g->genre == GENRE_TECHNO && p == P_PERC ? h % 7u : h % 8u));
     }
@@ -226,6 +251,14 @@ void groove_part_engine(Groove *g, int p)
         static const uint8_t WL[NPARTS][2] = { { 40, 21 }, { 20, 21 }, { 15, 21 }, { 15, 21 } }, TL[NPARTS][2] = { { 46, 5 }, { 38, 10 }, { 40, 9 }, { 30, 13 } };
         q->entropy = (uint8_t)(8 + rng_int(&r, 33));
         q->weight = (uint8_t)(WL[p][0] + rng_int(&r, WL[p][1]));
+        q->tone = (uint8_t)(TL[p][0] + rng_int(&r, TL[p][1]));
+    } else if (g->genre == GENRE_IDM) {       /* BRAINDANCE (v1.11): surgical: short and tight, the kick clean; the snare,
+                                                  * perc and hats into ENTROPY (the glitches: grain clouds, stutters,
+                                                  * crushed edges) */
+        static const uint8_t WL[NPARTS][2] = { { 20, 26 }, { 14, 26 }, { 10, 30 }, { 6, 26 } }, EL[NPARTS][2] = { { 5, 21 }, { 20, 45 }, { 20, 55 }, { 15, 50 } },
+                             TL[NPARTS][2] = { { 50, 1 }, { 48, 10 }, { 44, 14 }, { 50, 12 } };
+        q->weight = (uint8_t)(WL[p][0] + rng_int(&r, WL[p][1]));
+        q->entropy = (uint8_t)(EL[p][0] + rng_int(&r, EL[p][1]));
         q->tone = (uint8_t)(TL[p][0] + rng_int(&r, TL[p][1]));
     } else if (g->genre == GENRE_BREAKS || g->genre == GENRE_DNB) {   /* FUTURA: punchy, mostly clean, the snare's crunch
                                                   * now and then; NEURO: tight and short, the snare and perc taking more of
@@ -301,9 +334,8 @@ void groove_roll(Groove *g, uint32_t seed, int all)
     else { g->mapx = (uint8_t)rng_int(&r, 101); g->mapy = (uint8_t)rng_int(&r, 101); }
     g->swing = (uint8_t)(rng_chance(&r, 0.6f) ? 30 + rng_int(&r, 41) : rng_int(&r, 13));   /* SWING: a 2-step shuffle, or IDM's straight */
     if (g->genre == GENRE_TECHNO) g->swing = (uint8_t)(g->swing / 4);   /* (TECHNO: straight, a touch of swing at most) */
-    if (g->genre == GENRE_IDM && g->swing >= 30) g->swing = (uint8_t)(8 + g->swing % 18);   /* (BRAINDANCE, v1.10: the owner's
-                                                  * electro and braindance tracks play straight or lightly swung, 0-25;
-                                                  * the 2-step shuffle, 30-70, was heavier than any of them) */
+    if (g->genre == GENRE_IDM) g->swing = (uint8_t)(g->swing % 13);   /* (BRAINDANCE, v1.11: machine-straight, a touch at most,
+                                                  * as the owner's IDM references and the three it fuses) */
     if (g->genre == GENRE_AMBIENT) g->swing = (uint8_t)(22 + g->swing % 19);   /* (AMBIENT, v1.6: a light, funky swing, 22-40) */
     if (g->genre == GENRE_LOFI) g->swing = (uint8_t)(g->swing % 19);   /* (LOFI: v1.10, the owner's reference tracks (cloud
                                                   * rap) play straight: 0-18; it was a heavy, lazy swing, 48-74) */
@@ -455,13 +487,16 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
     float mx = (float)g->mapx * 0.01f, my = (float)g->mapy * 0.01f;
     int row = part == P_KICK ? 0 : part == P_SNARE ? 1 : 2;
     if (g->genre == GENRE_LOFI && part != P_PERC) {   /* LOFI's kick, snare and hats: written, boom-bap */
-        static const uint8_t KS[5][2] = { { 0, 10 }, { 0, 8 }, { 0, 6 }, { 0, 9 }, { 0, 7 } }, KE[5][2] = { { 7, 14 }, { 3, 11 }, { 10, 13 }, { 2, 14 }, { 10, 15 } };
-        int t1 = rng_int(&r, 5), t2 = rng_chance(&r, 0.6f) ? rng_int(&r, 5) : t1;
+        static const uint8_t KS[7][3] = { { 0, 10, 99 }, { 0, 8, 99 }, { 0, 6, 99 }, { 0, 9, 99 }, { 0, 7, 99 }, { 0, 7, 10 }, { 0, 6, 10 } },
+                             KE[7][2] = { { 7, 14 }, { 3, 11 }, { 10, 13 }, { 2, 14 }, { 10, 13 }, { 3, 14 }, { 3, 14 } };   /* (v1.11, the owner's
+                                                  * hip hop and downbeat loops: the kick on the one, then the second beat's
+                                                  * "a", the third's "and", or both) */
+        int t1 = rng_int(&r, 7), t2 = rng_chance(&r, 0.6f) ? rng_int(&r, 7) : t1;
         for (int i = 0; i < len; i++) {
             Step *s = &pt->s[i]; int b = i & 15, t = i < 16 ? t1 : t2;
             s->lvl = (uint8_t)rng_int(&r, 30); s->vel = (uint8_t)(40 + rng_int(&r, 20));
             if (part == P_KICK) {
-                if (b == KS[t][0] || b == KS[t][1]) { s->lvl = 255; s->vel = (uint8_t)(108 + rng_int(&r, 17)); }
+                if (b == KS[t][0] || b == KS[t][1] || b == KS[t][2]) { s->lvl = 255; s->vel = (uint8_t)(108 + rng_int(&r, 17)); }
                 else if (b == KE[t][0] || b == KE[t][1]) { s->lvl = (uint8_t)(120 + rng_int(&r, 50)); s->vel = (uint8_t)(80 + rng_int(&r, 21)); }
             } else if (part == P_SNARE) {
                 if (b == 4 || b == 12) { s->lvl = 255; s->vel = (uint8_t)(104 + rng_int(&r, 17)); }
@@ -473,10 +508,71 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
             }
         }
         if (part == P_SNARE) {                    /* (ghosts, quiet, in reserve for ACTIVITY) */
-            static const uint8_t GH[6] = { 7, 9, 15, 2, 6, 14 };
+            static const uint8_t GH[6] = { 5, 6, 13, 14, 7, 15 };   /* (v1.11: mostly just after the backbeat, as the loops') */
             for (int bar = 0; bar < len; bar += 16) for (int k = 0; k < 2; k++) {
                 int i = bar + GH[rng_int(&r, 6)];
                 if (i < len && pt->s[i].lvl < 200) { pt->s[i].lvl = (uint8_t)(110 + rng_int(&r, 60)); pt->s[i].vel = (uint8_t)(28 + rng_int(&r, 24)); }
+            }
+        }
+    } else if (g->genre == GENRE_IDM && part <= P_SNARE) {   /* BRAINDANCE (v1.11, the owner's: NEURO, IMPLODE and FUTURA
+                                                  * fused at 150): two bars written in one of three families (idm_family):
+                                                  * half-time, IMPLODE's boom-bap at half speed (the snare on the third
+                                                  * beat, the kick's second hits moving); NEURO's two-step (the snare on two
+                                                  * and four, the second bar's kick now and then on the third sixteenth); or
+                                                  * FUTURA's breakbeat. Ghosts and extra kicks in reserve for ACTIVITY */
+        static const uint8_t HK[6][3] = { { 0, 10, 99 }, { 0, 7, 10 }, { 0, 3, 10 }, { 0, 6, 11 }, { 0, 10, 13 }, { 0, 2, 10 } },
+                             TK[5][3] = { { 0, 10, 99 }, { 0, 7, 99 }, { 0, 10, 11 }, { 0, 11, 99 }, { 0, 6, 10 } },
+                             BK[5][3] = { { 0, 10, 99 }, { 0, 6, 10 }, { 0, 3, 10 }, { 0, 10, 14 }, { 0, 7, 10 } }, K2[3] = { 2, 10, 99 };
+        int fam = idm_family(g), nt = fam == 0 ? 6 : 5, t1 = rng_int(&r, nt), t2 = rng_chance(&r, 0.6f) ? rng_int(&r, nt) : t1;
+        int b2 = fam == 1 && ((g->seed >> 5) & 1u), late = fam == 0 && rng_chance(&r, 0.5f);
+        for (int i = 0; i < len; i++) {
+            Step *s = &pt->s[i]; int b = i & 15, t = i < 16 ? t1 : t2;
+            const uint8_t *K = fam == 0 ? HK[t] : fam == 1 ? TK[t] : BK[t];
+            if (b2 && i >= 16) K = K2;
+            s->lvl = (uint8_t)rng_int(&r, 30); s->vel = (uint8_t)(40 + rng_int(&r, 20));
+            if (part == P_KICK) {
+                if (b == K[0] || b == K[1] || b == K[2]) { s->lvl = 255; s->vel = (uint8_t)(b == 0 ? 118 + rng_int(&r, 9) : 104 + rng_int(&r, 18)); }
+                else if (b == 14 || b == 5 || (fam == 0 && b == 13)) { s->lvl = (uint8_t)(120 + rng_int(&r, 50)); s->vel = (uint8_t)(80 + rng_int(&r, 20)); }
+            } else {
+                int main_ = fam == 0 ? b == 8 : (b == 4 || b == 12);
+                int ghost = fam == 0 ? (b == 11 || b == 13 || b == 15 || b == 6) : (b == 7 || b == 9 || b == 14 || b == 15 || b == 2);
+                if (main_) { s->lvl = 255; s->vel = (uint8_t)(110 + rng_int(&r, 15)); }
+                else if (late && i >= 16 && b == 14) { s->lvl = 200; s->vel = (uint8_t)(70 + rng_int(&r, 24)); }
+                else if (ghost) { s->lvl = (uint8_t)(110 + rng_int(&r, 60)); s->vel = (uint8_t)(26 + rng_int(&r, 22)); }
+            }
+        }
+    } else if (g->genre == GENRE_BREAKS && part != P_PERC && futura_half(g)) {   /* FUTURA's half-time (v1.11, the owner's
+                                                  * dubstep loops): the kick on the one with pushes (the sixth, tenth,
+                                                  * twelfth or fourteenth sixteenth), the second bar its own; the snare on
+                                                  * the third beat, now and then a second hit late in the second bar, ghosts
+                                                  * in reserve; the hats sparse, in eighths or in busy sixteenths */
+        static const uint8_t KA[5][4] = { { 0, 6, 99, 99 }, { 0, 6, 14, 99 }, { 0, 99, 99, 99 }, { 0, 10, 99, 99 }, { 0, 6, 12, 99 } },
+                             KB[5][4] = { { 0, 99, 99, 99 }, { 0, 12, 99, 99 }, { 0, 6, 99, 99 }, { 0, 6, 12, 14 }, { 0, 10, 99, 99 } };
+        int ta = rng_int(&r, 5), tb = rng_int(&r, 5), late = rng_chance(&r, 0.5f) ? 10 + 2 * rng_int(&r, 3) : 99;
+        int hs = (int)((g->seed >> 3) % 3u);      /* (the hats: 0 sparse, 1 eighths, 2 busy sixteenths) */
+        for (int i = 0; i < len; i++) {
+            Step *s = &pt->s[i]; int b = i & 15, bar2 = (i >> 4) & 1;
+            const uint8_t *K = bar2 ? KB[tb] : KA[ta];
+            s->lvl = (uint8_t)rng_int(&r, 30); s->vel = (uint8_t)(40 + rng_int(&r, 20));
+            if (part == P_KICK) {
+                if (b == K[0] || b == K[1] || b == K[2] || b == K[3]) { s->lvl = 255; s->vel = (uint8_t)(b == 0 ? 116 + rng_int(&r, 10) : 100 + rng_int(&r, 20)); }
+                else if (b == 3 || b == 11) { s->lvl = (uint8_t)(120 + rng_int(&r, 50)); s->vel = (uint8_t)(76 + rng_int(&r, 22)); }
+            } else if (part == P_SNARE) {
+                if (b == 8) { s->lvl = 255; s->vel = (uint8_t)(108 + rng_int(&r, 17)); }
+                else if (bar2 && b == late) { s->lvl = 200; s->vel = (uint8_t)(72 + rng_int(&r, 24)); }
+                else if (b == 6 || b == 11 || b == 13 || b == 15) { s->lvl = (uint8_t)(110 + rng_int(&r, 60)); s->vel = (uint8_t)(24 + rng_int(&r, 20)); }
+            } else if (hs == 0) {
+                if (b == 8) { s->lvl = 250; s->vel = (uint8_t)(92 + rng_int(&r, 18)); }
+                else if (b == 0 || b == 6) { s->lvl = (uint8_t)(225 + rng_int(&r, 20)); s->vel = (uint8_t)(62 + rng_int(&r, 18)); }
+                else if (!(b & 1)) { s->lvl = (uint8_t)(150 + rng_int(&r, 50)); s->vel = (uint8_t)(44 + rng_int(&r, 20)); }
+                else { s->lvl = (uint8_t)(60 + rng_int(&r, 80)); s->vel = (uint8_t)(30 + rng_int(&r, 18)); }
+            } else if (hs == 1) {
+                if (!(b & 1)) { s->lvl = (uint8_t)(236 + rng_int(&r, 20)); s->vel = (uint8_t)((b & 3) ? 78 + rng_int(&r, 20) : 90 + rng_int(&r, 20)); }
+                else { s->lvl = (uint8_t)(60 + rng_int(&r, 90)); s->vel = (uint8_t)(32 + rng_int(&r, 20)); }
+            } else {
+                if (b == 8) { s->lvl = 255; s->vel = (uint8_t)(96 + rng_int(&r, 16)); }
+                else if (!(b & 1)) { s->lvl = (uint8_t)(225 + rng_int(&r, 28)); s->vel = (uint8_t)(66 + rng_int(&r, 22)); }
+                else { s->lvl = (uint8_t)(170 + rng_int(&r, 50)); s->vel = (uint8_t)(42 + rng_int(&r, 22)); }
             }
         }
     } else if (g->genre == GENRE_BREAKS && part != P_PERC) {   /* FUTURA's kick, snare and hats (v1.7): written, a
@@ -518,9 +614,14 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
         static const uint8_t NK[5][3] = { { 0, 10, 99 }, { 0, 10, 99 }, { 0, 7, 99 }, { 0, 10, 11 }, { 0, 11, 99 } }, NX[5][2] = { { 3, 14 }, { 6, 13 }, { 14, 2 }, { 13, 3 }, { 6, 14 } };
         static const uint8_t HK[4][3] = { { 0, 10, 99 }, { 0, 11, 99 }, { 0, 3, 11 }, { 0, 6, 14 } }, HX[4][2] = { { 14, 3 }, { 6, 13 }, { 14, 7 }, { 3, 10 } };
         int nt = half ? 4 : 5, t1 = rng_int(&r, nt), t2 = rng_chance(&r, 0.6f) ? rng_int(&r, nt) : t1, late = !half && len > 16 && rng_chance(&r, 0.3f);
+        int b2 = !half && len > 16 && ((g->seed >> 5) & 1u);   /* (v1.11, the owner's neurofunk loops: the second bar's kick
+                                                  * now and then on the third sixteenth, not the one: the two-step's answer.
+                                                  * From the seed: no new draw) */
         for (int i = 0; i < len; i++) {
             Step *s = &pt->s[i]; int b = i & 15, t = i < 16 ? t1 : t2;
             const uint8_t *K = half ? HK[t] : NK[t], *X = half ? HX[t] : NX[t];
+            static const uint8_t K2[3] = { 2, 10, 99 };
+            if (b2 && i >= 16) K = K2;
             s->lvl = (uint8_t)rng_int(&r, 30); s->vel = (uint8_t)(40 + rng_int(&r, 20));
             if (part == P_KICK) {
                 if (b == K[0] || b == K[1] || b == K[2]) { s->lvl = 255; s->vel = (uint8_t)(b == 0 ? 118 + rng_int(&r, 9) : 108 + rng_int(&r, 16)); }
@@ -611,6 +712,9 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
         if ((g->genre == GENRE_TECHNO || g->genre == GENRE_DNB) && part == P_HATS)   /* (TECHNO's hats, and NEURO's: the
                                                   * off-beat their backbone, the machine ticking round it) */
             for (int i = 0; i < len; i++) if ((i & 3) == 2) { pt->s[i].lvl = (uint8_t)(235 + rng_int(&r, 21)); if (pt->s[i].vel < 100) pt->s[i].vel = 100; }
+        if (g->genre == GENRE_DNB && part == P_HATS)   /* (v1.11, the owner's neurofunk loops: NEURO's hats on every eighth,
+                                                  * the off-beats strongest) */
+            for (int i = 0; i < len; i++) if ((i & 3) == 0) { pt->s[i].lvl = (uint8_t)(222 + (pt->s[i].lvl & 7)); if (pt->s[i].vel < 78) pt->s[i].vel = (uint8_t)(78 + (pt->s[i].vel & 15)); }
         if (part == P_KICK) pt->s[0].lvl = 255;
         break;
     default: {                                    /* BROKEN: groups of twos and threes (now and then a four, or a one) */
@@ -648,6 +752,8 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
         if (g->genre == GENRE_AMBIENT)            /* (AMBIENT: sparser cores, the kick and snare about one a bar) */
             want = part <= P_SNARE ? (len + 15) / 16 : part == P_PERC ? (len + 15) / 16 : (len + 7) / 8;   /* (v1.6: the
                                                   * perc once a bar, the hats twice) */
+        if (g->genre == GENRE_IDM && part == P_SNARE && idm_family(g) == 0) want = (len + 15) / 16;   /* (BRAINDANCE's half-time:
+                                                  * its snare once a bar, not a ghost raised to a backbeat) */
         for (int i = 0; i < len; i++) have += pt->s[i].lvl >= 170;
         for (int k = have; k < want; k++) {
             int best = -1;
@@ -664,6 +770,18 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
     if (part == P_HATS && q->gen != G_TURING) for (int i = 0; i < len; i++) pt->s[i].alt = rng_chance(&r, 0.08f) && pt->s[i].lvl > 100;
     for (int i = 0; i < len; i++) if (rng_chance(&r, g->genre == GENRE_AMBIENT ? 0.2f : 0.45f)) deal_component(&pt->s[i], part, &r, i == 0);   /* (AMBIENT
                                                   * fewer conditions and probabilities: steadier) */
+    if (g->genre == GENRE_IDM && part != P_KICK) {   /* (BRAINDANCE, v1.11: microsound glitches written into the loop: a few
+                                                  * of the perc's and hats' hits stuttered (3 or 4 in the step), a snare ghost
+                                                  * now and then flammed; on from EVOLVE's first few, so the loop still
+                                                  * loops exactly. Never the kick, never the backbeat) */
+        int nst = part == P_SNARE ? (len + 31) / 32 : 1 + (len + 15) / 16;
+        for (int k = 0, tries = 0; k < nst && tries < 4 * len; tries++) {
+            int i = rng_int(&r, len); Step *s = &pt->s[i];
+            if (part == P_SNARE ? (s->lvl < 110 || s->lvl >= 170) : s->lvl < 150) continue;
+            s->ct = C_RATCHET; s->ca = (uint8_t)(part == P_SNARE ? 2 + rng_int(&r, 2) : 3 + rng_int(&r, 2)); s->cu = (uint8_t)(1 + rng_int(&r, 12));
+            k++;
+        }
+    }
     uint32_t n = q->muts > 999u ? 999u : q->muts;
     for (uint32_t i = 0; i < n; i++) pattern_mutate(pt, g, part, i);
 }

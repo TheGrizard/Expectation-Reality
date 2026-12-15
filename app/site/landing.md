@@ -18,13 +18,14 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
 - **Polymeters:** the kick and snare hold the bar while the perc and hats loop on odd lengths, drifting against it.
 - **Generators, not dice:** a groove map, Euclidean rhythms, Turing machines and broken IDM groupings; or other
   personalities: FLOORS' four on the floor, CLOUDS' soft, sparse micro groove, IMPLODE's dusty boom-bap and 808 booms,
-  FUTURA's nu skool breakbeats, NEURO's neurofunk drum and bass.
+  FUTURA's nu skool breakbeats and dubstep half-time, NEURO's neurofunk drum and bass, and BRAINDANCE's
+  surgical, glitching fusion of the three at 150.
 - **Step components:** ratchets, nudges, conditions, probabilities and ghosts, brought in by EVOLVE one at a time.
-- **Forty-three drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
-  felt thumps, rumbles, a tight punch and a long 808 boom; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's
-  snare, a spring, a breakbeat's snare and a neurofunk one; wood and glass, strings, foley, wood blocks and slit drums, tabla, hand drums, tines and bottles;
+- **Forty-seven drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
+  felt thumps, rumbles, a tight punch, a long 808 boom and a microsound kick; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's
+  snare, a spring, a breakbeat's snare, a neurofunk one and a gated one; wood and glass, strings, foley, wood blocks and slit drums, tabla, hand drums, tines, bottles and microsound blips;
   metal clusters, crackle, digital noise, an almost-vocal hat, impulse clicks, shakers, FM hats, breath, 8-bit noise
-  crinkled foil and a ride. WEIGHT sets the fullness, ENTROPY the attack, MOOD heavy and long to bright
+  crinkled foil, a ride and digital pips. WEIGHT sets the fullness, ENTROPY the attack, MOOD heavy and long to bright
   and short.
 - **Punch-ins on the keys:** filters, kill kick, a fill key, glitch, repeats held to the grid, pitch up and down, tape mash, reverse (the whole kit or one part), freeze, swell, crush; on the beat, with a beat light to time them by; tape mash, crush and reverse tuned on their own page; the repeats and glitch with or without the kick.
 - **Mutes:** hold HOME and the bottom four white keys mute and unmute the four parts.

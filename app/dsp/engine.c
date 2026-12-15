@@ -218,6 +218,16 @@ static void fill_start(Engine *e, uint32_t t0, uint32_t t1)
         e->fpat[p] = e->P[p].pat;
         for (int k = 0; k < MUT[p]; k++) pattern_mutate(&e->fpat[p], e->g, p, 262144u + e->fill_n * 8u + (uint32_t)k);
     }
+    if (e->g->genre == GENRE_DNB) {               /* (v1.11, the owner's ask, NEURO only: a drum and bass fill, the snare
+                                                  * rolling in sixteenths through the bar's second half (the last beat of
+                                                  * one of its own), rising, the kick out of its way) */
+        Pattern *sp = &e->fpat[P_SNARE], *kp = &e->fpat[P_KICK];
+        for (int i = 0; i < sp->len; i++) {
+            int b = i & 15;
+            if (b >= 8) { Step *s = &sp->s[i]; memset(s, 0, sizeof *s); s->lvl = 255; s->vel = (uint8_t)(52 + (b - 8) * 9 + (b == 12) * 12); }
+        }
+        for (int i = 0; i < kp->len; i++) if ((i & 15) >= 10) kp->s[i].lvl = 0;
+    }
     e->fill_from = t0; e->fill_to = t1;
 }
 
