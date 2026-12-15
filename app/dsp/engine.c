@@ -218,15 +218,46 @@ static void fill_start(Engine *e, uint32_t t0, uint32_t t1)
         e->fpat[p] = e->P[p].pat;
         for (int k = 0; k < MUT[p]; k++) pattern_mutate(&e->fpat[p], e->g, p, 262144u + e->fill_n * 8u + (uint32_t)k);
     }
-    if (e->g->genre == GENRE_DNB) {               /* (v1.11, the owner's ask, NEURO only: a drum and bass fill, the snare
-                                                  * rolling in sixteenths through the bar's second half (the last beat of
-                                                  * one of its own), rising, the kick out of its way) */
+    if (e->g->genre == GENRE_DNB) {               /* (v1.11, the owner's ask, NEURO only: drum and bass fills through the
+                                                  * bar's second half (a fill of the last beat, its end). v1.13, the owner's:
+                                                  * one roll every time grew boring, so eight shapes, never the same one
+                                                  * twice running, their velocities moved a little each time. Its own dice
+                                                  * (the groove's seed and the fill's count), so nothing else shifts) */
+        static const uint8_t SV[8][8] = {        /* the snare's velocity, steps 8-15 (0 none, 255 the pattern's own) */
+            { 52, 61, 70, 79, 100, 97, 106, 115 },      /* the roll, rising */
+            { 110, 40, 0, 105, 45, 0, 108, 118 },       /* a break's stutter, the kick between */
+            { 255, 255, 255, 255, 96, 0, 104, 118 },    /* the last beat, stuttered */
+            { 112, 0, 0, 110, 0, 0, 114, 0 },           /* three, three, two */
+            { 0, 0, 0, 0, 70, 85, 100, 118 },           /* a drop, then the roll */
+            { 108, 50, 104, 52, 110, 56, 114, 60 },     /* loud and ghost, alternating */
+            { 255, 255, 0, 0, 96, 104, 112, 120 },      /* the kick calls, the snare answers */
+            { 120, 0, 0, 0, 0, 0, 118, 0 } };           /* sparse and heavy */
+        static const uint8_t KK[8][8] = {        /* the kick: 0 out, 1 the pattern's own, 2 a hit */
+            { 1, 1, 0, 0, 0, 0, 0, 0 }, { 1, 0, 2, 0, 0, 2, 0, 0 }, { 1, 1, 1, 1, 0, 0, 0, 0 }, { 0, 0, 2, 0, 0, 2, 0, 0 },
+            { 0, 0, 0, 0, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0, 0, 0, 0 }, { 2, 0, 2, 2, 0, 0, 0, 0 }, { 2, 0, 0, 2, 0, 0, 0, 0 } };
+        static const uint8_t RT[8][8] = {        /* hits in the step (2 or 3: a stutter) */
+            { 1, 1, 1, 1, 1, 1, 1, 1 }, { 1, 1, 1, 1, 1, 1, 1, 2 }, { 1, 1, 1, 1, 2, 1, 3, 2 }, { 1, 1, 1, 2, 1, 1, 3, 1 },
+            { 1, 1, 1, 1, 1, 2, 2, 3 }, { 1, 1, 1, 1, 1, 1, 1, 1 }, { 1, 1, 1, 1, 1, 1, 1, 2 }, { 1, 1, 1, 1, 1, 1, 2, 1 } };
+        uint32_t h = (e->g->seed ^ (e->fill_n * 2654435761u)) * 2246822519u;
+        int k = (int)((h >> 24) & 7u);
+        if (k == e->fill_shape) k = (k + 1 + (int)((h >> 8) % 7u)) & 7;
+        e->fill_shape = (uint8_t)k;
         Pattern *sp = &e->fpat[P_SNARE], *kp = &e->fpat[P_KICK];
         for (int i = 0; i < sp->len; i++) {
-            int b = i & 15;
-            if (b >= 8) { Step *s = &sp->s[i]; memset(s, 0, sizeof *s); s->lvl = 255; s->vel = (uint8_t)(52 + (b - 8) * 9 + (b == 12) * 12); }
+            int b = i & 15; if (b < 8) continue;
+            uint8_t v = SV[k][b - 8]; if (v == 255) continue;
+            Step *s = &sp->s[i]; memset(s, 0, sizeof *s);
+            if (!v) continue;
+            h = h * 1664525u + 1013904223u;
+            s->lvl = 255; s->vel = (uint8_t)clampi((int)v - 6 + (int)((h >> 20) % 13u), 30, 127);
+            if (RT[k][b - 8] > 1) { s->ct = C_RATCHET; s->ca = RT[k][b - 8]; s->cu = 0; }
         }
-        for (int i = 0; i < kp->len; i++) if ((i & 15) >= 10) kp->s[i].lvl = 0;
+        for (int i = 0; i < kp->len; i++) {
+            int b = i & 15; if (b < 8) continue;
+            uint8_t m = KK[k][b - 8]; Step *s = &kp->s[i];
+            if (m == 0) s->lvl = 0;
+            else if (m == 2) { s->lvl = 255; s->vel = (uint8_t)(100 + (i & 7)); s->ct = C_NONE; }
+        }
     }
     e->fill_from = t0; e->fill_to = t1;
 }
@@ -375,8 +406,9 @@ static void deal_step(Engine *e, int p, uint32_t s)
             push_ev(P, t0, 48.0f, &hp, hit_pan(e, p), 0);
         }
     }
-    if (p == P_KICK && infill) {                 /* a fill: the kick on the bar's downbeat alone (whatever its pattern has
-                                                  * there), the rest of it left to the perc and hats */
+    if (p == P_KICK && infill && g->genre != GENRE_DNB) {   /* a fill: the kick on the bar's downbeat alone (whatever its pattern
+                                                  * has there), the rest of it left to the perc and hats (NEURO's fills,
+                                                  * v1.13, their own kick: each shape's) */
         plays = t0 % BAR == 0;
         if (plays && st->lvl == 0) vel = fm_maxf((float)pt->s[0].vel / 127.0f, 0.75f);
     }

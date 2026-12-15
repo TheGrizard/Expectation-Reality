@@ -9,16 +9,16 @@ const char *const ENGINE_NAME[NUM_ENGINES] = { "MEMBRANE", "BOX", "FM KICK", "WI
                                                "PING", "FOLD", "TAPE", "THUD", "RUMBLE", "RIM", "SNAP", "BRUSH", "SYNTH", "SPRING",
                                                "BLOCK", "TABLA", "HAND", "TINE", "BOTTLE", "SHAKER", "FM HAT", "AIR", "CHIP", "FOIL",
                                                "PUNCH", "BREAK", "NEURO", "RIDE", "BOOM",
-                                               "MICRO", "GATE", "BLIP", "PIXEL" };
+                                               "MICRO", "GATE", "BLIP", "PIXEL", "DEEP", "DUB", "SQUASH" };
 const uint8_t ENGINE_PART[NUM_ENGINES] = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0, 1, 3, 3, 2, 1,
                                            0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3,
-                                           0, 1, 1, 3, 0, 0, 1, 2, 3 };
+                                           0, 1, 1, 3, 0, 0, 1, 2, 3, 0, 0, 0 };
 
 /* each engine's level at a firm hit, mid settings: measured (tools/render calibrate), so the four parts sit together */
 static const float GAIN[NUM_ENGINES] = { 0.42f, 2.7f, 0.7f, 0.96f, 0.85f, 2.3f, 0.93f, 0.45f, 1.12f, 0.88f, 0.65f, 1.15f, 0.6f, 1.6f, 2.2f, 1.4f, 1.1f, 0.97f,
                                          1.25f, 0.59f, 0.40f, 1.07f, 0.41f, 6.99f, 1.40f, 0.74f, 0.51f, 0.53f, 0.42f, 0.42f, 0.48f, 0.38f, 0.41f, 1.00f, 0.34f, 1.12f, 0.64f, 0.55f,
                                          0.525f, 0.536f, 0.435f, 0.425f, 0.504f,
-                                         0.544f, 0.322f, 0.878f, 0.702f };   /* (the twenty newer: render calibrate,
+                                         0.544f, 0.322f, 0.878f, 0.702f, 0.518f, 0.510f, 0.487f };   /* (the twenty newer: render calibrate,
                                                   * each to its part's median; BRUSH and SHAKER, which swell, by their peak) */
 
 #include "drums_level.h"                 /* LEVEL: each engine's loudness across WEIGHT and ENTROPY, measured (render levels) */
@@ -734,6 +734,23 @@ void hit_start(Hit *h, const HitP *p)
         h->hk = e > 0.75f ? clampf(1.0f - (e - 0.75f) * 2.8f, 0.2f, 1.0f) : 0.0f;   /* (decimated) */
         svf_set(&h->f2, px ? clampf(1800.0f * pit, 400.0f, 6000.0f) : clampf(hz * 0.5f, 25.0f, 400.0f), 0.7f);
         break; }
+    /* ---------------- v1.13: the deep kicks (held, then let go) ---------------- */
+    case D_DEEP: case D_DUB: case D_SQUASH: {
+        int dub = eng == D_DUB, sq = eng == D_SQUASH;
+        h->f0 = (dub ? 62.0f + 14.0f * pb : 44.0f + 12.0f * pb) * (1.08f - 0.18f * pw) * pit;   /* (G1-A1; DUB C#2-D#2) */
+        h->f = h->f0 * (sq ? 4.5f + 1.5f * pb : dub ? 2.8f + 1.0f * pb : 3.6f + 2.0f * pb);   /* (the drop's start) */
+        h->fk = dk(sq ? 0.0045f + 0.003f * pw : dub ? 0.009f + 0.006f * pw : 0.006f + 0.004f * pw);
+        h->bend = dub ? 0.45f + 0.2f * pw : 0.35f + 0.2f * pw; h->bk = dk(dub ? 0.05f : 0.045f);   /* (the slower settle onto the note) */
+        h->nenv = sq ? 0.3f + 0.4f * b : 0.5f + 0.4f * b; h->nk = dk(0.0015f);   /* (a soft beater; SQUASH's harder) */
+        svf_set(&h->f1, clampf((sq ? 2600.0f : 2300.0f) * pit, 300.0f, 6000.0f), 0.7f);
+        h->a[0] = (dub ? 0.28f : sq ? 0.22f : 0.04f) + (dub ? 0.4f : 0.3f) * e;   /* (its second harmonic: warmth) */
+        h->a[1] = sq ? 0.2f + 0.25f * w : 0.0f; h->df[1] = 2.4f; h->ak[1] = dk(0.02f);   /* (SQUASH's knock: its mids) */
+        h->idx = sq ? 2.6f + 1.5f * w + 6.0f * e * e : dub ? 0.9f + 0.6f * w + 5.0f * e * e : 0.6f + 0.5f * w + 5.0f * e * e; h->hv = 1.0f / soft_clip(h->idx);
+        h->clen = (int)((sq ? 0.05f + 0.08f * w : dub ? 0.10f + 0.14f * w : 0.16f + 0.18f * w) * d * SR);   /* (held this long) */
+        h->ek = dk(sq ? 0.5f : dub ? 0.22f : 0.9f);   /* (while held: barely sagging; DUB sags) */
+        h->ak[0] = dk(sq ? 0.03f : dub ? 0.02f : 0.012f);   /* (then let go: cut cleanly) */
+        op_set(&h->o1, dub ? 1800.0f + 2000.0f * b : 2500.0f + 3500.0f * b);
+        break; }
     }
 }
 
@@ -1231,6 +1248,17 @@ int hit_render(Hit *h, float *out, int n)
                 s = y * h->bend;
             } else { s = y * h->bend * h->env; fade(&h->env, h->ek); }
             fade(&h->a[0], h->ak[0]); fade(&h->nenv, h->nk);
+            break; }
+        case D_DEEP: case D_DUB: case D_SQUASH: {
+            glide(h); fade(&h->bend, h->bk);
+            h->ph[0] += h->f * (1.0f + h->bend) / SR; if (h->ph[0] > 1024.0f) h->ph[0] -= 1024.0f;
+            float sn = sine_c(h->ph[0]), body = sn + h->a[0] * (sn * sn - 0.5f);   /* (sin² less a half: the second harmonic
+                                                  * alone, no offset) */
+            if (h->a[1] > 0.0f) { h->ph[1] += h->f * h->df[1] / SR; if (h->ph[1] > 1024.0f) h->ph[1] -= 1024.0f; body += h->a[1] * sine_c(h->ph[1]); fade(&h->a[1], h->ak[1]); }
+            x = bpn(&h->f1, nz(&h->ns)) * h->nenv; fade(&h->nenv, h->nk);
+            s = op_lp(&h->o1, soft_clip(body * h->idx) * h->hv * h->env + x);
+            if (h->n == (uint32_t)h->clen) h->ek = h->ak[0];   /* (let go) */
+            fade(&h->env, h->ek);
             break; }
         case D_BLIP: case D_PIXEL: {
             for (int k = 0; k < h->g_n; k++) if (h->n == h->g_at[k]) {   /* (a grain begins: the last long gone) */

@@ -32,7 +32,7 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
   ghosts, open hats, pitches, accents. Each switches on at its own point on EVOLVE.
 - **A groove that breathes.** Velocities shaped by the bar's weight, a drifting accent cycle and a slow swell; WARP a
   humaniser; fills that change the groove a little, and a FILL key.
-- **Forty-seven drum engines**: kicks 808, MEMBRANE, BOX, FM KICK, PING, FOLD, TAPE, THUD, RUMBLE, PUNCH, BOOM, MICRO; snares CLAP,
+- **Fifty drum engines**: kicks 808, MEMBRANE, BOX, FM KICK, PING, FOLD, TAPE, THUD, RUMBLE, PUNCH, BOOM, MICRO, DEEP, DUB, SQUASH; snares CLAP,
   WIRES, GRAIN, CRACK, BENT (circuit-bent), RIM, SNAP, BRUSH, SYNTH, SPRING, BREAK, NEURO, GATE; perc MATERIAL, FM PERC, STRING, FOLEY
   (boxes, wood, footsteps, drags), BLOCK, TABLA, HAND, TINE, BOTTLE, BLIP; hats METAL, DUST, DIGITAL, VOX, CLICK, SHAKER,
   FM HAT, AIR, CHIP, FOIL, RIDE, PIXEL. WEIGHT sets a hit's

@@ -40,7 +40,7 @@ repeat; past it, it flows freely and rewrites itself.
 | HOME held + the bottom four white keys | mute and unmute KICK, SNARE, PERC, HATS (lit while playing) |
 | HOME tapped at home | the FM-1's health: CPU, drops, saving |
 | HOME elsewhere | back home |
-| REC | a new groove at the end of the loop playing (a new key too; one part's sound carried over; the tempo stays as it is) |
+| REC | a new groove at the end of the loop playing (a new key too; one part's sound carried over, nudged a little so the new loop sounds new; the tempo stays as it is) |
 | REC held | a new groove in the same key |
 | SEQ held + REC | new patterns only: the sounds, mix and effects kept |
 | SEL held + REC | new sounds only: the patterns, mix and effects kept |
@@ -269,11 +269,14 @@ drops to a kick's depth (STRING only to about 86 Hz, made duller there). REC dea
 | KICK | MICRO | a microsound kick: a pure sine dropping onto its note in a couple of milliseconds, and a tiny tick: clean, exact | its first milliseconds stutter (the attack restarted two to four times), then crushed |
 | SNARE | GATE | a modern, processed snare: a tight tuned body and a band of noise round 2 kHz with its sizzle, hard-gated: full, then shut | driven, the gate chopping it, then crushed |
 | PERC | BLIP | microsound: a sine grain a few milliseconds long, on its note | a cloud of grains, each its own interval, then roughened (FM) and decimated |
+| KICK | DEEP | the deep techno kick, from a set of deep techno kicks: a nearly pure sine falling onto its note over ten or twenty milliseconds, held full, then let go cleanly | warmer (its second harmonic), then driven |
+| KICK | DUB | the dub-techno kick: higher (C#2 to D#2), warm, a soft attack and a slower, wobbling drop, its body sagging | warmer, a thud |
+| KICK | SQUASH | squashed: driven hard and compressed, a short plateau then a quick fall, mids in its knock | dirtier |
 | HATS | PIXEL | digital pips: a square wave's few milliseconds, high and aliased | the pip repeating like a stuck buffer, a step up or down each time, then roughened and crushed |
 
-WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The twenty-nine newest take ENTROPY's whole
+WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The thirty-two newest take ENTROPY's whole
 range into their sound as well as their attack. PUNCH, BREAK, NEURO and RIDE are dealt by FUTURA and NEURO, BOOM by
-IMPLODE, MICRO, GATE, BLIP and PIXEL by BRAINDANCE; any part can still
+IMPLODE, MICRO, GATE, BLIP and PIXEL by BRAINDANCE, DEEP, DUB and SQUASH by FLOORS; any part can still
 play them, chosen by hand.
 
 The perc plays low, in the octave just above the kick (C2 to B2, in the groove's key). Every engine is short and
@@ -391,7 +394,8 @@ first few. Short, tight hits, played machine-straight; MICRO and PUNCH kicks, GA
 PIXEL hats first. **FLOORS** (pounding techno, modelled on a set of
 techno drum loops) deals:
 
-- the kick four on the floor, every beat, always: ACTIVITY only adds a pounding extra on top (a pickup into the one, a
+- the kick deep and held, like a deep techno kick (DEEP in about half the grooves, DUB and SQUASH, now and then
+  PUNCH, RUMBLE or the 808), four on the floor, every beat, always: ACTIVITY only adds a pounding extra on top (a pickup into the one, a
   rolling double), and nothing (EVOLVE, CHAOS, conditions) takes a floor kick away; FILL still drops it for a bar, as
   a breakdown;
 - the snare (mostly a clap) on two and four in every groove, with ghosts that ACTIVITY brings in;
@@ -431,13 +435,16 @@ eighth late; a quarter of grooves half-time, the snare on the third beat with a 
 (the off-beats strongest) with a looping sixteenth machine round them, often on a length that isn't 16; the perc FM zaps and metal on odd
 lengths. PUNCH kicks, NEURO snares, rides and metal hats; everything short and tight, next to no swing, rooms often
 gated and the compressor smashing more often. NEURO's fills are its
-own: the snare rolls in sixteenths through the second half of the bar, rising, the kick getting out of its way (the
-FILL key, and EVOLVE's fills).
+own, through the second half of the bar (the FILL key, and EVOLVE's fills), and change every time: eight shapes, never
+the same twice running (a rising snare roll, a break's stutter, a stuttered last beat, three-three-two, a drop then a
+roll, loud and ghost hits alternating, the kick calling and the snare answering, sparse and heavy), each a little
+different in its velocities.
 
 **FX SENDS** (the third knob): **DRY**, every part dealt dry, the reverb, delay, pan and compressor yours to add (and
 the analogue out as clean as the kit); or **DEALT**, REC deals each personality's own sends for the snare, perc and
 hats (BRAINDANCE varied, FLOORS dub delay and a pumping compressor, CLOUDS rooms and trails, IMPLODE a small room and
-tape glue, FUTURA the snare's room and the perc's echoes, NEURO tight rooms and everything crushed together), all under 50. The kick is never sent to the reverb, delay or pan; DEALT gives it some compressor (most in
+tape glue, FUTURA the snare's room and the perc's echoes, NEURO tight rooms and everything crushed together), all under 50;
+BRAINDANCE, FUTURA and NEURO keep the reverb light. The kick is never sent to the reverb, delay or pan; DEALT gives it some compressor (most in
 FLOORS, IMPLODE, FUTURA and NEURO). Starts on DRY.
 
 **The tempo while it plays is yours.** Playing, choosing a personality, REC, a saved groove and history all keep the

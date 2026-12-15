@@ -548,7 +548,7 @@ static void knob_text(int pg, int k, char *s)
 /* ENGINE on the knob grouped by part (the kicks, the snares, the perc, the hats), each group's newer five after its
  * older; kept in a groove by its own number */
 static const uint8_t ENG_ORD[NUM_ENGINES] = {
-    D_MEMBRANE, D_BOX, D_FMKICK, D_808, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO,
+    D_MEMBRANE, D_BOX, D_FMKICK, D_808, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO, D_DEEP, D_DUB, D_SQUASH,
     D_WIRES, D_GRAIN, D_CRACK, D_CLAP, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE,
     D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_BLIP,
     D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_PIXEL };
@@ -688,6 +688,18 @@ static void groove_queue(const Groove *ng, int kind, int slot)
 }
 static const Groove *groove_next(void) { return eng.pend_on ? &eng.pend : &set.cur; }   /* (the newest: waiting, or playing) */
 
+
+/* REC's carried part moved a little (v1.13): v, a step of at least lo and at most hi either way, inside [mn, mx] (turned
+ * back if it would leave them) */
+static int nudge(uint32_t *h, int v, int lo, int hi, int mn, int mx)
+{
+    *h = *h * 1664525u + 1013904223u;
+    int d = lo + (int)((*h >> 16) % (uint32_t)(hi - lo + 1));
+    if ((*h >> 8) & 1u) d = -d;
+    if (v + d > mx || v + d < mn) d = -d;
+    int r = v + d; return r < mn ? mn : r > mx ? mx : r;
+}
+
 static void new_groove(int keep)          /* REC: a new groove (a new key too); held: in the same key. Playing, the tempo as
                                            * it is (yours, live); stopped, the personality's own */
 {
@@ -701,19 +713,26 @@ static void new_groove(int keep)          /* REC: a new groove (a new key too); 
     groove_roll(&ng, seed, 1);
     if (keep || CLK_IN) { ng.key = (uint8_t)key; ng.scale = (uint8_t)scale; }
     ng.tempo = (uint8_t)tempo;
-    /* one part's sound carried over from the last groove, a part at random: its EDIT settings as they were (SOUND:
-     * ENGINE, TONE, WEIGHT, ENTROPY; MIX: LEVEL, DECAY, PITCH, PAN), only its pattern new. Grooves dealt one after
-     * another share a thread, for a set that flows */
+    /* one part's sound carried over from the last groove, a part at random: its ENGINE, LEVEL and PAN as they were, its
+     * pattern new. Grooves dealt one after another share a thread, for a set that flows. v1.13, the owner's: the carried
+     * sound moved a little (TONE, WEIGHT, ENTROPY and DECAY a few steps each way, now and then its PITCH a step), so the
+     * new loop sounds new, not the old one's sound on a new pattern. The kick kept inside its dealt bounds */
     int kp = (int)((seed >> 11) % NPARTS);
-    {   PartP *q = &ng.p[kp]; const PartP *o = &was[kp];
-        q->engine = o->engine; q->tone = o->tone; q->weight = o->weight; q->entropy = o->entropy;
-        q->level = o->level; q->decay = o->decay; q->pitch = o->pitch; q->pan = o->pan;
+    {   PartP *q = &ng.p[kp]; const PartP *o = &was[kp]; uint32_t h = seed ^ 0x5bd1e995u;
+        int kick = kp == P_KICK;
+        q->engine = o->engine; q->level = o->level; q->pan = o->pan;
+        q->tone = (uint8_t)nudge(&h, o->tone, 3, 6, kick ? 40 : 0, kick ? 60 : 100);
+        q->weight = (uint8_t)nudge(&h, o->weight, 5, 12, kick ? (o->weight < 30 ? o->weight : 30) : 0, kick ? (o->weight > 60 ? o->weight : 60) : 100);
+        q->entropy = (uint8_t)nudge(&h, o->entropy, 5, 12, 0, kick ? (o->entropy > 25 ? o->entropy : 25) : 100);
+        q->decay = (uint8_t)nudge(&h, o->decay, 3, 6, 0, 100);
+        q->pitch = o->pitch;
+        if (!kick && (h >> 7) % 3u == 0u) q->pitch = (int8_t)(o->pitch + ((h >> 9) & 1u ? 1 : -1));
     }
-    ui.kept_ok = 0;                              /* (the parts sounding as before: one, at least; for the tests) */
+    ui.kept_ok = 0;                              /* (the parts carried over, their ENGINE, LEVEL and PAN as before: one, at
+                                                  * least; for the tests) */
     for (int p = 0; p < NPARTS; p++) {
         const PartP *q = &ng.p[p], *o = &was[p];
-        if (q->engine == o->engine && q->tone == o->tone && q->weight == o->weight && q->entropy == o->entropy && q->level == o->level
-            && q->decay == o->decay && q->pitch == o->pitch && q->pan == o->pan) ui.kept_ok++;
+        if (q->engine == o->engine && q->level == o->level && q->pan == o->pan) ui.kept_ok++;
     }
     groove_queue(&ng, PEND_REC, 255);
     char nm[32]; groove_name(seed, nm);

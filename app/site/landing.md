@@ -21,8 +21,8 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
   FUTURA's nu skool breakbeats and dubstep half-time, NEURO's neurofunk drum and bass, and BRAINDANCE's
   surgical, glitching fusion of the three at 150.
 - **Step components:** ratchets, nudges, conditions, probabilities and ghosts, brought in by EVOLVE one at a time.
-- **Forty-seven drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
-  felt thumps, rumbles, a tight punch, a long 808 boom and a microsound kick; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's
+- **Fifty drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
+  felt thumps, rumbles, a tight punch, a long 808 boom, a microsound kick, and deep, dub and squashed techno kicks; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's
   snare, a spring, a breakbeat's snare, a neurofunk one and a gated one; wood and glass, strings, foley, wood blocks and slit drums, tabla, hand drums, tines, bottles and microsound blips;
   metal clusters, crackle, digital noise, an almost-vocal hat, impulse clicks, shakers, FM hats, breath, 8-bit noise
   crinkled foil, a ride and digital pips. WEIGHT sets the fullness, ENTROPY the attack, MOOD heavy and long to bright

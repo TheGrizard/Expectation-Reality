@@ -92,7 +92,7 @@ struct Engine {
     float rpos, rlen, rnext; float lp_c, hp_c; Svf plp[2], php[2]; int pf_cnt;
     int pu_cap, pu_fwd, rec_since;       /* capturing forward: how much so far; the memory's clean run since it last froze */
     volatile int fill_want; uint32_t mfill_last;   /* the FILL key held (or held by OCT); the last beat it was looked at */
-    Pattern fpat[NPARTS]; uint32_t fill_from, fill_to, fill_n, afill_bar;   /* a fill: the groove's variation, and when it plays */
+    Pattern fpat[NPARTS]; uint32_t fill_from, fill_to, fill_n, afill_bar; uint8_t fill_shape;   /* a fill: the groove's variation, and when it plays */
     float fill_lift;                     /* (v1.8) a fill's push on the reverb and delay sends, glided in and out */
     float m_d, m_x, m_tgt, m_g, m_gt, m_wow, m_flt, m_lp[2]; int m_cnt;   /* TAPE MASH: the tape's delay, a catch, a dropout, wow, flutter */
     Shifter shf[2]; float crush_h, crush_v[2]; float kill_g; float frz; int swell_left, swell_len;

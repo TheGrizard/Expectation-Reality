@@ -24,7 +24,7 @@ Generative at its core, with macros across the main features, as After Images ha
   never metallic), an almost-vocal hat and impulse-click hats; and (v0.13, the owner's ask: five more a part, expressive across WEIGHT
   and ENTROPY, their bodies taking ENTROPY's whole range) PING, FOLD, TAPE, THUD, RUMBLE; RIM, SNAP, BRUSH, SYNTH,
   SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.7, for FUTURA and NEURO) PUNCH,
-  BREAK, NEURO, RIDE, and (v1.10, IMPLODE's) BOOM, and (v1.11, BRAINDANCE's) MICRO, GATE, BLIP, PIXEL (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
+  BREAK, NEURO, RIDE, and (v1.10, IMPLODE's) BOOM, and (v1.11, BRAINDANCE's) MICRO, GATE, BLIP, PIXEL, and (v1.13, FLOORS') DEEP, DUB, SQUASH (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
   own pitch, short). The kick (v1.8, the owner's, every personality): dealt ENTROPY 25 at most (past it the attack's
   noise snap rides the whole kick) and WEIGHT 40 at most, folded into 10-25 and 20-40; FLOW, the black keys and
   velocity capped there too, unless set past by hand. v1.9, the owner finding the kicks soft and quiet but in CLOUDS:
@@ -99,6 +99,15 @@ Generative at its core, with macros across the main features, as After Images ha
   (floors_no_rolls: dealt ratchets accented instead; CHAOS's a flam of two at most, its draw kept).
   v1.12, the owner's: pounding techno, not off-beat: the clap or snare on two and four in every groove (floors_backbeat
   gone), the perc and hats on the bar (16, now and then 8, 12 or 32 steps), sixteenths, no triplets.
+  v1.13, the owner's: FLOORS' kicks the problem; three kick engines from his Wave Alchemy deep kicks (measured: G1-A1,
+  the pitch from ~3.5x over 10-20 ms, settled by ~75 ms; held near full 150-250 ms, then cut; nearly pure sine, little
+  click): DEEP (held then let go: clen samples, then ek = ak[0]), DUB (C#2-D#2, second harmonic, sagging), SQUASH
+  (driven, short plateau); FLOORS deals DEEP 14 / DUB 4 / SQUASH 3 / PUNCH 2 / RUMBLE, 808 1 (EL/GW 16 columns, the
+  other parts' three spare at 0). REC's carried part nudged (app.c nudge: TONE ±3-6, WEIGHT, ENTROPY ±5-12, DECAY
+  ±3-6, now and then PITCH a step; the kick inside its dealt bounds), so the new loop sounds new. NEURO's fills: eight
+  shapes (engine.c fill_start, SV/KK/RT), never the same twice running, velocities moved, their own dice (seed and
+  fill_n); NEURO's fill kick follows the shape (others: the downbeat alone). BRAINDANCE, FUTURA and NEURO deal about a
+  third of the reverb (SND), the owner finding too much on everything.
 - Generators: Turing machines for the high percussion (hats, shakers); Euclidean rhythms, a Grids-style groove map,
   polymeters, fills as simple groove changes (no rolls, nothing accelerating), probability and ghost notes.
 - Effects, in three places:
@@ -175,8 +184,9 @@ Generative at its core, with macros across the main features, as After Images ha
 - SEQ, SEL or FX held + REC (v1.5, as Bubble Gardens'): new patterns, sounds or effects only, the rest kept, at the
   loop's end and into history (app.c roll_some; SEL + REC was one part anew before). ENV and LFO held + REC: a new
   MIX or MOTION (groove_roll_mix, groove_roll_motion), at once like knob turns.
-- REC carries one part (at random) into the new groove: its EDIT settings (SOUND: engine, TONE, WEIGHT, ENTROPY;
-  MIX: LEVEL, DECAY, PITCH, PAN) as they were, its pattern new: flow between grooves when building a set.
+- REC carries one part (at random) into the new groove: its ENGINE, LEVEL and PAN as they were, its TONE, WEIGHT,
+  ENTROPY and DECAY nudged a little (v1.13, the owner's: so the new loop sounds new), its pattern new: flow between
+  grooves when building a set.
 - TEMPO the owner's: 100 BPM at power-on. Playing, nothing changes it but the owner: PERSONALITY chosen, REC, a saved
   groove recalled, history stepped (v0.17, for consistency between tracks). Stopped: a personality chosen brings its
   own tempo, REC deals at the personality's, a saved groove (or history) comes back at its own.

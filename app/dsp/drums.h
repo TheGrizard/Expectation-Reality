@@ -93,6 +93,14 @@ enum {
                   * interval, then FM-roughened and decimated; WEIGHT: longer grains, lower */
     D_PIXEL,     /* HATS: digital pips: a square wave's few milliseconds, high and aliased; ENTROPY: the pip repeating like a
                   * stuck buffer, each a step up or down, then roughened and crushed; WEIGHT: longer */
+    /* v1.13: three kicks from the owner's Wave Alchemy deep kicks: the pitch falling from a few times the note over ten or
+     * twenty milliseconds and settling by about 75; the body held near full for 150-250 ms, then cut cleanly */
+    D_DEEP,      /* KICK: the deep techno kick: a nearly pure sine, held full, then let go; ENTROPY: warmer (its second
+                  * harmonic), driven; WEIGHT: held longer, lower, a deeper drop */
+    D_DUB,       /* KICK: the dub-techno kick: higher (C#2-D#2), warm with its second harmonic, a soft attack and a slower,
+                  * wobbling drop, its body sagging; ENTROPY: warmer, a thud; WEIGHT: longer */
+    D_SQUASH,    /* KICK: squashed: driven hard and compressed, a short plateau then a quick fall, mids in its knock;
+                  * ENTROPY: dirtier; WEIGHT: fuller, longer */
     NUM_ENGINES
 };
 extern const char *const ENGINE_NAME[NUM_ENGINES];

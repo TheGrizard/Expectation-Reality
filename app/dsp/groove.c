@@ -68,36 +68,37 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
         /* each part's ten (the first five as before, then the five added in v0.13), weighted by personality */
         /* (v1.7: two more columns, PUNCH (v1.10: and BOOM); BREAK and NEURO; none for the perc; RIDE. The older personalities' weights there
          * 0: what they deal is as it was) */
-        /* (v1.11: a thirteenth column, MICRO, GATE, BLIP and PIXEL; 0 in the other personalities: what they deal is as it was) */
-        static const uint8_t EL[NPARTS][13] = {
-            { D_808, D_MEMBRANE, D_BOX, D_FMKICK, D_FMKICK, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO },
-            { D_CLAP, D_CRACK, D_WIRES, D_GRAIN, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE },
-            { D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BENT, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_HAND, D_HAND, D_BLIP },
-            { D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_RIDE, D_PIXEL } };
-        static const uint8_t GW[NUM_GENRES][NPARTS][13] = {
-            { { 2, 0, 0, 1, 0, 2, 0, 0, 2, 0, 5, 1, 6 }, { 2, 3, 0, 2, 2, 2, 2, 0, 2, 0, 2, 4, 7 }, { 2, 4, 1, 1, 3, 2, 1, 0, 1, 0, 0, 0, 8 }, { 2, 1, 3, 1, 2, 0, 2, 0, 3, 2, 0, 0, 8 } },   /* BRAINDANCE
+        /* (v1.11: a thirteenth column, MICRO, GATE, BLIP and PIXEL; v1.13 three more for the kick, DEEP, DUB and SQUASH (the
+         * other parts' three spare: weight 0); 0 where a personality didn't ask for them: what it deals is as it was) */
+        static const uint8_t EL[NPARTS][16] = {
+            { D_808, D_MEMBRANE, D_BOX, D_FMKICK, D_FMKICK, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO, D_DEEP, D_DUB, D_SQUASH },
+            { D_CLAP, D_CRACK, D_WIRES, D_GRAIN, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE, D_GATE, D_GATE, D_GATE },
+            { D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BENT, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_HAND, D_HAND, D_BLIP, D_BLIP, D_BLIP, D_BLIP },
+            { D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_RIDE, D_PIXEL, D_PIXEL, D_PIXEL, D_PIXEL } };
+        static const uint8_t GW[NUM_GENRES][NPARTS][16] = {
+            { { 2, 0, 0, 1, 0, 2, 0, 0, 2, 0, 5, 1, 6, 0, 0, 0 }, { 2, 3, 0, 2, 2, 2, 2, 0, 2, 0, 2, 4, 7, 0, 0, 0 }, { 2, 4, 1, 1, 3, 2, 1, 0, 1, 0, 0, 0, 8, 0, 0, 0 }, { 2, 1, 3, 1, 2, 0, 2, 0, 3, 2, 0, 0, 8, 0, 0, 0 } },   /* BRAINDANCE
                                                   * (v1.11, the owner's: surgical, punchy, microsound glitches): MICRO and
                                                   * PUNCH, now and then the 808, PING, THUD or a BOOM; GATE and NEURO, cracks,
                                                   * rims and snaps; BLIP, FM blips and bent perc; PIXEL, clicks, digital and
                                                   * chip hats */
-            { { 4, 0, 0, 2, 0, 3, 0, 2, 3, 3, 5, 0, 0 }, { 7, 2, 1, 1, 1, 3, 1, 0, 4, 1, 0, 0, 0 }, { 3, 3, 1, 1, 1, 3, 1, 1, 1, 1, 0, 0, 0 }, { 4, 1, 2, 0, 1, 3, 4, 1, 1, 1, 0, 0, 0 } },   /* FLOORS: clean kicks
-                                                  * (v1.10, the owner's loops: PUNCH, the 808, THUD, RUMBLE, PING; little
-                                                  * of the mid-heavy ones), the clap and SYNTH, metal, FM HAT and the
+            { { 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 14, 4, 3 }, { 7, 2, 1, 1, 1, 3, 1, 0, 4, 1, 0, 0, 0, 0, 0, 0 }, { 3, 3, 1, 1, 1, 3, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0 }, { 4, 1, 2, 0, 1, 3, 4, 1, 1, 1, 0, 0, 0, 0, 0, 0 } },   /* FLOORS: the deep
+                                                  * kicks (v1.13, the owner's Wave Alchemy kicks: DEEP in about half the
+                                                  * grooves, DUB, SQUASH; now and then PUNCH, RUMBLE or the 808), the clap and SYNTH, metal, FM HAT and the
                                                   * shaker (CLICK seldom: thinned and up front it spat) */
-            { { 6, 3, 1, 0, 0, 1, 0, 3, 4, 1, 0, 0, 0 }, { 0, 1, 3, 4, 1, 1, 1, 5, 0, 2, 0, 0, 0 }, { 3, 2, 1, 4, 0, 3, 3, 4, 1, 1, 0, 0, 0 }, { 0, 5, 0, 3, 2, 4, 0, 5, 0, 1, 0, 0, 0 } },   /* CLOUDS: soft kicks,
+            { { 6, 3, 1, 0, 0, 1, 0, 3, 4, 1, 0, 0, 0, 0, 0, 0 }, { 0, 1, 3, 4, 1, 1, 1, 5, 0, 2, 0, 0, 0, 0, 0, 0 }, { 3, 2, 1, 4, 0, 3, 3, 4, 1, 1, 0, 0, 0, 0, 0, 0 }, { 0, 5, 0, 3, 2, 4, 0, 5, 0, 1, 0, 0, 0, 0, 0, 0 } },   /* CLOUDS: soft kicks,
                                                   * THUD and TAPE, brushes and grain, wood, foley and hand drums, dust,
                                                   * air and the shaker (v1.6: less piercing; rarely tines, bottles,
                                                   * clicks or foil, never metal, digital, FM hats or chips) */
-            { { 3, 0, 1, 0, 0, 1, 0, 3, 3, 0, 0, 20, 0 }, { 2, 5, 3, 1, 0, 5, 4, 3, 2, 0, 0, 0, 0 }, { 3, 1, 1, 4, 0, 3, 3, 4, 2, 1, 0, 0, 0 }, { 3, 5, 0, 1, 1, 4, 1, 1, 2, 2, 0, 0, 0 } },   /* IMPLODE: BOOM, the long 808
+            { { 3, 0, 1, 0, 0, 1, 0, 3, 3, 0, 0, 20, 0, 0, 0, 0 }, { 2, 5, 3, 1, 0, 5, 4, 3, 2, 0, 0, 0, 0, 0, 0, 0 }, { 3, 1, 1, 4, 0, 3, 3, 4, 2, 1, 0, 0, 0, 0, 0, 0 }, { 3, 5, 0, 1, 1, 4, 1, 1, 2, 2, 0, 0, 0, 0, 0, 0 } },   /* IMPLODE: BOOM, the long 808
                                                   * sub (v1.10, the owner's cloud rap references), now and then TAPE, THUD
                                                   * or the 808; rims, snaps and brushes, hand drums, the shaker */
-            { { 3, 2, 0, 1, 0, 2, 0, 2, 1, 1, 8, 0, 0 }, { 3, 1, 2, 0, 0, 1, 1, 0, 2, 0, 9, 1, 0 }, { 1, 1, 0, 1, 1, 3, 2, 5, 0, 1, 0, 0, 0 }, { 5, 1, 1, 0, 1, 4, 2, 0, 1, 0, 2, 0, 0 } },   /* FUTURA:
+            { { 3, 2, 0, 1, 0, 2, 0, 2, 1, 1, 8, 0, 0, 0, 0, 0 }, { 3, 1, 2, 0, 0, 1, 1, 0, 2, 0, 9, 1, 0, 0, 0, 0 }, { 1, 1, 0, 1, 1, 3, 2, 5, 0, 1, 0, 0, 0, 0, 0, 0 }, { 5, 1, 1, 0, 1, 4, 2, 0, 1, 0, 2, 0, 0, 0, 0, 0 } },   /* FUTURA:
                                                   * PUNCH and the 808, BREAK and the clap, bongos and blocks, metal
                                                   * hats and the shaker */
-            { { 0, 1, 0, 2, 0, 2, 2, 0, 0, 2, 10, 0, 0 }, { 1, 2, 0, 1, 1, 0, 0, 0, 2, 0, 2, 10, 0 }, { 3, 5, 0, 1, 3, 2, 0, 0, 1, 0, 0, 0, 0 }, { 4, 0, 2, 0, 2, 3, 3, 0, 1, 0, 5, 0, 0 } },   /* NEURO:
+            { { 0, 1, 0, 2, 0, 2, 2, 0, 0, 2, 10, 0, 0, 0, 0, 0 }, { 1, 2, 0, 1, 1, 0, 0, 0, 2, 0, 2, 10, 0, 0, 0, 0 }, { 3, 5, 0, 1, 3, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 }, { 4, 0, 2, 0, 2, 3, 3, 0, 1, 0, 5, 0, 0, 0, 0, 0 } },   /* NEURO:
                                                   * PUNCH, NEURO, FM zaps, metal and bent perc, the ride and metal */
         };
-        int k = pick(r, GW[g->genre < NUM_GENRES ? g->genre : 0][p], 13);
+        int k = pick(r, GW[g->genre < NUM_GENRES ? g->genre : 0][p], 16);
         q->engine = EL[p][k];
     }
     groove_part_engine(g, p);
@@ -204,15 +205,16 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
     }
     else {
         uint32_t u[4]; for (int k = 0; k < 4; k++) u[k] = rng_u32(r);
-        /* [personality][REVERB, DELAY, PAN, COMP][snare, perc, hats]: low, high (all under 50, for now) */
+        /* [personality][REVERB, DELAY, PAN, COMP][snare, perc, hats]: low, high (all under 50, for now; v1.13, the owner's:
+         * BRAINDANCE's, FUTURA's and NEURO's reverb about a third of what it was, too much on everything) */
         static const uint8_t SND[NUM_GENRES][4][3][2] = {
-            { { { 25, 45 }, { 8, 28 }, { 4, 16 } }, { { 0, 10 }, { 15, 40 }, { 8, 24 } }, { { 0, 24 }, { 20, 45 }, { 15, 40 } }, { { 0, 18 }, { 0, 20 }, { 0, 24 } } },   /* BRAINDANCE */
+            { { { 6, 16 }, { 3, 12 }, { 0, 6 } }, { { 0, 10 }, { 15, 40 }, { 8, 24 } }, { { 0, 24 }, { 20, 45 }, { 15, 40 } }, { { 0, 18 }, { 0, 20 }, { 0, 24 } } },   /* BRAINDANCE */
             { { { 12, 28 }, { 4, 16 }, { 0, 8 } }, { { 0, 8 }, { 15, 36 }, { 12, 28 } }, { { 0, 12 }, { 20, 45 }, { 15, 40 } }, { { 24, 45 }, { 16, 40 }, { 30, 48 } } },  /* FLOORS: dub delay, pumping */
             { { { 35, 48 }, { 28, 46 }, { 20, 40 } }, { { 8, 24 }, { 20, 42 }, { 16, 38 } }, { { 8, 24 }, { 28, 48 }, { 28, 48 } }, { { 0, 8 }, { 0, 8 }, { 0, 8 } } },     /* CLOUDS: rooms and trails */
             { { { 16, 32 }, { 8, 24 }, { 0, 12 } }, { { 0, 12 }, { 8, 24 }, { 0, 12 } }, { { 0, 12 }, { 15, 32 }, { 8, 24 } }, { { 24, 45 }, { 24, 45 }, { 24, 45 } } },  /* IMPLODE: a small room, tape glue */
-            { { { 14, 32 }, { 8, 24 }, { 0, 10 } }, { { 0, 10 }, { 12, 32 }, { 4, 18 } }, { { 0, 12 }, { 15, 40 }, { 12, 35 } }, { { 25, 45 }, { 15, 35 }, { 20, 40 } } },  /* FUTURA: the snare's room,
+            { { { 5, 14 }, { 3, 10 }, { 0, 4 } }, { { 0, 10 }, { 12, 32 }, { 4, 18 } }, { { 0, 12 }, { 15, 40 }, { 12, 35 } }, { { 25, 45 }, { 15, 35 }, { 20, 40 } } },  /* FUTURA: the snare's room,
                                                   * the perc's echoes, the break glued and pumping */
-            { { { 10, 24 }, { 6, 20 }, { 0, 10 } }, { { 0, 8 }, { 15, 38 }, { 0, 12 } }, { { 0, 8 }, { 20, 45 }, { 10, 30 } }, { { 30, 48 }, { 20, 40 }, { 25, 45 } } },  /* NEURO: tight rooms,
+            { { { 4, 12 }, { 2, 9 }, { 0, 4 } }, { { 0, 8 }, { 15, 38 }, { 0, 12 } }, { { 0, 8 }, { 20, 45 }, { 10, 30 } }, { { 30, 48 }, { 20, 40 }, { 25, 45 } } },  /* NEURO: tight rooms,
                                                   * the perc's echoes, everything crushed together */
         };
         uint8_t *dst[4] = { &q->s_room, &q->s_delay, &q->s_pan, &q->s_comp };
