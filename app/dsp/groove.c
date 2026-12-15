@@ -137,14 +137,16 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
         }
     }
     static const uint8_t LV[NPARTS] = { 85, 72, 62, 58 };
-    q->level = LV[p]; q->decay = 50; q->pitch = 0;
+    q->level = (uint8_t)(p == P_KICK && g->genre != GENRE_AMBIENT ? 100 : LV[p]); q->decay = 50; q->pitch = 0;   /* (v1.9: the kick
+                                                  * louder but in CLOUDS, where it already sat right) */
     if (g->genre != GENRE_AMBIENT)                /* (every personality but CLOUDS short, the owner's ask (v1.8): nothing too
                                                   * long, FUTURA and NEURO shortest; FLOORS' perc and hats as v1.6's clean,
                                                   * surgical techno; CLOUDS long and slow. From the groove's own seed, not
                                                   * REC's draws: the rest of the groove dealt exactly as before) */
     {   uint32_t h = (g->seed ^ q->salt * 2654435761u) >> 9;
-        static const uint8_t DC[NUM_GENRES][NPARTS] = { { 40, 38, 36, 34 }, { 40, 36, 30, 27 }, { 50, 50, 50, 50 }, { 40, 38, 36, 34 },
-                                                        { 32, 30, 25, 22 }, { 30, 27, 24, 20 } };
+        static const uint8_t DC[NUM_GENRES][NPARTS] = { { 48, 38, 36, 34 }, { 48, 36, 30, 27 }, { 50, 50, 50, 50 }, { 48, 38, 36, 34 },
+                                                        { 44, 30, 25, 22 }, { 42, 27, 24, 20 } };   /* (v1.9: the kicks
+                                                  * longer again, the owner finding them soft) */
         q->decay = (uint8_t)(DC[g->genre][p] + (g->genre == GENRE_TECHNO && p == P_PERC ? h % 7u : h % 8u));
     }
     static const uint8_t PAN[NPARTS] = { 50, 52, 38, 64 };
@@ -219,10 +221,12 @@ void groove_part_engine(Groove *g, int p)
     }
     if (p == P_KICK) {                            /* (v1.8, the owner's, in every personality: the kick dealt ENTROPY 25 at
                                                   * most (past it the attack's noise rides the whole kick: white noise) and
-                                                  * WEIGHT 40 at most; folded into 10-25 and 20-40, not flattened onto the
+                                                  * WEIGHT 40 at most (v1.9: 30-60); folded into 10-25 and 30-60, not flattened onto the
                                                   * cap. Turned by hand, both still go to 100) */
         if (q->entropy > 25) q->entropy = (uint8_t)(10 + q->entropy % 16);
-        if (q->weight > 40) q->weight = (uint8_t)(20 + q->weight % 21);
+        if (q->weight > 60) q->weight = (uint8_t)(30 + q->weight % 31);   /* (v1.9: WEIGHT 30-60, full: the owner found the
+                                                  * kicks soft at 40) */
+        else if (q->weight < 30) q->weight = (uint8_t)(30 + q->weight % 11);
     }
 }
 
@@ -230,6 +234,10 @@ static void deal_fx(Groove *g, Rng *r)
 {
     static const uint8_t RTW[NUM_RT] = { 10, 5, 1, 1 }, PTW[NUM_PT] = { 4, 3, 3 }, TW[NUM_DTIMES] = { 1, 4, 3, 2, 3, 1, 0, 0 };
     g->room = (uint8_t)(30 + rng_int(r, 26)); g->comp = (uint8_t)(25 + rng_int(r, 31));
+    if (g->genre == GENRE_IDM || g->genre == GENRE_TECHNO || g->genre == GENRE_BREAKS || g->genre == GENRE_DNB)
+        g->room = (uint8_t)(12 + g->room % 7);    /* (v1.9, the owner's: BRAINDANCE, FLOORS, FUTURA and NEURO a small room,
+                                                  * REVERB SIZE 12-18; CLOUDS and IMPLODE as they were. No new draw: the
+                                                  * rest dealt as before) */
     (void)rng_int(r, 26); g->pan = (uint8_t)(30 + rng_int(r, 31));   /* (an old delay level, drawn and dropped) */
     g->room_t = (uint8_t)pick(r, RTW, NUM_RT); g->comp_t = (uint8_t)(rng_chance(r, 0.3f) ? CT_SMASH : CT_CLEAN);
     g->delay_t = (uint8_t)(rng_chance(r, 0.35f) ? DT_GRAIN : DT_CLEAN); g->pan_t = (uint8_t)pick(r, PTW, NUM_PT);
@@ -301,7 +309,7 @@ void groove_roll(Groove *g, uint32_t seed, int all)
 void groove_roll_mix(Groove *g, uint32_t seed)
 {
     Rng r; rng_seed(&r, seed ^ 0x51E7A11Du);
-    static const uint8_t LV[NPARTS][2] = { { 80, 92 }, { 62, 80 }, { 52, 72 }, { 48, 68 } }, PN[NPARTS][2] = { { 50, 50 }, { 44, 58 }, { 22, 78 }, { 22, 78 } };
+    static const uint8_t LV[NPARTS][2] = { { 94, 100 }, { 62, 80 }, { 52, 72 }, { 48, 68 } }, PN[NPARTS][2] = { { 50, 50 }, { 44, 58 }, { 22, 78 }, { 22, 78 } };
     static const int8_t PT[NPARTS] = { 2, 4, 5, 5 };
     int lo = g->genre == GENRE_AMBIENT ? 45 : g->genre >= GENRE_BREAKS ? 20 : 28,
         hi = g->genre == GENRE_AMBIENT ? 85 : g->genre >= GENRE_BREAKS ? 40 : 50;   /* (v1.8: nothing too long but in
@@ -309,6 +317,8 @@ void groove_roll_mix(Groove *g, uint32_t seed)
     for (int p = 0; p < NPARTS; p++) {
         PartP *q = &g->p[p];
         q->level = (uint8_t)(LV[p][0] + rng_int(&r, LV[p][1] - LV[p][0] + 1));
+        if (p == P_KICK && g->genre == GENRE_AMBIENT) q->level = (uint8_t)(80 + (q->level - 94) * 2);   /* (CLOUDS' kick as it was, 80-92;
+                                                  * the others' a little louder, v1.9) */
         q->decay = (uint8_t)(lo + rng_int(&r, hi - lo + 1));
         q->pitch = (int8_t)(rng_chance(&r, p == P_KICK ? 0.35f : 0.6f) ? rng_int(&r, 2 * PT[p] + 1) - PT[p] : 0);
         q->pan = (uint8_t)(PN[p][0] + rng_int(&r, PN[p][1] - PN[p][0] + 1));

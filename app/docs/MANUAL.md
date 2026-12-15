@@ -197,8 +197,9 @@ Choose the part with **SEL** (or the SELECT knob), then:
   section 8). The level stays steady as it moves.
 
   **The kick** is dealt clean: REC never gives it ENTROPY above 25 (past it the attack's noise snap rides the whole
-  kick, a white noise) or WEIGHT above 40, and FLOW, its black keys and harder hits don't push it past them. You can
-  still turn both higher by hand, and it stays where you put it.
+  kick, a white noise), and deals its WEIGHT full, 30 to 60; FLOW, its black keys and harder hits don't push it past
+  ENTROPY 25 or WEIGHT 60. You can still turn both higher by hand, and it stays where you put it. Outside CLOUDS, REC
+  deals the kick at full LEVEL and a longer DECAY than the other parts, so it hits hard.
 
 ![GROOVE](img/groove.png)
 
@@ -315,7 +316,8 @@ replaces DUCK). Every part starts dry when REC deals a groove: the effects are y
 
 ![EFFECTS](img/effects.png)
 
-**FX again: EFFECTS**, the whole kit's: REVERB SIZE (how big the room is, how long it rings) · DELAY TIME (1/4 down
+**FX again: EFFECTS**, the whole kit's: REVERB SIZE (how big the room is, how long it rings; BRAINDANCE, FLOORS,
+FUTURA and NEURO deal a small room, 12-18, CLOUDS and IMPLODE bigger ones) · DELAY TIME (1/4 down
 to 1/128, where it turns into a pitched buzz) · PAN AMOUNT · COMP AMOUNT (how hard it works). How much of each part
 reaches the reverb and delay is set by its sends. The reverb and the delay dip lightly under each kick (a few dB,
 back within an eighth of a second), FREEZE's wash too, so the kick always cuts through the tails.
@@ -465,7 +467,8 @@ None of them goes silent if you press between the hits. The repeats loop one pie
 you pressed on has no hit in it, they take the nearest one before it on the same grid that has, or listen on to the
 next slice with a hit (so they stay in time). GLITCH and REVERSE work like CRUSH: on everything as it plays, the beat
 going on through them, so MOOD and everything else still change what you hear. FREEZE catches the whole kit's last
-half beat, kick included, or, if that was between hits, listens on until it catches one; it holds through any REVERB
+half beat, kick included (its click, not its boom: the wash's lows are cut, so it sits under the groove without
+muddying it), or, if that was between hits, listens on until it catches one; it holds through any REVERB
 TYPE, GATED included. SWELL finds the latest strong hit and plays it backwards, landing on the beat. Held (or held with
 OCT- or OCT+), FREEZE catches a new moment at each bar and SWELL swells into every beat.
 

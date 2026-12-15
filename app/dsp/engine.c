@@ -65,7 +65,7 @@ void engine_init(Engine *e, Groove *g)
     e->cmp_g = 1.0f; e->kill_g = 1.0f; e->gov = 1.0f;
     e->ai_ground = e->ai_light = -1;
     e->midi_ch = 9;
-    for (int c = 0; c < 2; c++) { svf_set(&e->plp[c], 18000.0f, 0.7f); svf_set(&e->php[c], 20.0f, 0.7f); op_set(&e->dlp[c], 6500.0f * (float)DL_DIV);   /* (run at DL_DIV's rate) */ op_set(&e->plp1[c], 18000.0f); op_set(&e->frz_hp[c], 200.0f); }
+    for (int c = 0; c < 2; c++) { svf_set(&e->plp[c], 18000.0f, 0.7f); svf_set(&e->php[c], 20.0f, 0.7f); op_set(&e->dlp[c], 6500.0f * (float)DL_DIV);   /* (run at DL_DIV's rate) */ op_set(&e->plp1[c], 18000.0f); op_set(&e->frz_hp[c], 350.0f); op_set(&e->frz_lo[c][0], 450.0f); op_set(&e->frz_lo[c][1], 450.0f); }
     e->lp_c = e->hp_c = 0;
     e->dg_rate = e->dg_rate_t = 1.0f;
     e->smash = g->comp_t == CT_SMASH ? 1.0f : 0.0f;
@@ -185,9 +185,9 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
         if (rb & 4u) hp->entropy = clamp01(hp->entropy + rng_bi(&e->rng) * 0.7f * d);
     } else P->tone_rnd = 0;
     if (p == P_KICK) {                            /* (v1.8, the owner's: the kick's FLOW, its black keys and how hard it's
-                                                  * hit take it no further than WEIGHT 40, ENTROPY 25, unless set past them
+                                                  * hit take it no further than WEIGHT 60 (v1.9; 40 in v1.8), ENTROPY 25, unless set past them
                                                   * by hand: past 25 the attack's noise rides the whole kick) */
-        hp->weight = fm_minf(hp->weight, fm_maxf(0.4f, (float)q->weight * 0.01f));
+        hp->weight = fm_minf(hp->weight, fm_maxf(0.6f, (float)q->weight * 0.01f));   /* (v1.9: 60) */
         hp->entropy = fm_minf(hp->entropy, fm_maxf(0.25f, (float)q->entropy * 0.01f));
     }
     hp->pw = clamp01(hp->weight - (c - 0.5f) * 0.3f); hp->pb = clamp01(hp->bright + (c - 0.5f) * 0.7f); hp->pref = 1;   /* (v1.8:
@@ -1127,8 +1127,8 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
                 e->frz_live--;
             }
         }
-        if (fcl != 0 || fcr != 0 || e->frz_hp[0].z != 0) {   /* (its lows taken out below ~200 Hz, so the kick's click
-                                                  * goes in but not its boom) */
+        if (fcl != 0 || fcr != 0 || e->frz_hp[0].z != 0) {   /* (its lows taken out below ~350 Hz (v1.9; 200 before), so
+                                                  * the kick's click goes in but not its boom) */
             rl += fcl - op_lp(&e->frz_hp[0], fcl); rr += fcr - op_lp(&e->frz_hp[1], fcr);
             if (fcl == 0 && fcr == 0 && fm_fabsf(e->frz_hp[0].z) + fm_fabsf(e->frz_hp[1].z) < 1e-6f) e->frz_hp[0].z = e->frz_hp[1].z = 0;
         }
@@ -1220,8 +1220,13 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             wl = rv + wl * 0.15f; wr = rv + wr * 0.15f;
             if (++e->room_w >= chunk) { e->room_w = 0; e->rchunk++; }
         }
+        if (fzi > 0) {                            /* (v1.9, the owner's: the held wash's lows taken out below ~450 Hz, two
+                                                  * poles, as it fades in: no boom under the groove) */
+            wl -= fzi * op_lp(&e->frz_lo[0][1], op_lp(&e->frz_lo[0][0], wl));
+            wr -= fzi * op_lp(&e->frz_lo[1][1], op_lp(&e->frz_lo[1][0], wr));
+        } else if (e->frz_lo[0][0].z != 0 || e->frz_lo[1][0].z != 0) e->frz_lo[0][0].z = e->frz_lo[0][1].z = e->frz_lo[1][0].z = e->frz_lo[1][1].z = 0;
         e->lev_room += (t_room - e->lev_room) * kb;
-        float rg = (e->lev_room * 0.9f + fzi * 0.5f) * e->duck_s[i] * e->room_dip;   /* (FREEZE's held wash too: the kick
+        float rg = (e->lev_room * 0.9f + fzi * 0.35f) * e->duck_s[i] * e->room_dip;   /* (FREEZE's held wash too, 0.35 (v1.9: 0.5, too loud): the kick
                                                   * cuts through it) */
         outL[i] += wl * rg; outR[i] += wr * rg;
     }

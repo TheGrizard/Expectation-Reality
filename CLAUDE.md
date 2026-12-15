@@ -27,7 +27,9 @@ Generative at its core, with macros across the main features, as After Images ha
   BREAK, NEURO, RIDE (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
   own pitch, short). The kick (v1.8, the owner's, every personality): dealt ENTROPY 25 at most (past it the attack's
   noise snap rides the whole kick) and WEIGHT 40 at most, folded into 10-25 and 20-40; FLOW, the black keys and
-  velocity capped there too, unless set past by hand. The ENGINE knob steps through them
+  velocity capped there too, unless set past by hand. v1.9, the owner finding the kicks soft and quiet but in CLOUDS:
+  WEIGHT dealt 30-60 (cap 60), outside CLOUDS LEVEL 100 (ENV + REC 94-100; CLOUDS 80-92) and DECAY 48 (FUTURA 44, NEURO
+  42) +0-7. The kick's share of the mix moves little with level (the compressor and leveller): fullness does the work. The ENGINE knob steps through them
   grouped by part. The owner may send reference samples to tune towards.
 - The kick is the anchor: ACTIVITY adds only a few kicks a bar (never neighbouring sixteenths unless written strong),
   CHAOS never touches it, EVOLVE gives it only accents, ghosts and conditions (no nudges, rolls, drops, swapped beats
@@ -46,7 +48,9 @@ Generative at its core, with macros across the main features, as After Images ha
   parts (and After Images) answering each other, WARP swing and push/drag, FLOW slow drift of the sounds, CHAOS
   ratchets, skips and displacement (v1.8: FLOW also breathes the snare's, perc's and hats' reverb and delay sends, x(1 ± 0.5
   FLOW), their own dice (Part srng), the sends glided per sample; a fill, the key's or its own, opens them x1.6 / x1.8,
-  e fill_lift glided). WARP is a humaniser (timing and velocity); SWING is its own setting (GLO's
+  e fill_lift glided). v1.9, the owner's: BRAINDANCE, FLOORS, FUTURA and NEURO deal REVERB SIZE 12-18 (12 + the draw
+  % 7); FREEZE's wash quieter (0.35, was 0.5) and its lows cut (the catch high-passed at 350 Hz, the held wash two
+  poles at 450 Hz): about 7 dB down, little below 150 Hz. WARP is a humaniser (timing and velocity); SWING is its own setting (GLO's
   SCALE page), dealt by REC.
 - Velocity is shaped for groove, experimental but groovy (Autechre, Boards of Canada): the bar's weight (downbeats
   strongest), a drifting accent cycle of 3, 5 or 7 sixteenths, a slow wave; harder hits brighter and heavier.
