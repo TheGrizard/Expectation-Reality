@@ -31,9 +31,6 @@ static const uint8_t MAP[4][3][16] = {
     { { 255,0,0,0, 0,0,180,0, 0,0,160,0, 0,90,0,0 },  { 0,0,0,0, 255,0,0,0, 0,0,0,0, 255,0,0,60 },  { 180,90,180,90, 180,90,180,120, 180,90,180,90, 180,120,200,140 } },
     { { 255,0,0,120, 0,0,0,0, 0,200,0,0, 0,0,140,0 }, { 0,0,0,0, 0,0,220,0, 0,0,0,0, 0,180,0,0 },  { 120,200,60,160, 220,40,180,90, 120,200,60,160, 100,230,40,200 } },
 };
-/* FLOORS (v1.10): a clap or snare on two and four in about two grooves of five, from the groove's seed (the owner's
- * techno loops mostly have none) */
-static int floors_backbeat(const Groove *g) { return ((g->seed * 2654435761u) >> 24) % 5u < 2u; }
 
 /* FUTURA (v1.11): about two grooves in five (from the groove's seed) a half-time, dubstep groove, the owner's ask (the feel
  * of his 140 BPM library loops); his artist tracks (the gospel) are breakbeats, so they stay the rest */
@@ -120,16 +117,17 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
                                                   * straight (see pattern_make); the perc Euclid's on odd lengths and the
                                                   * hats a Turing machine, often on a length that isn't 16: polymeters,
                                                   * hypnotic, against the floor */
-            static const uint8_t TPL[] = { 5, 7, 9, 11, 13, 6, 10, 12 }, THL[] = { 16, 16, 12, 14, 15, 10, 16, 6 };
+            static const uint8_t TPL[] = { 16, 16, 16, 8, 12, 16, 32, 16 }, THL[] = { 16, 16, 16, 32, 16, 8, 16, 16 };   /* (v1.12, the
+                                                  * owner's: pounding techno, not off-beat: the perc and hats on the bar
+                                                  * (16, now and then 8, 12 or 32), sixteenths, no triplets) */
             if (p <= P_SNARE) { q->gen = G_MAP; q->len = rng_chance(r, 0.35f) ? 32 : 16; q->rate = R_16; }
             else if (p == P_PERC) { q->gen = rng_chance(r, 0.8f) ? G_EUCLID : G_TURING; q->len = TPL[rng_int(r, 8)]; q->rate = rng_chance(r, 0.85f) ? R_16 : R_8; }
-            if (p == P_SNARE && !floors_backbeat(g)) {   /* (v1.10, modelled on the owner's techno loops: most have no clap on
-                                                  * two and four, so in most grooves the snare is another quiet layer, a
-                                                  * Euclid's on an odd length, not a backbeat. From the seed: no new draw) */
-                static const uint8_t SL[5] = { 7, 9, 11, 13, 10 };
-                q->gen = G_EUCLID; q->len = SL[(g->seed * 2246822519u >> 20) % 5u]; q->rate = R_16;
-            }
-            else { q->gen = G_TURING; q->len = THL[rng_int(r, 8)]; q->rate = rng_chance(r, 0.88f) ? R_16 : R_16T; }
+            else { q->gen = G_TURING; q->len = THL[rng_int(r, 8)]; (void)rng_chance(r, 0.88f); q->rate = R_16; }   /* (the hats alone:
+                                                  * v1.12 fixes v1.10's slip, where the kick, snare and perc fell in here
+                                                  * too, dealt as the hats' Turing machine on odd lengths and triplets: the
+                                                  * owner's glitchy FLOORS, its kick at the wrong speed) */
+            /* (v1.12, the owner's: the clap or snare on two and four in every groove again; v1.10's quiet off-beat snare,
+             * a Euclid's on an odd length in three grooves of five, made it too off-beat) */
         } else if (g->genre == GENRE_AMBIENT) {   /* AMBIENT (v1.6, the owner's: it was too random): a straightforward,
                                                   * sparse groove. The kick once a bar or so on the beat (written), the
                                                   * snare a rare backbeat (written), the perc and hats evenly spread
@@ -477,6 +475,13 @@ static void turing_levels(Pattern *pt, int part)
     }
 }
 
+/* FLOORS (v1.12, the owner's: its rolls threw up weirdness): clean techno, no rolls dealt; a step that would have rolled
+ * is accented instead (no draw: the rest of the groove as it was) */
+static void floors_no_rolls(Pattern *pt)
+{
+    for (int i = 0; i < pt->len; i++) if (pt->s[i].ct == C_RATCHET) { pt->s[i].ct = C_ACCENT; pt->s[i].ca = 30; }
+}
+
 void pattern_make(Pattern *pt, const Groove *g, int part)
 {
     const PartP *q = &g->p[part];
@@ -782,6 +787,7 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
             k++;
         }
     }
+    if (g->genre == GENRE_TECHNO) floors_no_rolls(pt);
     uint32_t n = q->muts > 999u ? 999u : q->muts;
     for (uint32_t i = 0; i < n; i++) pattern_mutate(pt, g, part, i);
 }
@@ -810,6 +816,7 @@ void pattern_mutate(Pattern *pt, const Groove *g, int part, uint32_t i)
         int a = rng_int(&r, len); Step *s = &pt->s[a];
         s->ct = C_NONE; s->cu = 0; s->ca = 0;
         deal_component(s, part, &r, a == 0);
+        if (g->genre == GENRE_TECHNO) floors_no_rolls(pt);
     } else {                                      /* two steps trade places */
         int a = rng_int(&r, len), b = rng_int(&r, len);
         if (part == P_KICK && (a == 0 || b == 0)) return;

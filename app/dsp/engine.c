@@ -381,7 +381,9 @@ static void deal_step(Engine *e, int p, uint32_t s)
         if (plays && st->lvl == 0) vel = fm_maxf((float)pt->s[0].vel / 127.0f, 0.75f);
     }
     /* CHAOS: rolls, gaps and hits pushed off the grid, at random */
-    if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.25f)) ratch = ratch > 1 ? ratch : 2 + rng_int(&e->rng, 3);
+    if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.25f)) { if (ratch <= 1) { int rr = 2 + rng_int(&e->rng, 3); ratch = g->genre == GENRE_TECHNO ? 2 : rr; } }   /* (FLOORS,
+                                                  * v1.12: CHAOS's rolls a quick flam of two at most, clean techno; the
+                                                  * draw kept, so the rest plays as it did) */
     if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.12f)) plays = 0;   /* (the kick: none of it; it holds the groove) */
     if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.2f)) off += rng_chance(&e->rng, 0.5f) ? 12.0f : -12.0f;
     /* SWING (the groove's): the off sixteenths late. WARP, the humaniser: every hit's timing loosened and its

@@ -388,16 +388,17 @@ five), NEURO's two-step, or FUTURA's breakbeat, with ghosts and extra kicks that
 odd lengths and the hats are a looping sixteenth machine, both now and then in 32nds, and a few of their hits stutter
 three or four times in a step (a snare ghost now and then flams): glitches written into the loop, there from EVOLVE's
 first few. Short, tight hits, played machine-straight; MICRO and PUNCH kicks, GATE and NEURO snares, BLIP perc and
-PIXEL hats first. **FLOORS** (techno, modelled on a set of
+PIXEL hats first. **FLOORS** (pounding techno, modelled on a set of
 techno drum loops) deals:
 
 - the kick four on the floor, every beat, always: ACTIVITY only adds a pounding extra on top (a pickup into the one, a
   rolling double), and nothing (EVOLVE, CHAOS, conditions) takes a floor kick away; FILL still drops it for a bar, as
   a breakdown;
-- in about two grooves of five, the snare (mostly a clap) on two and four, with ghosts that ACTIVITY brings in; in the
-  rest no backbeat, the snare another quiet layer on an odd length;
-- the perc as Euclidean rhythms on odd loop lengths (5, 7, 9, 11, 13 steps) against the bar, and the hats off-beat
-  with a looping sixteenth machine round them, often on a length that isn't 16: polymeters, hypnotic;
+- the snare (mostly a clap) on two and four in every groove, with ghosts that ACTIVITY brings in;
+- the perc as Euclidean rhythms and the hats off-beat with a looping sixteenth machine round them, both on the bar
+  (16 steps, now and then 8, 12 or 32), in sixteenths: driving, not off-beat;
+- no rolls: nothing in a FLOORS groove is dealt a ratchet (those steps are accented instead), and CHAOS's rolls
+  are a quick flam of two at most;
 - the perc and hats clean and surgical: short, tight hits (a shorter DECAY and a lighter WEIGHT dealt; MOOD turned
   down lengthens them only a little, and the open hat is only half open: since v1.8 the other personalities but CLOUDS
   too);

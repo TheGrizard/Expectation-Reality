@@ -56,8 +56,8 @@ Generative at its core, with macros across the main features, as After Images ha
   strongest), a drifting accent cycle of 3, 5 or 7 sixteenths, a slow wave; harder hits brighter and heavier.
 - First iteration: IDM in feel and machine-like. GLO's PERSONALITY (its own page, GLO twice; GLO is MACROS,
   PERSONALITY, VISUALS, SCALE; in the code, a groove's genre) chooses what REC deals: BRAINDANCE (IDM, the first),
-  FLOORS (techno: four on the floor always, the snare or clap on two and four, perc Euclid's on odd lengths and
-  Turing hats round an off-beat: polymetric, hypnotic; next to no swing; v1.6, the owner's: clean, surgical techno, the
+  FLOORS (techno: four on the floor always, the snare or clap on two and four, perc Euclid's and Turing hats round an
+  off-beat, on the bar since v1.12: pounding; next to no swing; v1.6, the owner's: clean, surgical techno, the
   perc and hats short: DECAY 30-36 / 27-34 dealt from the groove's seed (not REC's draws), WEIGHT 12-35 / 9-29, MOOD's
   lengthening x1.15 at most, the open hat x2), CLOUDS (ambient: soft and sparse,
   micro-sounds; v1.6, the owner's: it was too random, so a straightforward, sparse, slightly funky micro groove: the
@@ -94,6 +94,11 @@ Generative at its core, with macros across the main features, as After Images ha
   hits, 2-3 on a snare ghost, unlocking at EVOLVE 1-12); straight (swing 0-12); DECAY 44/30/26/22; four new engines,
   its first choices: MICRO (kick), GATE (snare), BLIP (perc), PIXEL (hats), from the sounds his library loops had that
   no engine covered (mid-forward gated snares, short tonal blips and pips); 0 weight in the other personalities.
+  v1.12, FLOORS fixed: v1.10's backbeat rule had slipped the kick, snare and perc into the hats' sequencer (a Turing
+  machine on odd lengths and triplets: glitchy, the kick at the wrong speed); each part its own again. No rolls in FLOORS
+  (floors_no_rolls: dealt ratchets accented instead; CHAOS's a flam of two at most, its draw kept).
+  v1.12, the owner's: pounding techno, not off-beat: the clap or snare on two and four in every groove (floors_backbeat
+  gone), the perc and hats on the bar (16, now and then 8, 12 or 32 steps), sixteenths, no triplets.
 - Generators: Turing machines for the high percussion (hats, shakers); Euclidean rhythms, a Grids-style groove map,
   polymeters, fills as simple groove changes (no rolls, nothing accelerating), probability and ghost notes.
 - Effects, in three places:

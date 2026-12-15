@@ -21,7 +21,7 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
 - **Always a kit, never the same groove.** REC deals four sounds (one carried over from the last groove), four patterns, a palette, the effects and
   a name. IDM and machine-like first: Autechre, Boards of Canada, Burial, Objekt. BRAINDANCE (v1.11) fuses NEURO, IMPLODE and FUTURA at 150:
   surgical, punchy drums with microsound glitches. GLO's PERSONALITY also
-  has FLOORS (techno: four on the floor, hypnotic polymetric perc and hats), CLOUDS (ambient: a soft, sparse micro groove),
+  has FLOORS (pounding techno: four on the floor, a clap on two and four, driving perc and hats), CLOUDS (ambient: a soft, sparse micro groove),
   IMPLODE (cloud rap and lo-fi hip hop: boom-bap, long 808 booms), FUTURA (nu skool breaks: a breakbeat, ghosts and
   rolls, often half-time, dubstep) and NEURO (neurofunk drum and bass at 172: a two-step or half-time, tight and crushed, with rolling snare fills).
 - **Polymeters.** The kick and snare hold the bar; the perc and hats loop on odd lengths (5, 7, 11, 13 ...), drifting
