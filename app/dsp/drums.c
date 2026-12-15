@@ -17,7 +17,7 @@ const uint8_t ENGINE_PART[NUM_ENGINES] = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0
 /* each engine's level at a firm hit, mid settings: measured (tools/render calibrate), so the four parts sit together */
 static const float GAIN[NUM_ENGINES] = { 0.42f, 2.7f, 0.7f, 0.96f, 0.85f, 2.3f, 0.93f, 0.45f, 1.12f, 0.88f, 0.65f, 1.15f, 0.6f, 1.6f, 2.2f, 1.4f, 1.1f, 0.97f,
                                          1.25f, 0.59f, 0.40f, 1.07f, 0.41f, 6.99f, 1.40f, 0.74f, 0.51f, 0.53f, 0.42f, 0.42f, 0.48f, 0.38f, 0.41f, 1.00f, 0.34f, 1.12f, 0.64f, 0.55f,
-                                         0.525f, 0.536f, 0.435f, 0.356f, 0.504f,
+                                         0.525f, 0.536f, 0.435f, 0.425f, 0.504f,
                                          0.544f, 0.322f, 0.878f, 0.702f };   /* (the twenty newer: render calibrate,
                                                   * each to its part's median; BRUSH and SHAKER, which swell, by their peak) */
 
@@ -672,13 +672,14 @@ void hit_start(Hit *h, const HitP *p)
         float base = 560.0f * pit;              /* (its pitch its own: not moved by MOOD or WEIGHT, the owner's ask, v1.8) */
         for (int i = 0; i < 6; i++) { h->df[i] = base * RR[i] * (1.0f + e * 0.08f * rng_bi(&r)) / SR; h->ph[i] = rng_f(&r); }
         h->g_fc[0] = base * 1.62f / SR; h->g_fc[1] = base * 3.94f / SR;   /* (the bell's two partials) */
-        h->a[0] = 0.5f + 0.6f * e; h->a[1] = 0.25f + 0.3f * e; h->ak[0] = dk((0.028f + 0.07f * w) * d); h->ak[1] = dk((0.02f + 0.04f * w) * d);
+        h->a[0] = 0.18f + 0.4f * e; h->a[1] = 0.08f + 0.2f * e; h->ak[0] = dk((0.012f + 0.03f * w) * d); h->ak[1] = dk((0.008f + 0.02f * w) * d);   /* (v1.11:
+                                                  * the bell quieter and quick, the owner finding it clean and metallic) */
         h->hk = e > 0.4f ? (e - 0.4f) * 0.012f : 0.0f;   /* (rivets: how often one sizzles) */
         svf_set(&h->f1, clampf((7200.0f + 2600.0f * b) * pit, 1500.0f, 15000.0f), 0.9f);
         svf_set(&h->f2, clampf(2800.0f * pit, 400.0f, 7000.0f), 0.7f);
         svf_set(&h->f3, clampf((9500.0f + 2000.0f * pb) * pit, 2000.0f, 16000.0f), 7.0f);
-        h->ek = dk((0.028f + 0.08f * w) * d);    /* (v1.8: shorter, the owner's ask; v1.11 shorter again: on NEURO's eighths
-                                                  * it rang on) */
+        h->ek = dk((0.016f + 0.05f * w) * d);    /* (v1.8: shorter, the owner's ask; v1.11 shorter again, twice: on NEURO's
+                                                  * eighths it rang on) */
         break; }
     case D_BOOM:                                  /* (v1.10) the long 808 sub */
         h->f0 = (44.0f + 8.0f * pb) * (1.05f - 0.12f * pw) * pit;   /* (about F1 to G1) */
@@ -1184,7 +1185,8 @@ int hit_render(Hit *h, float *out, int n)
             float q[6];
             for (int k = 0; k < 6; k++) { h->ph[k] += h->df[k]; if (h->ph[k] >= 1.0f) h->ph[k] -= 1.0f; q[k] = h->ph[k] < 0.5f ? 1.0f : -1.0f; }
             float rm = h->e > 0.6f ? (h->e - 0.6f) * 2.5f : 0.0f;   /* (towards a china: ring-modulated) */
-            float wash = (q[0] + q[1] + q[2] + q[3] + q[4] + q[5]) * (1.0f - 0.5f * rm) + rm * (q[0] * q[4] + q[1] * q[5] + q[2] * q[3]) * 1.2f;
+            float wash = (q[0] + q[1] + q[2] + q[3] + q[4] + q[5]) * (1.0f - 0.5f * rm) * 0.6f + rm * (q[0] * q[4] + q[1] * q[5] + q[2] * q[3]) * 1.2f
+                       + nz(&h->ns) * 2.2f;          /* (v1.11: noise in the wash: dirtier, less of a clean metal tone) */
             wash = svf_hp(&h->f2, bpn(&h->f1, wash * 0.3f)) * 1.8f;
             h->g_amp[0] += h->g_fc[0]; if (h->g_amp[0] >= 1.0f) h->g_amp[0] -= 1.0f;
             h->g_amp[1] += h->g_fc[1]; if (h->g_amp[1] >= 1.0f) h->g_amp[1] -= 1.0f;

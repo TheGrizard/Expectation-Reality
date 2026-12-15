@@ -174,7 +174,7 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
     static const uint8_t LV[NPARTS] = { 85, 72, 62, 58 };
     q->level = (uint8_t)(p == P_KICK && g->genre != GENRE_AMBIENT ? 100 : LV[p]); q->decay = 50; q->pitch = 0;
     if (g->genre == GENRE_TECHNO) { static const uint8_t FLV[NPARTS] = { 100, 60, 50, 64 }; q->level = FLV[p]; }
-    if (g->genre == GENRE_DNB && p == P_HATS) q->level = q->engine == D_RIDE ? 40 : 52;   /* (v1.11: NEURO's hats, on every
+    if (g->genre == GENRE_DNB && p == P_HATS) q->level = q->engine == D_RIDE ? 34 : 52;   /* (v1.11: NEURO's hats, on every
                                                   * eighth now, a little lower; a ride lower still: it stood out) */
     if (g->genre == GENRE_LOFI && p == P_SNARE) q->pitch = -4;   /* (v1.10: IMPLODE's snare four semitones down, its body near
                                                   * 215 Hz as in the owner's reference tracks; MIX's PITCH, so it can be moved) */   /* (v1.10, the
