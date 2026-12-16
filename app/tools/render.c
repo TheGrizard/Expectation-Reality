@@ -276,6 +276,16 @@ static void run(const char *path, float secs, int punch)
         static int cgb = -1; if (cgb < 0) cgb = getenv("CGBLOCK") != 0;   /* (CGBLOCK, under callgrind: a count after each stage of each block) */
         if (cgb) { CALLGRIND_DUMP_STATS_AT("pre"); static FILE *pf; if (!pf) pf = fopen("/tmp/cgb_pu.txt", "w"); int nv[NPARTS] = { 0 }; for (int q = 0; q < NPARTS; q++) for (int v = 0; v < NV; v++) nv[q] += eng.P[q].v[v].on; fprintf(pf, "%d %d %d %d %d %d\n", eng.pu, eng.pu_mix > 0.01f, nv[0], nv[1], nv[2], nv[3]); }
         engine_block_begin(&eng, ENGINE_SUB);
+        {   /* ARRLOG: DRIFT's sections as they begin (bar, section, its length) */
+            static int al = -1; static uint32_t last_n = 0xFFFFFFFFu; static uint8_t last_on;
+            if (al < 0) al = getenv("ARRLOG") != 0;
+            if (al && eng.arr_on && (eng.arr_n != last_n || !last_on) && eng.arr_pos == 0) {
+                static const char *const SN[6] = { "FULL", "VARY", "LIGHT", "BUILD", "BREAK", "DROP" };
+                fprintf(stderr, "arr bar %u: %s %d\n", (unsigned)eng.arr_bar, SN[eng.arr_sec % 6], eng.arr_len);
+                last_n = eng.arr_n;
+            }
+            last_on = eng.arr_on;
+        }
         engine_block_reverb(&eng);
         if (cgb) CALLGRIND_DUMP_STATS_AT("rv");
         for (int p = 0; p < NPARTS; p++) { engine_block_part(&eng, p); if (cgb) CALLGRIND_DUMP_STATS_AT("part"); }

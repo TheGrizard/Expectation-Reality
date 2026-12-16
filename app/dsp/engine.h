@@ -27,7 +27,7 @@ typedef struct {
     uint32_t step;                       /* the next of its steps to deal */
     uint32_t s0;                         /* the step its pattern began on (a groove switched in at a loop's end: from there) */
     Svf lp[2], hp[2], floor[2]; float tone_now; int tone_cnt;
-    float gain, present, present_t; int drift_bars;
+    float gain, present, present_t;
     Drift fw, fe, fb;                    /* FLOW: its colours wandering */
     float fw_v, fe_v, fb_v;
     Drift fr, fd; float fr_v, fd_v;      /* (v1.8) FLOW: its reverb and delay sends breathing, gently */
@@ -92,7 +92,19 @@ struct Engine {
     float rpos, rlen, rnext; float lp_c, hp_c; Svf plp[2], php[2]; int pf_cnt;
     int pu_cap, pu_fwd, rec_since;       /* capturing forward: how much so far; the memory's clean run since it last froze */
     volatile int fill_want; uint32_t mfill_last;   /* the FILL key held (or held by OCT); the last beat it was looked at */
-    Pattern fpat[NPARTS]; uint32_t fill_from, fill_to, fill_n, afill_bar; uint8_t fill_shape;   /* a fill: the groove's variation, and when it plays */
+    Pattern fpat[NPARTS]; uint32_t fill_from, fill_to, fill_n, afill_bar; uint8_t fill_shape;
+    /* DRIFT (v1.14, the owner's): the kit arranging itself like a track, in blocks of bars. arr_sec the section playing
+     * (AR_*), arr_len its bars, arr_pos the bar in it, arr_n how many so far (their dice), arr_bar the bar last turned.
+     * Per part: what the section does to it (targets set as each bar begins; the filters and sends glided to them) */
+    uint8_t arr_on, arr_sec, arr_len, arr_pos, arr_nxt, arr_nlen; uint32_t arr_n, arr_bar;   /* (arr_nxt, arr_nlen: the
+                                                  * section after this one, chosen as this one begins: so a breakdown's
+                                                  * coming is known, and built up to) */
+    float arr_tone_t[NPARTS], arr_tone[NPARTS], arr_room_t[NPARTS], arr_room[NPARTS], arr_dly_t[NPARTS], arr_dly[NPARTS];
+    float arr_ent[NPARTS], arr_act[NPARTS]; uint8_t arr_out[NPARTS], arr_var[NPARTS];
+    float arr_size_t, arr_size, arr_fb_t, arr_fb; uint8_t arr_lfo;   /* (arr_lfo: how the reverb moves: 0 held, 1 a swell
+                                                  * rising through each bar, 2 breathing over two bars) */   /* (the room's size and the delay's feedback, the whole kit's: bigger and
+                                                  * longer into and through a breakdown) */   /* (arr_var: the section varies the
+                                                  * part's pattern, worked out as each step plays: no copy kept) */   /* a fill: the groove's variation, and when it plays */
     float fill_lift;                     /* (v1.8) a fill's push on the reverb and delay sends, glided in and out */
     float m_d, m_x, m_tgt, m_g, m_gt, m_wow, m_flt, m_lp[2]; int m_cnt;   /* TAPE MASH: the tape's delay, a catch, a dropout, wow, flutter */
     Shifter shf[2]; float crush_h, crush_v[2]; float kill_g; float frz; int swell_left, swell_len;

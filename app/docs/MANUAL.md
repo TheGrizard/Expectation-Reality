@@ -172,8 +172,33 @@ Hold **HOME** and turn K1 to K4 (they're also on GLO's first page):
     stays the anchor throughout: EVOLVE gives it accents, ghosts and hits that come and go on a cycle, but never
     pushes, rolls, drops, moves or rewrites it.
   - For an exact loop, keep CHAOS (MOTION) at 0 too: its rolls and skips are random whatever EVOLVE says.
-- **DRIFT**: the mixer. At 0 everything plays as set. Turned up, parts fade out for a few bars and come back (never
-  fewer than two playing).
+- **DRIFT**: the arranger: the kit plays itself like a track. At 0 everything plays as set. Turned up, it plays the
+  groove in sections locked to blocks of 8 and 16 bars (counted from where the groove began), each leading to the next
+  as a track does:
+  - **FULL**: the groove as it is; **VARY**: the groove a little changed (an extra ghost here, a weak hit left out, an
+    accent), the same way every time round for the section;
+  - **LIGHT**: stripped back, the hats and perc thinner and lighter;
+  - **BUILD** (8 bars, sometimes 16 in FLOORS): busier as it goes, extra notes, the filters opening upwards (a rising
+    high-pass), the reverb and delay sends and ENTROPY rising; it ends with a fill; a build always leads to a
+    **DROP**: everything back, a few extra notes, dry;
+  - **BREAK**: a breakdown: the kick out, the snare out or thinned, the hats darker, long echoes and the reverb
+    breathing in and out over two bars, the room growing and shrinking with it. Before one, the reverb (swelling
+    through each bar, more bar by bar, the room growing), the delay (its send and its feedback), ENTROPY and a
+    high-pass turn slowly up to full over its last 8 bars (the whole of a short section), with a riser of extra notes
+    in the last 4: the breakdown is built up to with the effects. Otherwise DRIFT adds no reverb but a one-bar wash
+    now and then; NEURO gets half as much, tight.
+
+  The kick is left alone except at the turn into a breakdown or a drop: in that last bar it drops out (most often) or
+  sits at one fixed high-pass, and in a breakdown it's out (high-passed when DRIFT only just reaches it). Every 4 bars
+  something marks the phrase's end: a delay throw, a reverb wash, an ENTROPY flare, a filter dip, the hats or the perc
+  out for a bar (now and then nothing), with a fill now and then at the end of 8 bars; the long sections move in
+  4-bar phrases, the hats and perc a little busier or lighter. The build-ups and marks are heard on FX SENDS DRY too:
+  DRIFT adds its own send, and grows the room and the echoes itself.
+  Which part it reaches, as it turns: its first quarter the hats alone, then the perc, then the snare, the last
+  quarter the kick too. It grows stronger as it turns, gentle at first; at 100, a full track. Each personality has its
+  own appetite for breakdowns (most in NEURO, the longest too, few in BRAINDANCE), from the owner's reference tracks.
+  A new groove starts its arrangement from the top. Through a breakdown and the bar before a drop the mix's leveller
+  holds still, so the breakdown stays quieter and the drop doesn't land hot.
 
 ## 7. Shaping a part: sound, groove, mix
 

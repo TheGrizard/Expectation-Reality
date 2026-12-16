@@ -43,7 +43,32 @@ Generative at its core, with macros across the main features, as After Images ha
   pitch (HitP pw/pb, MOOD's share taken out, feed every engine's pitches, resonances and pitch falls), and outside
   CLOUDS its lengthening is x1.15 at most for the snare, perc and hats, the open hat x2),
   ACTIVITY (density), EVOLVE (from the fixed loop, expectation, towards variation and evolving, reality), DRIFT (the
-  mixer: drum parts fading in and out over time; 0 keeps everything as set). Timing lives in MOTION's WARP.
+  arranger since v1.14, the owner's: the kit playing itself like a track; 0 keeps everything as set). Timing lives in MOTION's WARP.
+  DRIFT (v1.14, engine.c arr_*): sections locked to 8- and 16-bar blocks from the groove's start, FULL, VARY (a
+  deterministic per-step variation, no pattern copy: the engine's pool had no room), LIGHT, BUILD (ACTIVITY, a rising
+  high-pass through TONE, the sends and ENTROPY ramping; a fill on its last bar; the kick out for that bar), DROP,
+  BREAK (the kick out, the snare out or thinned, the hats darker, the sends up). The owner's, after the first demos:
+  the kick touched only at the turn into a breakdown or a drop (that last bar: out, 6 in 10, or a fixed high-pass,
+  TONE +0.25) and in a breakdown (out; high-passed if DRIFT barely reaches it), never otherwise (no extras, accents,
+  variations or ramps); the build-ups made with the effects: the next section chosen as one begins (arr_nxt), so before
+  a BREAK the reverb (+0.55), delay (+0.4) and ENTROPY (+0.5) ramp to full over its last 8 bars (all of a short one);
+  each 8-bar block's last bar marked (a delay throw, a reverb wash, an ENTROPY flare, or nothing). DRIFT's sends added
+  (heard on DRY), a drop's dryness scaled, capped at 1. The owner: "doesn't sound like much is going on", so v1.14 went
+  big: the room's size (arr_size, +0.55 before a breakdown, +0.5 in one) and the delay's feedback (arr_fb, up to 0.85)
+  moved too, glided; sends to +0.9/+0.7, a high-pass and a riser (ACTIVITY) in the build-up's last 4 bars; a mark every
+  4 bars (throw, wash, flare, filter dip, the hats or perc out for a bar), 4-bar phrases of busier or lighter hats and
+  perc in long sections, a last-beat fill now and then every 8 bars. Measured on 200 s renders: the loudness moving
+  ~6 dB (DRIFT 0: ~1), the stereo width ~7 dB (~1.5), the brightness 3x; CPU unchanged; then, the owner: "the reverb too much and not
+  modulated enough", "scale back NEURO's": no reverb added in LIGHT or held anywhere; the reverb moving (arr_lfo: a build
+  and the build-up to a breakdown swelling through each bar, 0.1-1.0 on the bar's saw; a breakdown breathing over two
+  bars, 0.15-1.0 on a cosine; the room's size with it; washes one bar), NEURO's DRIFT reverb halved; measured: the
+  wet share typically as at DRIFT 0 (+1-3 dB), swinging 14-19 dB beat to beat (5-13 at DRIFT 0); track rules (a build into a drop, a
+  breakdown into a build or a drop, after a drop the groove riding a while), each personality's weights (breakdowns from
+  the owner's tracks: the kick out in 3% of braindance bars, 8-10% of IMPLODE's and FUTURA's, 17% of NEURO's, NEURO's the
+  longest). Its reach: the hats from 0, the perc from 25, the snare from 50, the kick from 75 (arr_strength, its depth
+  x(0.3 + 0.7 DRIFT): the first quarter gentle, 100 a full track). The leveller and tilt hold through a breakdown and
+  the bar before a drop (else the drop landed hot on the limiter). Its own dice (seed, genre, section count). The render
+  tool's ARRLOG=1 logs the sections.
 - The LFO page keeps After Images' MOTION settings by name (LINK, WARP, FLOW, CHAOS), read for drums: LINK the
   parts (and After Images) answering each other, WARP swing and push/drag, FLOW slow drift of the sounds, CHAOS
   ratchets, skips and displacement (v1.8: FLOW also breathes the snare's, perc's and hats' reverb and delay sends, x(1 ± 0.5

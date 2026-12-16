@@ -146,7 +146,7 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     hp->engine = q->engine;
     hp->vel = clamp01(vel);
     hp->weight = clamp01((float)q->weight * 0.01f + (c - 0.45f) * 0.3f + P->fw_v);
-    hp->entropy = clamp01((float)q->entropy * 0.01f + P->fe_v);
+    hp->entropy = clamp01((float)q->entropy * 0.01f + P->fe_v + e->arr_ent[p]);   /* (DRIFT: a section's ENTROPY) */
     hp->bright = clamp01(0.88f - 0.7f * c + P->fb_v);
     int surgical = g->genre != GENRE_AMBIENT && p >= P_SNARE;
                                                  /* (FLOORS' perc and hats, v1.6: clean and surgical, MOOD's heavy end
@@ -281,6 +281,175 @@ static int evo_chance(Engine *e, uint32_t key, float prob, float fr)
     return (float)(mix32(key ^ e->g->seed * 0x9E3779B1u) >> 8) * (1.0f / 16777216.0f) < prob;
 }
 
+/* ------------------------------------------------------------------ DRIFT: the arrangement (v1.14)
+ * The owner's: as DRIFT turns up, the kit plays itself like a track, in blocks of 8 and 16 bars counted from where the
+ * groove began: FULL, VARY (the groove a little changed), LIGHT (stripped back), BUILD (busier, the filters opening
+ * upwards, the sends rising, a fill to end it and, the kick in reach, a bar without it), DROP (everything back, a few
+ * extra notes, dry) and BREAK (a breakdown: the kick out, the snare out or thinned, the hats and perc darker, the
+ * sends up). Its reach: the first quarter the hats alone, then the perc, the snare, the kick; its strength rising with
+ * it, gentle at first, at 100 a full track. Which section follows which: track rules (a build always into a drop, a
+ * breakdown into a build or straight back), each personality its own appetite for breakdowns (measured on the owner's
+ * tracks: the kick out in 3% of the braindance and electro bars, 8-10% of IMPLODE's and FUTURA's, 17% of NEURO's,
+ * its breakdowns the longest). Its own dice (the groove's seed and the section's count): nothing else shifts */
+enum { AR_FULL, AR_VARY, AR_LIGHT, AR_BUILD, AR_BREAK, AR_DROP };
+static float arr_strength(const Groove *g, int p)
+{
+    static const float START[NPARTS] = { 0.75f, 0.5f, 0.25f, 0.0f };   /* (the hats first, the kick last) */
+    float D = (float)g->drift * 0.01f;
+    return clamp01((D - START[p]) * 4.0f) * (0.3f + 0.7f * D);
+}
+static uint32_t arr_hash(const Engine *e, uint32_t k)
+{
+    uint32_t h = e->g->seed ^ (e->arr_n * 2654435761u) ^ (k * 0x9e3779b9u) ^ ((uint32_t)e->g->genre << 24);   /* (well mixed: every bit of
+                                                  * it usable; each personality its own) */
+    h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h;
+}
+/* the section to follow s, and its length: track rules, each personality's weights */
+static void arr_choose(Engine *e, int s, uint8_t *sec, uint8_t *len)
+{
+    int gn = e->g->genre < NUM_GENRES ? e->g->genre : 0, n;
+    uint32_t h = arr_hash(e, 1); e->arr_n++;
+    static const uint8_t W[NUM_GENRES][5] = { { 3, 4, 1, 3, 1 }, { 3, 3, 2, 3, 2 }, { 3, 2, 3, 2, 1 }, { 3, 3, 2, 2, 2 }, { 2, 3, 1, 3, 2 }, { 2, 2, 1, 3, 3 } };
+    if (s == AR_BUILD) n = AR_DROP;
+    else if (s == AR_BREAK) n = h % 4u ? AR_BUILD : AR_DROP;
+    else if (s == AR_LIGHT) n = h % 2u ? AR_BUILD : AR_FULL;
+    else {
+        uint8_t w[5]; for (int k = 0; k < 5; k++) w[k] = W[gn][k];
+        if (s == AR_DROP) { w[AR_FULL] += 2; w[AR_BUILD] = (uint8_t)(w[AR_BUILD] / 2); }   /* (after a drop: the groove rides a
+                                                  * while before another build) */
+        int t = 0; for (int k = 0; k < 5; k++) t += w[k];
+        int u = (int)(h % (uint32_t)t); n = 0; while (u >= w[n]) u -= w[n++];
+    }
+    int l;
+    switch (n) {
+    case AR_FULL: l = (h >> 8) % 3u == 0u ? 32 : 16; break;
+    case AR_LIGHT: l = (h >> 8) & 1u ? 16 : 8; break;
+    case AR_BUILD: l = gn == GENRE_TECHNO && (h >> 8) % 3u == 0u ? 16 : 8; break;
+    case AR_BREAK: l = gn == GENRE_DNB ? ((h >> 8) & 1u ? 16 : 8) : gn == GENRE_IDM ? ((h >> 8) & 1u ? 8 : 4) : ((h >> 8) % 3u == 0u ? 4 : 8); break;
+    default: l = 16; break;
+    }
+    *sec = (uint8_t)n; *len = (uint8_t)l;
+}
+static void arr_next(Engine *e)
+{
+    e->arr_sec = e->arr_nxt; e->arr_len = e->arr_nlen; e->arr_pos = 0;
+    arr_choose(e, e->arr_sec, &e->arr_nxt, &e->arr_nlen);
+    /* the variation this section plays (VARY, now and then a DROP): each part's pattern a little changed, the same way
+     * every time round for the section's length (deal_step: an extra ghost, a weak hit left out, an accent). Never the
+     * kick: it holds the groove */
+    uint32_t h = arr_hash(e, 3);
+    for (int p = 0; p < NPARTS; p++) e->arr_var[p] = p != P_KICK && (e->arr_sec == AR_VARY || (e->arr_sec == AR_DROP && (h >> 12) & 1u)) && arr_strength(e->g, p) >= 0.3f;
+}
+/* each bar, as it begins: what the section does to each part. The owner's (v1.14): the kick left alone but at the turn
+ * into a break (its last bar before a breakdown or a drop, and the breakdown itself): out, or at one fixed high-pass;
+ * the build-ups made with the effects, big: before a breakdown the reverb (its sends and its size), the delay (its sends
+ * and feedback), ENTROPY and a rising high-pass turning slowly up to full (over the last 8 bars of a long section, the
+ * whole of a short one), a riser of extra notes in its last 4; something every 4 bars: a delay throw, a reverb wash, an
+ * ENTROPY flare, a filter dip, a part out for a bar; the long sections moving in 4-bar phrases */
+static void arr_bar(Engine *e, uint32_t bar)
+{
+    Groove *g = e->g;
+    for (int p = 0; p < NPARTS; p++) { e->arr_tone_t[p] = e->arr_room_t[p] = e->arr_dly_t[p] = e->arr_ent[p] = e->arr_act[p] = 0; e->arr_out[p] = 0; }
+    e->arr_size_t = e->arr_fb_t = 0;
+    if (g->drift == 0) { e->arr_on = 0; for (int p = 0; p < NPARTS; p++) e->arr_var[p] = 0; return; }
+    uint32_t rb = bar - e->loop0 / BAR;           /* (bars since the groove began) */
+    if (!e->arr_on) {                             /* (DRIFT turned up, or a new groove: a FULL section to the next 8-bar line
+                                                  * and one more block, so the sections fall on the track's blocks) */
+        e->arr_on = 1; e->arr_sec = AR_FULL; e->arr_len = (uint8_t)(16u - rb % 8u); e->arr_pos = 0;
+        for (int p = 0; p < NPARTS; p++) e->arr_var[p] = 0;
+        arr_choose(e, AR_FULL, &e->arr_nxt, &e->arr_nlen);
+    } else if (++e->arr_pos >= e->arr_len) arr_next(e);
+    float D = (float)g->drift * 0.01f, r = (float)(e->arr_pos + 1) / (float)e->arr_len;
+    int left = e->arr_len - e->arr_pos, last = left == 1, sec = e->arr_sec, nxt = e->arr_nxt, pos = e->arr_pos;
+    int to_break = nxt == AR_BREAK, into = last && (nxt == AR_BREAK || nxt == AR_DROP);
+    int lead = e->arr_len >= 16 ? 8 : e->arr_len;  /* (the build-up into a breakdown: its last 8 bars, or the whole of a short section) */
+    float ru = to_break && left <= lead ? (float)(lead - left + 1) / (float)lead : 0.0f;
+    float sg = arr_strength(g, P_HATS);           /* (the room's and delay's share: from DRIFT's first turn) */
+    /* every 4 bars, on the phrase's last bar (not building up to a breakdown, nor in a build or a breakdown): a delay
+     * throw, a reverb wash, an ENTROPY flare, a filter dip, the hats or the perc out for the bar, or nothing (1 in 6) */
+    int mark = !to_break && sec != AR_BUILD && sec != AR_BREAK && (pos + 1) % 4 == 0 ? (int)((arr_hash(e, 11 + (uint32_t)pos) >> 20) % 6u) : -1;
+    /* a long FULL, VARY or DROP moving in 4-bar phrases: the hats and perc a little busier or lighter, phrase by phrase */
+    uint32_t ph = arr_hash(e, 31 + (uint32_t)(pos / 4));
+    float phrase = (sec == AR_FULL || sec == AR_VARY || sec == AR_DROP) && pos >= 4 ? ((int)(ph % 3u) - 1) * 0.3f : 0.0f;
+    uint32_t kh = arr_hash(e, 17);                /* (the kick at the turn: out, or high-passed) */
+    for (int p = 0; p < NPARTS; p++) {
+        float s = arr_strength(g, p);
+        if (s <= 0) continue;
+        if (p == P_KICK) {                        /* (the kick: out or high-passed at the turn into a breakdown or a drop, and
+                                                  * through a breakdown; otherwise as set) */
+            if (sec == AR_BREAK || into) { if (s > 0.5f && (sec == AR_BREAK || (kh >> 8) % 10u < 6u)) e->arr_out[p] = 1; else e->arr_tone_t[p] = 0.25f; }
+            continue;
+        }
+        if (p >= P_PERC) e->arr_act[p] = phrase * s * (p == P_HATS ? 1.0f : 0.7f);
+        switch (sec) {
+        case AR_VARY: e->arr_act[p] += 0.1f * s; e->arr_ent[p] = 0.1f * s; break;
+        case AR_LIGHT:
+            e->arr_act[p] = -0.6f * s;
+            if (p >= P_PERC) e->arr_tone_t[p] = 0.25f * s;
+            if (p == P_SNARE) { if (s > 0.6f) e->arr_out[p] = 1; else e->arr_tone_t[p] = -0.2f * s; }
+            break;
+        case AR_BUILD: {                          /* (busier and brighter, the room growing, to a fill: into the drop) */
+            static const float ACT[NPARTS] = { 0, 0.8f, 0.6f, 0.8f }, TONE[NPARTS] = { 0, 0.42f, 0.42f, 0.4f };
+            e->arr_act[p] = ACT[p] * r * s; e->arr_tone_t[p] = TONE[p] * r * s;
+            e->arr_room_t[p] = 0.45f * r * s; e->arr_dly_t[p] = 0.5f * r * s; e->arr_ent[p] = 0.4f * r * s;
+            break; }
+        case AR_BREAK:                            /* (the kick out, the snare out or thinned, the hats darker, a big room and
+                                                  * long echoes) */
+            if (p == P_SNARE) { if (s > 0.6f) e->arr_out[p] = 1; else e->arr_act[p] = -0.5f * s; }
+            else { e->arr_act[p] = p == P_PERC ? -0.15f * s : 0.0f; e->arr_tone_t[p] = (p == P_PERC ? -0.15f : -0.22f) * s; }
+            e->arr_room_t[p] = 0.5f * s; e->arr_dly_t[p] = 0.5f * s; e->arr_ent[p] = 0.25f * s;
+            break;
+        case AR_DROP:
+            if (pos < 8) e->arr_act[p] += 0.2f * s;   /* (a few extra notes, the first half) */
+            e->arr_room_t[p] = -0.5f * s; e->arr_dly_t[p] = -0.4f * s; e->arr_ent[p] = 0.05f * s;
+            break;
+        default: break;
+        }
+        if (ru > 0) {                             /* (before a breakdown: the reverb, delay, ENTROPY and a high-pass slowly up
+                                                  * to full; the last 4 bars a riser of extra notes) */
+            e->arr_room_t[p] = fm_maxf(e->arr_room_t[p], 0.75f * ru * s);
+            e->arr_dly_t[p] = fm_maxf(e->arr_dly_t[p], (p == P_HATS ? 0.45f : 0.7f) * ru * s);
+            e->arr_ent[p] = fm_maxf(e->arr_ent[p], 0.6f * ru * s);
+            e->arr_tone_t[p] = fm_maxf(e->arr_tone_t[p], 0.3f * ru * s);
+            if (left <= 4) e->arr_act[p] = fm_maxf(e->arr_act[p], (p == P_PERC ? 0.5f : 0.7f) * (float)(5 - left) / 4.0f * s);
+        }
+        switch (mark) {                           /* (the phrase's changeover marked) */
+        case 0: if (p != P_HATS) e->arr_dly_t[p] = fm_maxf(e->arr_dly_t[p], 0.8f * s); break;   /* a delay throw */
+        case 1: if (p != P_PERC) e->arr_room_t[p] = fm_maxf(e->arr_room_t[p], 0.6f * s); break;   /* a reverb wash */
+        case 2: e->arr_ent[p] = fm_maxf(e->arr_ent[p], 0.5f * s); break;   /* an ENTROPY flare */
+        case 3: if (p >= P_PERC) e->arr_tone_t[p] = -0.3f * s; break;   /* a filter dip */
+        case 4: if (p == (int)(P_PERC + (ph >> 4) % 2u) && s > 0.4f) e->arr_out[p] = 1; break;   /* the hats or perc out for a bar */
+        default: break;
+        }
+    }
+    /* the room's size and the delay's feedback (the whole kit's): bigger, longer echoes into and through a breakdown and a
+     * build, on a wash or a throw; back for the drop */
+    {
+        float sz = 0, fb = 0;
+        if (sec == AR_BREAK) { sz = 0.45f; fb = 0.35f; }
+        else if (sec == AR_BUILD) { sz = 0.3f * r; fb = 0.25f * r; }
+        else if (sec == AR_LIGHT) fb = 0.1f;
+        if (ru > 0) { sz = fm_maxf(sz, 0.45f * ru); fb = fm_maxf(fb, 0.45f * ru); }
+        if (mark == 1) sz = fm_maxf(sz, 0.35f);
+        if (mark == 0) fb = fm_maxf(fb, 0.4f);
+        float rv = g->genre == GENRE_DNB ? 0.5f : 1.0f;   /* (NEURO: half the reverb, the owner's: tight) */
+        e->arr_size_t = sz * sg * rv; e->arr_fb_t = fb * sg;
+        for (int p = 0; p < NPARTS; p++) if (e->arr_room_t[p] > 0) e->arr_room_t[p] *= rv;
+        /* the reverb moving, not held (the owner: too much, not modulated enough): a breakdown breathing in and out over
+         * two bars; a build, and the build-up to a breakdown, swelling through each bar and falling back at the next;
+         * a wash, one bar, as it is */
+        e->arr_lfo = (uint8_t)(sec == AR_BREAK ? 2 : (sec == AR_BUILD || ru > 0) ? 1 : 0);
+    }
+    /* the section's last bar: a fill (always into a drop; at a FULL's or VARY's end, now and then), the whole bar at DRIFT's
+     * top half, its last beat below; the end of each 8 bars in a long section, now and then a last beat's fill */
+    if (!(e->fill_to > bar * BAR)) {
+        if (last && (sec == AR_BUILD || ((sec == AR_FULL || sec == AR_VARY) && nxt != AR_BREAK && (arr_hash(e, 7 + bar) >> 20) % 100u < (uint32_t)(60.0f * D))))
+            fill_start(e, D > 0.5f && sec == AR_BUILD ? bar * BAR : bar * BAR + 3u * TPB, (bar + 1u) * BAR);
+        else if (!last && (pos + 1) % 8 == 0 && !to_break && sec != AR_BREAK && (arr_hash(e, 9 + bar) >> 20) % 100u < (uint32_t)(40.0f * D))
+            fill_start(e, bar * BAR + 3u * TPB, (bar + 1u) * BAR);
+    }
+}
+
 static void deal_step(Engine *e, int p, uint32_t s)
 {
     Part *P = &e->P[p]; Groove *g = e->g; Pattern *pt = &P->pat;
@@ -289,6 +458,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
     {   /* the fills by themselves: the last beat of every 8 bars (every 4, EVOLVE well up), now and then, decided as the bar
          * begins; then, in a fill, the groove's variation in place of the pattern */
         float Ef = (float)g->evolve * 0.01f;
+        if (bar != e->arr_bar) { e->arr_bar = bar; arr_bar(e, bar); }   /* (DRIFT's arrangement: as each bar begins) */
         if (bar != e->afill_bar) {
             e->afill_bar = bar;
             if (g->evolve >= 30 && (bar % 8u == 7u || (Ef > 0.6f && bar % 4u == 3u))
@@ -318,6 +488,15 @@ static void deal_step(Engine *e, int p, uint32_t s)
         if (vp > 0 && ls2 < len && evo_chance(e, evo_key(p, ls >> 1, cyc, 1), vp, fr)) ls = ls2;
     }
     const Step *st = &pt->s[ls];
+    Step vst;
+    if (e->arr_var[p] && !infill) {               /* (DRIFT: the section's variation, the same at this step every time round) */
+        uint32_t vh = arr_hash(e, 1000u + (uint32_t)p * 64u + (uint32_t)ls), u = (vh >> 8) % 100u;
+        vst = *st;
+        if (vst.lvl < 60 && u < 10) { vst.lvl = 150; vst.vel = (uint8_t)(40 + (vh >> 16) % 25u); vst.ct = C_NONE; }   /* (an extra note) */
+        else if (vst.lvl >= 60 && vst.lvl < 170 && u < 18) vst.lvl = 0;   /* (a weak hit left out) */
+        else if (vst.lvl >= 170 && u < 15 && !vst.ct) { vst.ct = C_ACCENT; vst.ca = 18; }   /* (an accent) */
+        st = &vst;
+    }
     /* ACTIVITY: at 0 stripped back (each part's very strongest hits: the kick's, the snare's backbeat, a perc or hat or
      * two), more coming in as it rises, to a full but never frantic groove at 100 (what 40 was in v0.2); After Images
      * busier: busier */
@@ -341,7 +520,8 @@ static void deal_step(Engine *e, int p, uint32_t s)
         int core_n = (int)((float)len * CORE[gn][p] / spb16 + 0.5f); if (core_n < 1) core_n = 1;
         int above = 0, hits = 0;
         for (int k = 0; k < len; k++) { if (pt->s[k].lvl > st->lvl) above++; if (pt->s[k].lvl >= 60) hits++; }
-        float frac = clampf(A * FRAC[gn][p] + ((float)g->p[p].density - 50.0f) * 0.006f + L * 0.2f * clamp01((e->ai_act - 4.0f) / 16.0f), 0.0f, 1.0f);
+        float frac = clampf(A * FRAC[gn][p] + ((float)g->p[p].density - 50.0f) * 0.006f + L * 0.2f * clamp01((e->ai_act - 4.0f) / 16.0f) + e->arr_act[p], 0.0f, 1.0f);   /* (DRIFT:
+                                                  * a section's extra notes, or fewer) */
         int allowed = core_n + (int)((float)(hits > core_n ? hits - core_n : 0) * frac + 0.5f);
         if (infill && (p == P_PERC || p == P_HATS)) {   /* (a fill: the perc and hats busier, more of their own pattern's
                                                          * steps, on the sixteenths, never rolled; or, ACTIVITY up, back
@@ -401,6 +581,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
     if (p == P_PERC && e->ai_light_new && L > 0 && on16) {
         e->ai_light_new = 0;
         if (rng_chance(&e->rng, L * 0.7f) && e->ai_light >= 0) {   /* LIGHT's melody answered, an eighth later, an octave up */
+            if (e->arr_out[p]) return;
             HitP hp; make_hit(e, P_PERC, 0.35f, 0, 0, &hp);
             hp.note = (float)(e->ai_light % 12 + 48) + (float)g->p[P_PERC].pitch;
             push_ev(P, t0, 48.0f, &hp, hit_pan(e, p), 0);
@@ -449,6 +630,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
         e->kick_in_bar++; e->kick_last = t0;
         e->kick_ticks[e->kick_n++ & 7] = t0;
     }
+    if (e->arr_out[p]) return;                    /* (DRIFT: the part out for the section: a breakdown) */
     HitP hp; make_hit(e, p, vel, pitch, alt, &hp);
     if (infill && e->fill_add && (p == P_PERC || p == P_HATS)) hp.decay *= 0.4f;   /* (a fill that adds: the perc and hats
                                                   * short, a staccato burst, not long hits piling up: at MOOD 0 they rang
@@ -466,7 +648,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
 static void bar_turned(Engine *e, uint32_t bar)
 {
     Groove *g = e->g;
-    float E = (float)g->evolve * 0.01f, D = (float)g->drift * 0.01f;
+    float E = (float)g->evolve * 0.01f;
     /* EVOLVE past 50: the patterns rewrite themselves, a step at a time (SAVE keeps how far): free-flowing, never
      * coming back; just past 50 one every eight bars or so, at full every bar */
     if (E > 0.505f && rng_chance(&e->rng, 0.12f + 0.88f * clamp01((E - 0.5f) * 2.0f))) {
@@ -475,19 +657,6 @@ static void bar_turned(Engine *e, uint32_t bar)
         PartP *q = &g->p[p];
         if (q->muts < 999u) { pattern_mutate(&e->P[p].pat, g, p, q->muts); q->muts++; e->P[p].sig = sig_of(g, p); e->mutated++; }
     }
-    /* DRIFT: parts fading out and back, a few bars at a time (never fewer than two playing) */
-    static const float OUT[NPARTS] = { 0.25f, 0.3f, 0.5f, 0.45f };
-    int in = 0;
-    for (int p = 0; p < NPARTS; p++) {
-        Part *P = &e->P[p];
-        if (D <= 0) { P->present_t = 1.0f; P->drift_bars = 0; continue; }
-        if (--P->drift_bars <= 0) {
-            P->drift_bars = 2 + rng_int(&e->rng, 7);
-            P->present_t = rng_chance(&e->rng, D * OUT[p]) ? 0.0f : 1.0f;
-        }
-        in += P->present_t > 0.5f;
-    }
-    for (int p = 0; in < 2 && p < NPARTS; p++) if (e->P[p].present_t < 0.5f) { e->P[p].present_t = 1.0f; in++; }
     (void)bar;
 }
 
@@ -518,6 +687,7 @@ static void groove_switch(Engine *e, uint32_t at)
         P->step = P->s0 = (at + tps - 1u) / tps; P->remap = 0;
     }
     e->loop0 = at; e->fill_from = e->fill_to = 0;
+    e->arr_on = 0; for (int p = 0; p < NPARTS; p++) e->arr_var[p] = 0;   /* (DRIFT: a new groove, its arrangement anew) */
     e->pend_on = 0; e->swaps++;
 }
 
@@ -538,6 +708,7 @@ void engine_block_begin(Engine *e, int nsub)
     if (e->shed != e->shed_seen) { e->shed_seen = e->shed; e->gov = fm_maxf(0.3f, e->gov * 0.8f); }
     if (e->sync_req) {
         e->sync_req = 0; e->tick = 0; e->frac = 0; e->clk_tick = 0; e->last_bar = 0; e->fill_from = e->fill_to = 0; e->afill_bar = 0xFFFFFFFFu;
+        e->arr_bar = 0xFFFFFFFFu; e->arr_on = 0;   /* (DRIFT: its arrangement from the top) */
         for (int p = 0; p < NPARTS; p++) { e->P[p].step = 0; e->P[p].s0 = 0; e->P[p].nq = 0; e->P[p].remap = 0; }
         e->loop0 = 0;
     }
@@ -569,6 +740,21 @@ void engine_block_begin(Engine *e, int nsub)
         P->fb_v = drift_step(&P->fb, &e->rng, dt) * F * 0.2f;
         P->fr_v = drift_step(&P->fr, &P->srng, dt) * F * 0.5f;   /* (v1.8: the sends, at FLOW 100 half again either way) */
         P->fd_v = drift_step(&P->fd, &P->srng, dt) * F * 0.5f;
+    }
+    {   /* DRIFT: the sections' filters and sends glided to their targets over about a beat (the tone itself glided per
+         * sample further on, the sends per sample) */
+        float ka = 1.0f - fm_expf(-dt * fm_maxf(e->bpm, 30.0f) / 60.0f);
+        float rm = 1.0f;                          /* (the reverb's movement: arr_lfo) */
+        float b4 = e->beat * 0.25f, b8 = e->beat * 0.125f;
+        if (e->arr_on && e->arr_lfo == 1) rm = 0.1f + 0.9f * (b4 - fm_floorf(b4));
+        else if (e->arr_on && e->arr_lfo == 2) rm = 0.15f + 0.85f * (0.5f - 0.5f * fm_cosf((b8 - fm_floorf(b8)) * 6.2831853f));
+        for (int p = 0; p < NPARTS; p++) {
+            e->arr_tone[p] += (e->arr_tone_t[p] - e->arr_tone[p]) * ka; if (fm_fabsf(e->arr_tone[p]) < 1e-4f && e->arr_tone_t[p] == 0) e->arr_tone[p] = 0;
+            e->arr_room[p] += ((e->arr_room_t[p] > 0 ? e->arr_room_t[p] * rm : e->arr_room_t[p]) - e->arr_room[p]) * ka;
+            e->arr_dly[p] += (e->arr_dly_t[p] - e->arr_dly[p]) * ka;
+        }
+        e->arr_size += (e->arr_size_t * rm - e->arr_size) * ka * 0.5f; e->arr_fb += (e->arr_fb_t - e->arr_fb) * ka;   /* (the room's size
+                                                  * over about two beats) */
     }
     e->ai_act *= fm_expf(-dt / 1.5f);
     for (int p = 0; p < NPARTS; p++) if (e->off_left[p] && --e->off_left[p] == 0 && e->midi) e->midi(0x08u | (0x80u | e->midi_ch) << 8 | (uint32_t)e->off_note[p] << 16);
@@ -700,7 +886,7 @@ void engine_block_part(Engine *e, int p)
         P->nq -= P->nat; P->nat = 0;
     }
     /* TONE (the DJ filter), the level, DRIFT's presence: every sample glided */
-    float tone_t = clamp01((float)q->tone * 0.01f + P->tone_rnd), lv = (float)q->level * 0.01f, gain_t = e->mute[p] ? 0.0f : lv * fm_sqrtf(lv) * 1.15f;
+    float tone_t = clamp01((float)q->tone * 0.01f + P->tone_rnd + e->arr_tone[p]), lv = (float)q->level * 0.01f, gain_t = e->mute[p] ? 0.0f : lv * fm_sqrtf(lv) * 1.15f;
     float kt = glide_k(P->tone_rnd != 0 ? 0.006f : 0.03f), kg = glide_k(0.02f), kp = glide_k(60.0f / fm_maxf(e->bpm, 30.0f));
     float pk = 0;
     {   /* a silent part (no voice, its filters died away): nothing to filter, its glides simply arrive */
@@ -974,7 +1160,7 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
     float fxon = e->clean ? 0.0f : 1.0f;      /* (OUTPUT CLEAN: the four bus effects glide out, as their amounts do) */
     /* the reverb's and delay's returns at a set level (each part's sends say how much goes in); REVERB SIZE its length;
      * COMP AMOUNT and PAN AMOUNT as they were */
-    float size = (float)g->room * 0.01f;
+    float size = fm_minf(1.0f, (float)g->room * 0.01f + e->arr_size);   /* (DRIFT: a bigger room into and through a breakdown) */
     float t_room = fxon, t_dly = 0.8f * fxon, t_comp = (float)g->comp * 0.01f * fxon, t_pan = (float)g->pan * 0.01f * fxon;
     float sc_att = glide_k(0.002f), sc_rel = glide_k(0.12f), kk = glide_k(0.005f);
     float scmp[NPARTS], sroom[NPARTS], sdly[NPARTS], span[NPARTS], pgt[NPARTS];
@@ -993,7 +1179,12 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
         scmp[p] = (float)q->s_comp * 0.01f;
         sroom[p] = (float)q->s_room * 0.01f;      /* (the kick's too: dry unless you send it) */
         sdly[p] = (float)q->s_delay * 0.01f;
-        if (p != P_KICK) { sroom[p] *= (1.0f + e->P[p].fr_v) * (1.0f + 0.6f * e->fill_lift); sdly[p] *= (1.0f + e->P[p].fd_v) * (1.0f + 0.8f * e->fill_lift); }   /* (v1.8: FLOW breathing the
+        if (p != P_KICK) {
+            float ar = e->arr_room[p], ad = e->arr_dly[p];   /* (DRIFT: a section's sends: up, added, so a build-up is heard on
+                                                  * DRY too; down (a drop's dryness), scaled) */
+            sroom[p] = fm_minf(1.0f, sroom[p] * (1.0f + e->P[p].fr_v) * (1.0f + 0.6f * e->fill_lift) * (ar < 0 ? 1.0f + ar : 1.0f) + (ar > 0 ? ar : 0.0f));
+            sdly[p] = fm_minf(1.0f, sdly[p] * (1.0f + e->P[p].fd_v) * (1.0f + 0.8f * e->fill_lift) * (ad < 0 ? 1.0f + ad : 1.0f) + (ad > 0 ? ad : 0.0f));
+        }   /* (v1.8: FLOW breathing the
                                                   * snare's, perc's and hats' reverb and delay sends, gently, round what
                                                   * they're set to: a part not sent stays dry; the kick, the anchor, as set) */
         span[p] = (float)q->s_pan * 0.01f;
@@ -1022,6 +1213,7 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
     if (g->delay_t != e->dly_t_now) { e->dly_dip -= (float)n / (0.02f * SR); if (e->dly_dip <= 0) { e->dly_dip = 0; e->dly_t_now = g->delay_t; } }
     else if (e->dly_dip < 1.0f) e->dly_dip = fm_minf(1.0f, e->dly_dip + (float)n / (0.02f * SR));
     float dfb = fm_minf(0.92f, (float)g->dfb * 0.0092f), want = dly_samples(e, g->dtime);
+    dfb = fm_maxf(dfb, fm_minf(0.85f, dfb + e->arr_fb));   /* (DRIFT: longer echoes into and through a breakdown, 0.85 at most) */
     float sm_t = g->comp_t == CT_SMASH ? 1.0f : 0.0f;
     float bps = e->bpm / 60.0f;
     float c_att = glide_k(0.003f), c_rel = glide_k(0.15f), c_g = glide_k(0.004f);
@@ -1287,7 +1479,10 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             float h = m - e->tl_hi; slo += e->tl_lo * e->tl_lo; shi += h * h;
         }
         float bs = (float)n / SR;
-        if (e->playing) {
+        /* (DRIFT, v1.14: held through a breakdown and the bar before a drop, measuring and all, so the quiet, kick-less
+         * section isn't turned up and the drop doesn't land hot on the limiter) */
+        int lev_hold = e->arr_on && (e->arr_sec == AR_BREAK || e->arr_out[P_KICK]);
+        if (e->playing && !lev_hold) {
             e->tl_elo += (slo / (float)n - e->tl_elo) * (bs / 5.0f); e->tl_ehi += (shi / (float)n - e->tl_ehi) * (bs / 5.0f);
             if (e->tl_elo > 1e-9f && e->tl_ehi > 1e-9f) {
                 float now_db = 10.0f * 0.30103f * fm_log2f(e->tl_ehi / e->tl_elo);
@@ -1308,9 +1503,9 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             ss += outL[i] * outL[i] + outR[i] * outR[i];
         }
         e->tl_g = g1;
-        e->lev_ss += (ss / (2.0f * (float)n) - e->lev_ss) * (bs / 4.0f);
+        if (!lev_hold) e->lev_ss += (ss / (2.0f * (float)n) - e->lev_ss) * (bs / 4.0f);
         float lg0 = e->lev_g > 0 ? e->lev_g : 1.0f, lg1 = lg0;
-        if (e->lev_ss > 1e-6f && e->playing) {   /* (stopped: held, so fading tails aren't lifted) */
+        if (e->lev_ss > 1e-6f && e->playing && !lev_hold) {   /* (stopped: held, so fading tails aren't lifted) */
             float lw = clampf(BAL_RMS * fm_rsqrtf(e->lev_ss), 0.5f, 2.0f);
             lg1 = lg0 + (lw - lg0) * (bs / 3.0f);
         }
