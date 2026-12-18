@@ -24,6 +24,8 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
   has FLOORS (pounding techno: four on the floor, a clap on two and four, driving perc and hats), CLOUDS (ambient: a soft, sparse micro groove),
   IMPLODE (cloud rap and lo-fi hip hop: boom-bap, long 808 booms), FUTURA (nu skool breaks: a breakbeat, ghosts and
   rolls, often half-time, dubstep) and NEURO (neurofunk drum and bass at 172: a two-step or half-time, tight and crushed, with rolling snare fills).
+- **In key.** KEY and SCALE tune the whole kit: the kick deep on the root or fifth, the snare and tonal hats on the
+  scale, the perc playing its notes; each part's PITCH tweaks it from there and shows the note.
 - **Polymeters.** The kick and snare hold the bar; the perc and hats loop on odd lengths (5, 7, 11, 13 ...), drifting
   against it and meeting again.
 - **Generators.** A groove map that blends half-time, 2-step, electro and broken grooves; Euclidean rhythms; Turing

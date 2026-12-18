@@ -4,6 +4,64 @@
  * RAMP samples, and a voice taken for another fades out over 3 ms: no clicks. */
 #include "drums.h"
 
+/* each engine's own note (drums.h): measured, the settled body (the kick 30-150 ms in, the snare 4-60, the perc 4-80, the
+ * hats 2-30 ms), fitted across WEIGHT and brightness (FM KICK, CRACK and FM PERC on their fundamentals, their harmonics and
+ * noise snaps left out; SPRING checked through the kit); no note, 0, left as they are: the clap, brush, snap, BENT, the
+ * noisy hats, CLICK (a fixed click, whatever the note), FM HAT (inharmonic) and FOLEY (wood, no steady pitch) */
+const float ENGINE_TUNE[NUM_ENGINES][4] = {
+    { 1, -25.22f, -1.76f, 9.51f },   /* MEMBRANE */
+    { 1, -21.90f, 0.25f, 12.37f },   /* BOX */
+    { 1, -25.38f, -1.39f, 7.70f },   /* FM KICK */
+    { 1, -3.59f, -0.04f, 7.13f },   /* WIRES */
+    { 1, -5.57f, -0.00f, -0.00f },   /* GRAIN */
+    { 1, -8.56f, -0.00f, -0.00f },   /* CRACK */
+    { 1, -0.01f, 0.00f, -0.00f },   /* MATERIAL */
+    { 1, 0.06f, -0.15f, -0.05f },   /* FM PERC */
+    { 1, 11.83f, 0.00f, 0.21f },   /* STRING */
+    { 0, 0.00f, 0.00f, 0.00f },   /* METAL */
+    { 0, 0.00f, 0.00f, 0.00f },   /* DUST */
+    { 0, 0.00f, 0.00f, 0.00f },   /* DIGITAL */
+    { 1, -25.98f, -4.78f, 5.43f },   /* 808 */
+    { 0, 0.00f, 0.00f, 0.00f },   /* CLAP */
+    { 0, 0.00f, 0.00f, 0.00f },   /* VOX */
+    { 0, 55.67f, -7.78f, 13.61f },   /* CLICK */
+    { 0, 7.36f, -9.35f, -0.03f },   /* FOLEY */
+    { 0, 0.00f, 0.00f, 0.00f },   /* BENT */
+    { 1, -25.01f, -5.29f, 7.84f },   /* PING */
+    { 1, -25.92f, -2.29f, 7.13f },   /* FOLD */
+    { 1, -25.20f, -2.62f, 6.51f },   /* TAPE */
+    { 1, -23.38f, -6.09f, 5.93f },   /* THUD */
+    { 1, -27.11f, -3.25f, 6.15f },   /* RUMBLE */
+    { 1, 11.13f, 0.26f, 5.42f },   /* RIM */
+    { 0, 0.00f, 0.00f, 0.00f },   /* SNAP */
+    { 0, 0.00f, 0.00f, 0.00f },   /* BRUSH */
+    { 1, -1.61f, -3.86f, 5.84f },   /* SYNTH */
+    { 1, -2.03f, 0.00f, 4.69f },   /* SPRING */
+    { 1, 6.58f, -6.43f, 0.00f },   /* BLOCK */
+    { 1, 4.17f, -7.99f, -0.00f },   /* TABLA */
+    { 1, 6.74f, -9.22f, -0.00f },   /* HAND */
+    { 1, 8.36f, -8.11f, -0.00f },   /* TINE */
+    { 1, 13.98f, -9.11f, -0.00f },   /* BOTTLE */
+    { 0, 0.00f, 0.00f, 0.00f },   /* SHAKER */
+    { 0, 50.02f, -4.93f, 7.60f },   /* FM HAT */
+    { 0, 0.00f, 0.00f, 0.00f },   /* AIR */
+    { 0, 0.00f, 0.00f, 0.00f },   /* CHIP */
+    { 0, 0.00f, 0.00f, 0.00f },   /* FOIL */
+    { 1, -25.68f, -3.69f, 4.28f },   /* PUNCH */
+    { 1, -5.52f, -3.55f, 4.23f },   /* BREAK */
+    { 1, -5.42f, -1.83f, 3.92f },   /* NEURO */
+    { 0, 0.00f, 0.00f, 0.00f },   /* RIDE */
+    { 1, -28.35f, -1.30f, 2.97f },   /* BOOM */
+    { 1, -26.45f, -3.57f, 3.90f },   /* MICRO */
+    { 1, -3.78f, -2.94f, 3.30f },   /* GATE */
+    { 1, 8.40f, -8.17f, 0.00f },   /* BLIP */
+    { 1, 53.67f, -0.00f, 12.51f },   /* PIXEL */
+    { 1, -26.30f, -2.68f, 4.06f },   /* DEEP */
+    { 1, -20.15f, -2.50f, 3.56f },   /* DUB */
+    { 1, -26.05f, -2.91f, 4.16f },   /* SQUASH */
+};
+_Static_assert(sizeof ENGINE_TUNE / sizeof ENGINE_TUNE[0] == NUM_ENGINES, "a tuning for every engine");
+
 const char *const ENGINE_NAME[NUM_ENGINES] = { "MEMBRANE", "BOX", "FM KICK", "WIRES", "GRAIN", "CRACK",
                                                "MATERIAL", "FM PERC", "STRING", "METAL", "DUST", "DIGITAL", "808", "CLAP", "VOX", "CLICK", "FOLEY", "BENT",
                                                "PING", "FOLD", "TAPE", "THUD", "RUMBLE", "RIM", "SNAP", "BRUSH", "SYNTH", "SPRING",

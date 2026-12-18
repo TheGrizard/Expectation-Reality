@@ -525,7 +525,10 @@ static void knob_text(int pg, int k, char *s)
     case K_REVTO: text_cat(s, v ? PART_NAME[(v - 1) % NPARTS] : "ALL"); break;
     case K_REPTO: text_cat(s, v & 1 ? "ALL" : "NO KICK"); break;   /* (0, as older settings have it: NO KICK) */
     case K_GLTO: text_cat(s, v >> 1 & 1 ? "NO KICK" : "ALL"); break;   /* (0, as older settings have it: ALL) */
-    case K_PITCH: { int o = (int8_t)v; if (o > 0) text_cat(s, "+"); int_text(o, s + (o > 0)); break; }
+    case K_PITCH: { int o = (int8_t)v; if (o > 0) text_cat(s, "+"); int_text(o, s + (o > 0));
+        int n = engine_part_note(&eng, ui.sel, o);   /* (v1.15: the note it lands on, in key) */
+        if (n >= 0 && n < 128) { text_cat(s, " "); text_cat(s, NOTE_NAME[n % 12]); int_text(n / 12 - 1, s + strlen_(s)); }
+        break; }
     case K_PAN: if (v >= 49 && v <= 51) text_cat(s, "C"); else { text_cat(s, v < 50 ? "L" : "R"); int_text(v < 50 ? 50 - v : v - 50, s + 1); } break;
     case K_DECAY: { int d = (int)v - 50; if (!d) text_cat(s, "AS DEALT"); else { if (d > 0) text_cat(s, "+"); int_text(d, s + strlen_(s)); } break; }
     case K_RT: text_cat(s, RT_NAME[v % NUM_RT]); break;

@@ -104,6 +104,10 @@ enum {
     NUM_ENGINES
 };
 extern const char *const ENGINE_NAME[NUM_ENGINES];
+/* (v1.15) each engine's own note, measured in the simulator on its own part at note 60: tonal (0: noise, left as it
+ * is), then the MIDI note it sounds less 60, how it moves with WEIGHT (pw) and with brightness (pb - 0.53): what puts
+ * the kit in key */
+extern const float ENGINE_TUNE[NUM_ENGINES][4];
 extern const uint8_t ENGINE_PART[NUM_ENGINES];   /* each engine's part: KICK, SNARE, PERC, HATS */
 static inline int engine_part(int e) { return ENGINE_PART[e % NUM_ENGINES]; }
 

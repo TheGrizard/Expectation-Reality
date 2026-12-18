@@ -238,7 +238,7 @@ Choose the part with **SEL** (or the SELECT knob), then:
 - **RATE**: its steps, slow to fast: 1/8, 1/8T, 1/16, 1/16T, 1/32.
 
 **ENV: MIX**: LEVEL · DECAY · PITCH · PAN. DECAY makes every hit longer or shorter than it was dealt; PITCH tunes the
-part in semitones.
+part in semitones from where KEY and SCALE put it, landing on a note of the scale, and shows the note (section 12).
 
 ## 8. The sounds
 
@@ -304,7 +304,7 @@ range into their sound as well as their attack. PUNCH, BREAK, NEURO and RIDE are
 IMPLODE, MICRO, GATE, BLIP and PIXEL by BRAINDANCE, DEEP, DUB and SQUASH by FLOORS; any part can still
 play them, chosen by hand.
 
-The perc plays low, in the octave just above the kick (C2 to B2, in the groove's key). Every engine is short and
+The perc plays low, in the octave just above the kick (C2 to B2, in the groove's key); the whole kit plays in key (section 12). Every engine is short and
 staccato as dealt; REC deals WEIGHT mostly low, and DECAY short in every personality but CLOUDS (shortest in FUTURA
 and NEURO). MIX's DECAY makes them longer, and MOOD a little (in CLOUDS a lot). Open hats ring twice as long as a
 closed one (in CLOUDS four times).
@@ -478,7 +478,19 @@ tempo as it is, so a set holds together. Stopped, choosing a personality sets it
 
 ![SCALE](img/scale.png)
 
-**GLO four times: SCALE**: KEY · SCALE · SWING · TEMPO. KEY and SCALE are the perc's notes. SWING delays the off
+**GLO four times: SCALE**: KEY · SCALE · SWING · TEMPO. KEY and SCALE put the whole kit in key, so it sits with a
+bassline or After Images (with FOLLOW on, After Images' key):
+
+- the **kick** on the key's root or its fifth (the fifth only when the scale has a plain one), deep: between B0 and
+  F#1 or so (31-46 Hz) for most kicks, DUB and BOX a little higher; in CLOUDS its own softer, higher register;
+- the **snare's** body and the **tonal hats** (PIXEL) on the nearest note of the scale;
+- the **perc** on the scale's notes, as before, now exactly: each engine's own drift as WEIGHT changes is taken out;
+- the sounds with no note (the clap, brush, snap, BENT, the noisy hats, CLICK, FM HAT, FOLEY) as they are.
+
+Each part's PITCH (ENV) tweaks it from there in semitones, always landing on a note of the scale; the knob shows the
+note it lands on (+0 E1). A hit's velocity or FLOW never moves the note: it follows the part's WEIGHT as set.
+
+SWING delays the off
 sixteenths (REC deals it: mostly straight). TEMPO is yours: 100 BPM at every power-on, and REC never changes it, so it
 holds while you play live. A saved groove keeps its own tempo: recalled while stopped it comes back at that tempo,
 and REC goes on from there (going back through history likewise); recalled while playing, it takes the tempo playing. Shown as IN

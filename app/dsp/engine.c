@@ -129,6 +129,68 @@ static float part_note(const Engine *e, int p, float pitch)
     return 36.0f + (float)root + (float)(sc->st[k] + 12 * o) + (float)g->p[p].pitch;   /* (low: C2 to B2, just above the kick) */
 }
 
+/* ------------------------------------------------------------------ the kit in key (v1.15, the owner's)
+ * KEY and SCALE (GLO four times; with FOLLOW, After Images' key) put the whole kit in key: the kick on the root, in its
+ * own low register; the snare's body and the tonal hats on the nearest note of the scale; the perc on its scale notes,
+ * each engine's own drift with WEIGHT taken out. Each part's PITCH tweaks it from there, in semitones, landing on a note
+ * of the scale. The noise sounds (no note) left as they are */
+static float wrap12(float x) { return x - 12.0f * fm_floorf(x / 12.0f + 0.5f); }
+static float snap_scale(const Groove *g, int root, float n)   /* (the nearest note of the scale: a tie, the lower) */
+{
+    const Scale *sc = &SCALES[g->scale % NUM_SCALES];
+    int k0 = (int)fm_floorf(n + 0.5f), best = k0; float bd = 99.0f;
+    for (int d = -7; d <= 7; d++) {
+        int k = k0 + d, pc = ((k - root) % 12 + 12) % 12, in = 0;
+        for (int i = 0; i < sc->n; i++) if (((sc->st[i] % 12) + 12) % 12 == pc) { in = 1; break; }
+        float dist = fm_fabsf((float)k - n) + (d < 0 ? 0.0f : 1e-3f);
+        if (in && dist < bd) { bd = dist; best = k; }
+    }
+    return (float)best;
+}
+static int tune_root(const Engine *e) { const Groove *g = e->g; return g->follow && e->ai_ground >= 0 ? e->ai_ground % 12 : g->key % 12; }
+/* the note an engine on part p sounds, given the note it's played at (60 its own pitch) and the part's note before any
+ * register shift (pre: 60 + PITCH, the perc its scale note + PITCH), then in key: what it lands on. The note is chosen
+ * from the part's WEIGHT as set (so a hit's velocity or FLOW never flips it to the next note or octave), each hit's own
+ * drift corrected onto it */
+static float tuned(const Engine *e, int p, int eng, float note, float pw, float pb, float pre, float *act_out)
+{
+    const float *t = ENGINE_TUNE[eng % NUM_ENGINES];
+    float act = note + t[1] + t[2] * pw + t[3] * (pb - 0.53f);
+    if (act_out) *act_out = act;
+    if (t[0] < 0.5f) return act;
+    float as = note + t[1] + t[2] * clamp01((float)e->g->p[p].weight * 0.01f);   /* (as set) */
+    int root = tune_root(e);
+    if (p == P_KICK) {                            /* the root or the fifth (the owner's: so it's always deep; the fifth
+                                                  * only when the scale has it), whichever is nearest 6 below the kick's
+                                                  * own note (the kicks sounded high, like low toms; better 5-7 down;
+                                                  * powerful but in CLOUDS, whose soft kicks keep their own register),
+                                                  * B0 (31 Hz) at the lowest; then its PITCH, on the scale */
+        float ofs = pre - 60.0f, b0 = as - ofs - (e->g->genre == GENRE_AMBIENT ? 0.0f : 6.0f), best = 0, bd = 1e9f;
+        int fifth = snap_scale(e->g, root, (float)(root + 7)) == (float)(root + 7);
+        for (int k = 0; k <= fifth; k++) {
+            float r = b0 + wrap12((float)(root + 7 * k) - b0);
+            for (int o = -1; o <= 1; o++) {
+                float n = r + 12.0f * (float)o, d = fm_fabsf(n - b0);
+                if (n >= 23.0f && d < bd) { bd = d; best = n; }
+            }
+        }
+        return snap_scale(e->g, root, best + ofs);
+    }
+    if (p == P_PERC) { float s = snap_scale(e->g, root, pre); return s + 12.0f * fm_floorf((as - s) / 12.0f + 0.5f); }   /* (its
+                                                  * scale note, at the octave nearest the engine's own) */
+    return snap_scale(e->g, root, as);
+}
+/* for the screen: the note part p's sound lands on at PITCH ptch (-1: no note, or the perc, whose notes move) */
+int engine_part_note(const Engine *e, int p, int ptch)
+{
+    const PartP *q = &e->g->p[p];
+    if (p == P_PERC || ENGINE_TUNE[q->engine % NUM_ENGINES][0] < 0.5f) return -1;
+    static const float CEN[NPARTS] = { 29.0f, 54.0f, 42.0f, 90.0f };
+    int home = engine_part(q->engine); float note = 60.0f + (float)ptch;
+    if (home != p) note += clampf(home == P_PERC ? CEN[p] - 60.0f : CEN[p] - CEN[home], -36.0f, 36.0f);
+    return (int)fm_floorf(tuned(e, p, q->engine, note, 0.0f, 0.53f, 60.0f + (float)ptch, 0) + 0.5f);
+}
+
 static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp)
 {
     const Groove *g = e->g; const PartP *q = &g->p[p]; Part *P = &e->P[p];
@@ -158,7 +220,7 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     hp->soft = clamp01((c - 0.55f) / 0.45f);
     hp->bright = clamp01(hp->bright + (hp->vel - 0.7f) * 0.25f);   /* (harder: brighter, and a little heavier) */
     hp->weight = clamp01(hp->weight + (hp->vel - 0.7f) * 0.12f);
-    hp->note = part_note(e, p, pitch);
+    hp->note = part_note(e, p, pitch); float pre = hp->note;
     {   /* an engine on another part's lane plays in that part's register: a snare's or a hat's engine on the kick dropped to
          * a kick's depth, a kick's on the hats lifted. CEN: where each part's engines sit, and each part's lane (MIDI);
          * the perc's engines take their note as it is, the others theirs as an offset from 60 */
@@ -193,6 +255,9 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     hp->pw = clamp01(hp->weight - (c - 0.5f) * 0.3f); hp->pb = clamp01(hp->bright + (c - 0.5f) * 0.7f); hp->pref = 1;   /* (v1.8:
                                                   * MOOD's share taken out, for the pitches: MOOD moves the fullness, the
                                                   * length and the tone, never a note) */
+    {   float act, want = tuned(e, p, q->engine, hp->note, hp->pw, hp->pb, pre, &act);   /* (v1.15: the kit in key) */
+        hp->note += want - act;
+    }
     hp->seed = rng_u32(&e->rng); hp->gseed = g->seed ^ (uint32_t)q->salt;
 }
 

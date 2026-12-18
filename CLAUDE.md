@@ -69,6 +69,16 @@ Generative at its core, with macros across the main features, as After Images ha
   x(0.3 + 0.7 DRIFT): the first quarter gentle, 100 a full track). The leveller and tilt hold through a breakdown and
   the bar before a drop (else the drop landed hot on the limiter). Its own dice (seed, genre, section count). The render
   tool's ARRLOG=1 logs the sections.
+- The kit in key (v1.15, the owner's: "the whole kit in key", each part's PITCH tweaking from there): KEY and SCALE
+  (with FOLLOW, After Images' key) tune every tonal engine; ENGINE_TUNE (drums.c) each engine's own note at note 60 as
+  measured (a + b WEIGHT + c (brightness - 0.53); 0 for those with no note: CLAP, BRUSH, SNAP, BENT, METAL, DUST,
+  DIGITAL, SHAKER, AIR, CHIP, FOIL, RIDE, VOX, CLICK, FM HAT, FOLEY); engine.c tuned(): the kick on the root or the fifth
+  (the fifth when the scale has it) nearest 6 below its own note (the owner: the kicks sounded high, like low toms;
+  better 5-7 down; outside CLOUDS: CLOUDS keeps its own register), B0 at the lowest; the snare and tonal hats the
+  nearest scale note; the perc its scale note at the octave nearest the engine's own; the note chosen from the part's
+  WEIGHT as set, each hit's drift (pw, pb) corrected onto it; PITCH a semitone offset, snapped to the scale. The PITCH
+  knob shows the note (engine_part_note). Checked by rendering every engine through make_hit in several keys: ~95%
+  within half a semitone (the misses FM KICK's octave drop at high WEIGHT, FM PERC's and STRING's partials).
 - The LFO page keeps After Images' MOTION settings by name (LINK, WARP, FLOW, CHAOS), read for drums: LINK the
   parts (and After Images) answering each other, WARP swing and push/drag, FLOW slow drift of the sounds, CHAOS
   ratchets, skips and displacement (v1.8: FLOW also breathes the snare's, perc's and hats' reverb and delay sends, x(1 ± 0.5

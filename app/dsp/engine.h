@@ -149,6 +149,8 @@ struct Engine {
     volatile uint8_t rnd_bits[NPARTS]; volatile float rnd_depth[NPARTS];
 };
 
+int engine_part_note(const Engine *e, int p, int ptch);   /* (v1.15: the note part p's sound lands on, for the screen;
+                                                  * -1: no note, or the perc) */
 void engine_init(Engine *e, Groove *g);
 void engine_block_begin(Engine *e, int nsub);   /* the clock, the patterns, the hits (one core) */
 void engine_block_part(Engine *e, int part);    /* a part's voices (either core) */

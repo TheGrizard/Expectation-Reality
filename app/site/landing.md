@@ -40,6 +40,7 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
 3. **REC** for a new groove at the end of the loop; **held**, a new groove in the same key; **SEQ, SEL, FX, ENV or LFO held + REC**, new patterns, sounds, effects, mix or motion only.
 4. **Hold HOME and turn K1 to K4** for the macros: MOOD, ACTIVITY, EVOLVE and DRIFT (the arranger: builds, drops and
    breakdowns in blocks of 8 and 16 bars, reaching the hats first, then the perc, snare and kick).
-5. **Hold a white key** for a punch-in; **a black key** for a randomiser.
-6. **SAVE** keeps a groove; ALGORITHM steps through your saved ones.
-7. **Stop with PLAY before switching off**: a few seconds later it keeps your settings.
+5. **GLO four times: KEY and SCALE** put the whole kit in key with your bassline; each part's PITCH (ENV) tweaks it and shows the note.
+6. **Hold a white key** for a punch-in; **a black key** for a randomiser.
+7. **SAVE** keeps a groove; ALGORITHM steps through your saved ones.
+8. **Stop with PLAY before switching off**: a few seconds later it keeps your settings.
