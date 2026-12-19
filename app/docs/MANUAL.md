@@ -197,6 +197,12 @@ Hold **HOME** and turn K1 to K4 (they're also on GLO's first page):
   Which part it reaches, as it turns: its first quarter the hats alone, then the perc, then the snare, the last
   quarter the kick too. It grows stronger as it turns, gentle at first; at 100, a full track. Each personality has its
   own appetite for breakdowns (most in NEURO, the longest too, few in BRAINDANCE), from the owner's reference tracks.
+  BRAINDANCE's Autechre grooves arrange themselves as Autechre's *Untilted* does: long stretches (16 and 32 bars) that
+  morph rather than drop, every stretch its own variation; the hats and perc busier through a long stretch, creeping
+  up; now and then the perc or the hats regroup into threes for a section (sixteenth triplets against the kick's
+  sixteenths, the pulse lurching half as fast again, or eighth triplets, three quarters), the 3:2 and 3:4 shifts of
+  those tracks; seldom a build; a breakdown is a dissolve (the kick out, the hats and perc rolling and crumbling); the
+  marks every 8 bars, no reverb washes, half the reverb.
   A new groove starts its arrangement from the top. Through a breakdown and the bar before a drop the mix's leveller
   holds still, so the breakdown stays quieter and the drop doesn't land hot.
 
@@ -298,8 +304,11 @@ drops to a kick's depth (STRING only to about 86 Hz, made duller there). REC dea
 | KICK | DUB | the dub-techno kick: higher (C#2 to D#2), warm, a soft attack and a slower, wobbling drop, its body sagging | warmer, a thud |
 | KICK | SQUASH | squashed: driven hard and compressed, a short plateau then a quick fall, mids in its knock | dirtier |
 | HATS | PIXEL | digital pips: a square wave's few milliseconds, high and aliased | the pip repeating like a stuck buffer, a step up or down each time, then roughened and crushed |
+| SNARE | CRUNCH | a crunched machine snare: a slap of a body near 200 Hz and mid noise, driven and a little decimated (from Autechre's Untilted) | harder driven, coarser, crushed to a few levels |
+| PERC | CLONK | a tuned metal-and-wood clonk: two out-of-tune partials struck, a quick fall, a click | from wood to ring-modulated metal, then crushed |
+| HATS | TICK | dark tonal ticks in the upper mids, each hit its own pitch, so a run of them plays a little sequence | roughened, then crushed |
 
-WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The thirty-two newest take ENTROPY's whole
+WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The thirty-five newest take ENTROPY's whole
 range into their sound as well as their attack. PUNCH, BREAK, NEURO and RIDE are dealt by FUTURA and NEURO, BOOM by
 IMPLODE, MICRO, GATE, BLIP and PIXEL by BRAINDANCE, DEEP, DUB and SQUASH by FLOORS; any part can still
 play them, chosen by hand.
@@ -409,7 +418,16 @@ at full, or USB AUDIO's GAIN at 100, is unity.
 
 ![PERSONALITY](img/genre.png)
 
-**GLO twice: PERSONALITY**: what REC deals: BRAINDANCE, FLOORS, CLOUDS, IMPLODE, FUTURA or NEURO. **BRAINDANCE** (IDM, 150 BPM) fuses NEURO,
+**GLO twice: PERSONALITY**: what REC deals: BRAINDANCE, FLOORS, CLOUDS, IMPLODE, FUTURA or NEURO. **BRAINDANCE** (IDM, 150 BPM)
+deals, in about two grooves of five, its **Autechre** family, modelled on Autechre's *Untilted*: a mechanised kick and
+snare groove. The snare is locked on two and four (the second bar's last one now and then a sixteenth off); the kick
+pounds on every start of its groups of threes, twos and fives (3-3-2, 5-3, 3-3-3-3-4 ...), the same groups both bars,
+never on the snare, so the two trade like a machine. Velocities are machine-even and the timing dead straight. The perc
+and hats loop on Untilted's long odd cycles (9, 11, 13, 15 sixteenths). Rolls are written into the loop, about one a bar across the kit, as in those tracks: a handful
+of hits over two or three sixteenths, even, speeding up, or slowing like a bouncing ball (the snare's on its ghosts,
+played at every ACTIVITY; the perc's and hats' on their loops). Its own machines first: CRUNCH snares, CLONK perc and
+TICK hats, tonal and dark, with PUNCH, MICRO and SQUASH kicks; the reverb dry. With DRIFT up it arranges itself
+Untilted's way (section 5). The other three grooves fuse NEURO,
 IMPLODE and FUTURA into surgical, punchy drums with microsound glitches. The kick and snare are written over two bars in
 one of three families: half-time (IMPLODE's boom-bap at half speed, the snare on the third beat; about two grooves of
 five), NEURO's two-step, or FUTURA's breakbeat, with ghosts and extra kicks that ACTIVITY brings in. The perc plays on

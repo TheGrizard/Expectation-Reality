@@ -59,6 +59,9 @@ const float ENGINE_TUNE[NUM_ENGINES][4] = {
     { 1, -26.30f, -2.68f, 4.06f },   /* DEEP */
     { 1, -20.15f, -2.50f, 3.56f },   /* DUB */
     { 1, -26.05f, -2.91f, 4.16f },   /* SQUASH */
+    { 1, -3.15f, -2.48f, 4.31f },   /* CRUNCH (v1.16) */
+    { 1, 5.31f, -5.22f, 0.00f },   /* CLONK */
+    { 0, 0.00f, 0.00f, 0.00f },   /* TICK (each hit its own pitch: no note) */
 };
 _Static_assert(sizeof ENGINE_TUNE / sizeof ENGINE_TUNE[0] == NUM_ENGINES, "a tuning for every engine");
 
@@ -67,16 +70,18 @@ const char *const ENGINE_NAME[NUM_ENGINES] = { "MEMBRANE", "BOX", "FM KICK", "WI
                                                "PING", "FOLD", "TAPE", "THUD", "RUMBLE", "RIM", "SNAP", "BRUSH", "SYNTH", "SPRING",
                                                "BLOCK", "TABLA", "HAND", "TINE", "BOTTLE", "SHAKER", "FM HAT", "AIR", "CHIP", "FOIL",
                                                "PUNCH", "BREAK", "NEURO", "RIDE", "BOOM",
-                                               "MICRO", "GATE", "BLIP", "PIXEL", "DEEP", "DUB", "SQUASH" };
+                                               "MICRO", "GATE", "BLIP", "PIXEL", "DEEP", "DUB", "SQUASH",
+                                              "CRUNCH", "CLONK", "TICK" };
 const uint8_t ENGINE_PART[NUM_ENGINES] = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0, 1, 3, 3, 2, 1,
                                            0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3,
-                                           0, 1, 1, 3, 0, 0, 1, 2, 3, 0, 0, 0 };
+                                           0, 1, 1, 3, 0, 0, 1, 2, 3, 0, 0, 0, 1, 2, 3 };
 
 /* each engine's level at a firm hit, mid settings: measured (tools/render calibrate), so the four parts sit together */
 static const float GAIN[NUM_ENGINES] = { 0.42f, 2.7f, 0.7f, 0.96f, 0.85f, 2.3f, 0.93f, 0.45f, 1.12f, 0.88f, 0.65f, 1.15f, 0.6f, 1.6f, 2.2f, 1.4f, 1.1f, 0.97f,
                                          1.25f, 0.59f, 0.40f, 1.07f, 0.41f, 6.99f, 1.40f, 0.74f, 0.51f, 0.53f, 0.42f, 0.42f, 0.48f, 0.38f, 0.41f, 1.00f, 0.34f, 1.12f, 0.64f, 0.55f,
                                          0.525f, 0.536f, 0.435f, 0.425f, 0.504f,
-                                         0.544f, 0.322f, 0.878f, 0.702f, 0.518f, 0.510f, 0.487f };   /* (the twenty newer: render calibrate,
+                                         0.544f, 0.322f, 0.878f, 0.702f, 0.518f, 0.510f, 0.487f,
+                                         0.349f, 0.747f, 0.434f };   /* (v1.16: CRUNCH, CLONK, TICK, render calibrate) */   /* (the twenty newer: render calibrate,
                                                   * each to its part's median; BRUSH and SHAKER, which swell, by their peak) */
 
 #include "drums_level.h"                 /* LEVEL: each engine's loudness across WEIGHT and ENTROPY, measured (render levels) */
@@ -792,6 +797,40 @@ void hit_start(Hit *h, const HitP *p)
         h->hk = e > 0.75f ? clampf(1.0f - (e - 0.75f) * 2.8f, 0.2f, 1.0f) : 0.0f;   /* (decimated) */
         svf_set(&h->f2, px ? clampf(1800.0f * pit, 400.0f, 6000.0f) : clampf(hz * 0.5f, 25.0f, 400.0f), 0.7f);
         break; }
+    /* ---------------- v1.16: BRAINDANCE's Autechre machines ---------------- */
+    case D_CRUNCH:
+        h->f0 = (178.0f + 50.0f * pb) * (1.06f - 0.14f * pw) * pit;   /* (its body near 200 Hz, as Untilted's snares) */
+        h->f = h->f0 * 2.2f; h->fk = dk(0.004f);
+        h->a[0] = 0.8f + 0.3f * w; h->ak[0] = dk((0.03f + 0.07f * w) * d);
+        h->nenv = 1.0f; h->nk = dk((0.04f + 0.09f * w) * d);
+        svf_set(&h->f1, clampf((1400.0f + 1200.0f * b) * pit, 400.0f, 9000.0f), 0.9f);
+        svf_set(&h->f2, clampf(5200.0f * pit, 1500.0f, 15000.0f), 0.7f);
+        h->idx = 2.2f + 4.0f * e; h->fb = 1.0f / soft_clip(h->idx);
+        h->hk = clampf(0.6f - 0.45f * e, 0.15f, 0.6f);   /* (always a little decimated: the machine's grit) */
+        h->ek = dk((0.05f + 0.12f * w) * d);
+        break;
+    case D_CLONK: {
+        static const float RR[5] = { 2.76f, 3.17f, 1.414f, 2.41f, 3.5f };
+        h->f0 = hz * (1.0f + 0.35f * (1.0f - pw)); h->f = h->f0 * 1.5f; h->fk = dk(0.002f);
+        h->df[1] = RR[rng_int(&r, 5)] * (1.0f + 0.04f * e * rng_bi(&r));
+        h->a[0] = 1.0f; h->ak[0] = dk((0.025f + 0.09f * w) * d);
+        h->a[1] = 0.25f + 0.5f * e; h->ak[1] = dk((0.012f + 0.04f * w) * d);
+        h->fb = e;                                /* (the ring modulation) */
+        h->nenv = 0.7f; h->nk = dk(0.0015f); svf_set(&h->f1, clampf(h->f0 * 4.0f, 200.0f, 12000.0f), 2.0f);
+        h->hk = e > 0.7f ? clampf(1.0f - (e - 0.7f) * 2.5f, 0.2f, 1.0f) : 0.0f;
+        h->ek = 1.0f;
+        break; }
+    case D_TICK: {
+        static const float TM[7] = { 1.0f, 1.19f, 1.5f, 0.84f, 1.33f, 2.0f, 0.75f };
+        float base = clampf((1400.0f + 2600.0f * pb) * pit * TM[rng_int(&r, 7)], 500.0f, 10000.0f);   /* (each hit its own pitch) */
+        h->df[0] = base / SR; h->df[1] = base * (1.47f + 0.6f * rng_f(&r)) / SR;
+        h->a[0] = 1.0f; h->ak[0] = dk((0.004f + 0.03f * w) * d);
+        h->a[1] = 0.6f; h->ak[1] = dk((0.002f + 0.012f * w) * d);
+        h->nenv = 1.0f; h->nk = dk(0.0006f); svf_set(&h->f2, 3000.0f, 0.7f);
+        h->idx = e > 0.4f ? (e - 0.4f) * 6.0f : 0.0f;
+        h->hk = e > 0.7f ? clampf(1.0f - (e - 0.7f) * 2.5f, 0.2f, 1.0f) : 0.0f;
+        h->ek = 1.0f;
+        break; }
     /* ---------------- v1.13: the deep kicks (held, then let go) ---------------- */
     case D_DEEP: case D_DUB: case D_SQUASH: {
         int dub = eng == D_DUB, sq = eng == D_SQUASH;
@@ -1307,6 +1346,35 @@ int hit_render(Hit *h, float *out, int n)
             } else { s = y * h->bend * h->env; fade(&h->env, h->ek); }
             fade(&h->a[0], h->ak[0]); fade(&h->nenv, h->nk);
             break; }
+        case D_CRUNCH: {
+            glide(h);
+            h->ph[0] += h->f / SR; if (h->ph[0] > 1024.0f) h->ph[0] -= 1024.0f;
+            float nzz = nz(&h->ns);
+            float y = soft_clip((sine_c(h->ph[0]) * h->a[0] + (bpn(&h->f1, nzz) * 1.4f + svf_hp(&h->f2, nzz) * 0.3f) * h->nenv) * h->idx) * h->fb;
+            h->hold += h->hk; if (h->hold >= 1.0f) { h->hold -= 1.0f; h->hv = h->e > 0.5f ? (float)(int)(y * (40.0f - 50.0f * (h->e - 0.5f))) / (40.0f - 50.0f * (h->e - 0.5f)) : y; }
+            s = h->hv * h->env;
+            fade(&h->a[0], h->ak[0]); fade(&h->nenv, h->nk); fade(&h->env, h->ek);
+            break; }
+        case D_CLONK: {
+            glide(h);
+            h->ph[0] += h->f / SR; if (h->ph[0] > 1024.0f) h->ph[0] -= 1024.0f;
+            h->ph[1] += h->f * h->df[1] / SR; if (h->ph[1] > 1024.0f) h->ph[1] -= 1024.0f;
+            float s0 = sine_c(h->ph[0]), s1 = sine_c(h->ph[1]);
+            float y = h->a[0] * s0 + h->a[1] * (s1 * (1.0f - h->fb) + 2.0f * s0 * s1 * h->fb) + bpn(&h->f1, nz(&h->ns)) * h->nenv;
+            y = soft_clip(y * 1.3f);
+            if (h->hk > 0) { h->hold += h->hk; if (h->hold >= 1.0f) { h->hold -= 1.0f; h->hv = y; } y = h->hv; }
+            s = y;
+            fade(&h->a[0], h->ak[0]); fade(&h->a[1], h->ak[1]); fade(&h->nenv, h->nk);
+            break; }
+        case D_TICK: {
+            h->ph[1] += h->df[1]; if (h->ph[1] > 1024.0f) h->ph[1] -= 1024.0f;
+            float m1 = sine_c(h->ph[1]);
+            h->ph[0] += h->df[0]; if (h->ph[0] > 1024.0f) h->ph[0] -= 1024.0f;
+            float y = h->a[0] * sine_c(h->ph[0] + h->idx * 0.12f * m1) + h->a[1] * m1 * 0.6f + svf_hp(&h->f2, nz(&h->ns)) * h->nenv * 0.5f;
+            if (h->hk > 0) { h->hold += h->hk; if (h->hold >= 1.0f) { h->hold -= 1.0f; h->hv = y; } y = h->hv; }
+            s = y;
+            fade(&h->a[0], h->ak[0]); fade(&h->a[1], h->ak[1]); fade(&h->nenv, h->nk);
+            break; }
         case D_DEEP: case D_DUB: case D_SQUASH: {
             glide(h); fade(&h->bend, h->bk);
             h->ph[0] += h->f * (1.0f + h->bend) / SR; if (h->ph[0] > 1024.0f) h->ph[0] -= 1024.0f;
@@ -1384,6 +1452,8 @@ int hit_render(Hit *h, float *out, int n)
     case D_BREAK: lvl = h->env * (1.0f + h->nenv) + (h->n < 2000u ? 1.0f : 0.0f); break;
     case D_BLIP: case D_PIXEL: lvl = h->a[0] + fm_fabsf(h->hv) + (h->g_n && h->n <= h->g_at[h->g_n - 1] ? 1.0f : 0.0f); break;
     case D_GATE: lvl = h->env * (h->bend + (h->n < (uint32_t)h->clen ? 1.0f : 0.0f)) + h->nenv * 0.01f; break;
+    case D_CRUNCH: lvl = h->env * (h->a[0] + h->nenv); break;
+    case D_CLONK: case D_TICK: lvl = h->a[0] + h->a[1] + h->nenv; break;
     default: break;
     }
     lvl *= h->vr;                                 /* (how loud it is against a full hit: a ghost note's tail ends sooner) */

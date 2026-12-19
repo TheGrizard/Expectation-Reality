@@ -38,7 +38,20 @@ static int futura_half(const Groove *g) { return ((g->seed * 2246822519u) >> 24)
 
 /* BRAINDANCE (v1.11): which of its three fused families a groove's kick and snare are written in, from the seed: 0 half-time
  * (IMPLODE's boom-bap at half speed, the snare on the third beat), 1 two-step (NEURO's), 2 breakbeat (FUTURA's) */
-static int idm_family(const Groove *g) { uint32_t u = ((g->seed * 3266489917u) >> 24) % 10u; return u < 4u ? 0 : u < 7u ? 1 : 2; }
+static int idm_family(const Groove *g) { if (groove_ae(g)) return 3; uint32_t u = ((g->seed * 3266489917u) >> 24) % 10u; return u < 4u ? 0 : u < 7u ? 1 : 2; }
+/* (v1.16, the owner's: BRAINDANCE with Autechre's vibe, his Untilted tracks: two grooves in five (four in five in the first
+ * demos: too many), from the seed; the other three one of the three families above, exactly as they were) */
+int groove_ae(const Groove *g) { return g->genre == GENRE_IDM && ((g->seed * 0x9E3779B1u) >> 27) % 5u < 2u; }
+
+/* a roll written into a step (v1.16, Untilted's: 25-50 a minute, 5 or 6 hits at about 25 a second, half of them speeding up
+ * or slowing like a bouncing ball): n hits over span sixteenths, shaped (C_RATCHET's ca: n in its low four bits, the shape
+ * above (1 even, 2 speeding up, 3 slowing), the span less one in the top two; a shape of 0 is the old ratchet, n inside
+ * the step) */
+static void ae_roll(Step *s, Rng *r, int part)
+{
+    int n = 4 + rng_int(r, part == P_HATS ? 4 : 3), span = 2 + (rng_int(r, 3) == 0), shape = rng_chance(r, 0.45f) ? 3 : rng_chance(r, 0.55f) ? 2 : 1;
+    s->ct = C_RATCHET; s->cu = 0; s->ca = (uint8_t)(n | shape << 4 | (span - 1) << 6);
+}
 
 static float map_level(int row, int step, float x, float y)
 {
@@ -72,9 +85,16 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
          * other parts' three spare: weight 0); 0 where a personality didn't ask for them: what it deals is as it was) */
         static const uint8_t EL[NPARTS][16] = {
             { D_808, D_MEMBRANE, D_BOX, D_FMKICK, D_FMKICK, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO, D_DEEP, D_DUB, D_SQUASH },
-            { D_CLAP, D_CRACK, D_WIRES, D_GRAIN, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE, D_GATE, D_GATE, D_GATE },
-            { D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BENT, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_HAND, D_HAND, D_BLIP, D_BLIP, D_BLIP, D_BLIP },
-            { D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_RIDE, D_PIXEL, D_PIXEL, D_PIXEL, D_PIXEL } };
+            { D_CLAP, D_CRACK, D_WIRES, D_GRAIN, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE, D_CRUNCH, D_GATE, D_GATE },
+            { D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BENT, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_HAND, D_HAND, D_BLIP, D_CLONK, D_BLIP, D_BLIP },
+            { D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_RIDE, D_PIXEL, D_TICK, D_PIXEL, D_PIXEL } };   /* (v1.16:
+                                                  * CRUNCH, CLONK and TICK in the snare's, perc's and hats' fourteenth, spare
+                                                  * till now: weight 0 everywhere but the Autechre family's) */
+        static const uint8_t AEW[NPARTS][16] = {   /* (v1.16) BRAINDANCE's Autechre family: its own machines first, Untilted's
+                                                  * crunch and clonk: PUNCH, MICRO, SQUASH, THUD, PING; CRUNCH, GATE, rims and
+                                                  * bent snares; CLONK, FM blips, BLIP; TICK, digital, FM hats, PIXEL */
+            { 2, 2, 0, 2, 0, 3, 2, 2, 3, 2, 4, 0, 4, 1, 0, 4 }, { 1, 2, 1, 2, 2, 3, 1, 0, 2, 1, 0, 1, 3, 10, 0, 0 },
+            { 2, 4, 1, 0, 2, 2, 0, 0, 2, 1, 0, 0, 3, 10, 0, 0 }, { 1, 1, 3, 1, 2, 0, 3, 0, 2, 1, 0, 0, 3, 10, 0, 0 } };
         static const uint8_t GW[NUM_GENRES][NPARTS][16] = {
             { { 2, 0, 0, 1, 0, 2, 0, 0, 2, 0, 5, 1, 6, 0, 0, 0 }, { 2, 3, 0, 2, 2, 2, 2, 0, 2, 0, 2, 4, 7, 0, 0, 0 }, { 2, 4, 1, 1, 3, 2, 1, 0, 1, 0, 0, 0, 8, 0, 0, 0 }, { 2, 1, 3, 1, 2, 0, 2, 0, 3, 2, 0, 0, 8, 0, 0, 0 } },   /* BRAINDANCE
                                                   * (v1.11, the owner's: surgical, punchy, microsound glitches): MICRO and
@@ -98,7 +118,7 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
             { { 0, 1, 0, 2, 0, 2, 2, 0, 0, 2, 10, 0, 0, 0, 0, 0 }, { 1, 2, 0, 1, 1, 0, 0, 0, 2, 0, 2, 10, 0, 0, 0, 0 }, { 3, 5, 0, 1, 3, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 }, { 4, 0, 2, 0, 2, 3, 3, 0, 1, 0, 5, 0, 0, 0, 0, 0 } },   /* NEURO:
                                                   * PUNCH, NEURO, FM zaps, metal and bent perc, the ride and metal */
         };
-        int k = pick(r, GW[g->genre < NUM_GENRES ? g->genre : 0][p], 16);
+        int k = pick(r, groove_ae(g) ? AEW[p] : GW[g->genre < NUM_GENRES ? g->genre : 0][p], 16);
         q->engine = EL[p][k];
     }
     groove_part_engine(g, p);
@@ -163,11 +183,17 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
                                                   * surgical and glitching): the kick and snare written, two bars (see
                                                   * pattern_make); the perc on odd lengths, now and then in 32nds; the hats a
                                                   * Turing machine, now and then in 32nds: microsound, polymetric */
-            static const uint8_t IPL[] = { 5, 7, 9, 11, 13, 6, 10 }, IHL[] = { 16, 12, 24, 14, 32, 10 };
+            static const uint8_t IPL[] = { 5, 7, 9, 11, 13, 6, 10 }, IHL[] = { 16, 12, 24, 14, 32, 10 },
+                                 APL[] = { 11, 13, 15, 9, 15, 11, 13 }, AHL[] = { 15, 13, 11, 14, 16, 24 };   /* (v1.16, the Autechre
+                                                  * family: Untilted's long odd cycles, 9 to 15 sixteenths over the bar (the
+                                                  * owner, on the first demos: a perc loop of 5 rubbish); the same draws) */
+            const uint8_t *PL = groove_ae(g) ? APL : IPL, *HL = groove_ae(g) ? AHL : IHL;
             if (p <= P_SNARE) { q->gen = G_MAP; q->len = 32; q->rate = R_16; }
-            else if (p == P_PERC) { float u = rng_f(r); q->gen = u < 0.5f ? G_EUCLID : u < 0.8f ? G_TURING : G_BROKEN; q->len = IPL[rng_int(r, 7)];
-                                    float v = rng_f(r); q->rate = v < 0.7f ? R_16 : v < 0.9f ? R_32 : R_16T; q->density = (uint8_t)(20 + rng_int(r, 17)); }
-            else { q->gen = G_TURING; q->len = IHL[rng_int(r, 6)]; q->rate = rng_chance(r, 0.82f) ? R_16 : R_32; }
+            else if (p == P_PERC) { float u = rng_f(r); q->gen = u < 0.5f ? G_EUCLID : u < 0.8f ? G_TURING : G_BROKEN; q->len = PL[rng_int(r, 7)];
+                                    float v = rng_f(r); q->rate = v < 0.7f ? R_16 : v < 0.9f ? R_32 : R_16T; q->density = (uint8_t)(20 + rng_int(r, 17));
+                                    if (groove_ae(g) && q->rate == R_32) q->rate = R_16; }   /* (the Autechre family: no perc in 32nds,
+                                                  * the owner's rubbish first demo; the same draws) */
+            else { q->gen = G_TURING; q->len = HL[rng_int(r, 6)]; q->rate = rng_chance(r, 0.82f) ? R_16 : R_32; }
         }
     }
     static const uint8_t LV[NPARTS] = { 85, 72, 62, 58 };
@@ -353,6 +379,8 @@ void groove_roll(Groove *g, uint32_t seed, int all)
     }
     { static const uint8_t AC[6] = { 0, 3, 5, 7, 5, 3 }; g->accent = AC[rng_int(&r, 6)]; }   /* the accents' cycle (Autechre's drifting groups) */
     g->breathe = (uint8_t)(30 + rng_int(&r, 61));                                          /* the bar's weight and the slow wave (BoC's breathing) */
+    if (groove_ae(g)) { g->swing = 0; g->breathe = (uint8_t)(10 + g->breathe % 16); }   /* (v1.16, the Autechre family: mechanised,
+                                                  * the owner's: dead straight, the bar's swell and slow wave light; no new draw) */
     if (all) {
         g->key = (uint8_t)rng_int(&r, 12);
         static const uint8_t SW[NUM_SCALES] = { 6, 5, 3, 1, 1, 3, 1, 1 };
@@ -530,7 +558,44 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
         static const uint8_t HK[6][3] = { { 0, 10, 99 }, { 0, 7, 10 }, { 0, 3, 10 }, { 0, 6, 11 }, { 0, 10, 13 }, { 0, 2, 10 } },
                              TK[5][3] = { { 0, 10, 99 }, { 0, 7, 99 }, { 0, 10, 11 }, { 0, 11, 99 }, { 0, 6, 10 } },
                              BK[5][3] = { { 0, 10, 99 }, { 0, 6, 10 }, { 0, 3, 10 }, { 0, 10, 14 }, { 0, 7, 10 } }, K2[3] = { 2, 10, 99 };
-        int fam = idm_family(g), nt = fam == 0 ? 6 : 5, t1 = rng_int(&r, nt), t2 = rng_chance(&r, 0.6f) ? rng_int(&r, nt) : t1;
+        int fam = idm_family(g);
+        if (fam == 3) {                           /* (v1.16, the owner's: Autechre's Untilted, its machines; after the first demos
+                                                  * "more of a kick snare groove, more mechanised". The snare locked on two and
+                                                  * four (the second bar's second one now and then a sixteenth off); the kick
+                                                  * on every group's start (threes, twos and fives: 3-3-2, 5-3, 3-3-3-3-4 ...),
+                                                  * the same groups both bars (now and then turned), never on the snare: kick
+                                                  * and snare trading like a machine; now and then a double in reserve after
+                                                  * the one. Velocities fixed, machine-even; ghosts few; the rolls below */
+            static const uint8_t GS[8][7] = { { 3, 3, 2, 3, 3, 2, 0 }, { 3, 3, 3, 3, 4, 0, 0 }, { 3, 3, 3, 2, 3, 2, 0 }, { 5, 3, 5, 3, 0, 0, 0 },
+                                              { 2, 3, 3, 3, 3, 2, 0 }, { 5, 5, 3, 3, 0, 0, 0 }, { 4, 3, 3, 3, 3, 0, 0 }, { 3, 3, 4, 3, 3, 0, 0 } };
+            uint32_t h = (g->seed * 0x2C1B3C6Du) >> 7;   /* (the kick's and snare's the same: from the seed) */
+            int ga = (int)(h & 7u), rot = (int)((h >> 9) % 3u), push = (int)((h >> 12) % 5u), dbl = (h >> 15) & 1u;
+            int sn2 = push == 0 ? 13 : push == 1 ? 11 : 12;   /* (the second bar's second snare: late, early, or on four) */
+            uint8_t kst[32] = { 0 }, sst[32] = { 0 };
+            sst[4] = sst[12] = sst[20] = 1; sst[16 + sn2] = 1;
+            for (int bar = 0; bar < 2; bar++) {
+                const uint8_t *G = GS[ga]; int ng = 0; while (ng < 7 && G[ng]) ng++;
+                int at = 0, k0 = bar ? rot % ng : 0;
+                for (int j = 0; j < ng; j++) { int gi = (j + k0) % ng; if (at < 16) kst[bar * 16 + at] = 2; at += G[gi]; }
+            }
+            kst[0] = 2;
+            for (int i = 0; i < 32; i++) if (sst[i]) { kst[i] = 0; if (i + 1 < 32 && !kst[i + 1] && !sst[i + 1]) kst[i + 1] = 1; }   /* (a kick
+                                                  * the snare took: in reserve just after it) */
+            if (dbl && !sst[1]) kst[1] = 1;
+            for (int i = 0; i < len; i++) {
+                Step *s = &pt->s[i]; int b = i & 15;
+                s->lvl = (uint8_t)rng_int(&r, 30); s->vel = (uint8_t)(40 + rng_int(&r, 20));
+                if (part == P_KICK) {
+                    if (kst[i & 31] == 2) { s->lvl = 255; s->vel = (uint8_t)(b == 0 ? 122 : 110 + rng_int(&r, 3)); }
+                    else if (kst[i & 31] == 1) { s->lvl = (uint8_t)(140 + rng_int(&r, 40)); s->vel = (uint8_t)(86 + rng_int(&r, 3)); }
+                } else {
+                    if (sst[i & 31]) { s->lvl = 255; s->vel = (uint8_t)(116 + rng_int(&r, 3)); }
+                    else if (rng_chance(&r, 0.1f) && kst[i & 31] != 2) { s->lvl = (uint8_t)(110 + rng_int(&r, 60)); s->vel = 36; }
+                }
+            }
+            goto written;
+        }
+        int nt = fam == 0 ? 6 : 5, t1 = rng_int(&r, nt), t2 = rng_chance(&r, 0.6f) ? rng_int(&r, nt) : t1;
         int b2 = fam == 1 && ((g->seed >> 5) & 1u), late = fam == 0 && rng_chance(&r, 0.5f);
         for (int i = 0; i < len; i++) {
             Step *s = &pt->s[i]; int b = i & 15, t = i < 16 ? t1 : t2;
@@ -747,6 +812,7 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
         if (part == P_KICK) pt->s[0].lvl = 255;
         break; }
     }
+written:
     if (g->genre == GENRE_AMBIENT) {              /* (AMBIENT: every hit gentler; the hats leaning on the off-sixteenths, the
                                                   * beats' quieter: a little funk in the micro groove, v1.6) */
         for (int i = 0; i < len; i++) pt->s[i].vel = (uint8_t)clampi(pt->s[i].vel * 3 / 4, 1, 127);
@@ -777,7 +843,30 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
     if (part == P_HATS && q->gen != G_TURING) for (int i = 0; i < len; i++) pt->s[i].alt = rng_chance(&r, 0.08f) && pt->s[i].lvl > 100;
     for (int i = 0; i < len; i++) if (rng_chance(&r, g->genre == GENRE_AMBIENT ? 0.2f : 0.45f)) deal_component(&pt->s[i], part, &r, i == 0);   /* (AMBIENT
                                                   * fewer conditions and probabilities: steadier) */
-    if (g->genre == GENRE_IDM && part != P_KICK) {   /* (BRAINDANCE, v1.11: microsound glitches written into the loop: a few
+    if (part != P_KICK && groove_ae(g)) {   /* (v1.16, BRAINDANCE's Autechre family: its rolls written into the loop, there
+                                                  * from EVOLVE 0, so the loop still loops exactly: about one a bar across the
+                                                  * kit, as Untilted's. The snare two every two bars on ghosts (lifted to the
+                                                  * backbeat's rank: every ACTIVITY plays them), the perc one a loop of 9 or more (three in
+                                                  * four), the hats one a loop of 12 or more (none on 32nds or triplets);
+                                                  * a stutter (3 or 4 in a step) on a perc or hat hit besides. Never the
+                                                  * kick, never the backbeat) */
+        int fast = q->rate == R_32 || q->rate == R_16T;   /* (a loop in 32nds or triplets rolls enough by itself) */
+        int nroll = part == P_SNARE ? 2 * ((len + 31) / 32) : fast ? 0 : part == P_PERC ? (len >= 9 && rng_chance(&r, 0.75f)) : (len >= 12 ? 1 : 0);
+        for (int k = 0, tries = 0; k < nroll && tries < 4 * len; tries++) {
+            int i = rng_int(&r, len); Step *s = &pt->s[i];
+            if (part == P_SNARE ? (s->lvl < 100 || s->lvl >= 200 || i == 0) : s->lvl < 140) continue;
+            ae_roll(s, &r, part);
+            if (part == P_SNARE) { s->lvl = 255; s->vel = (uint8_t)(70 + rng_int(&r, 24)); }   /* (a member of the loop, as the
+                                                  * backbeat: every ACTIVITY plays it) */
+            k++;
+        }
+        if (part != P_SNARE) for (int tries = 0; tries < 4 * len; tries++) {
+            int i = rng_int(&r, len); Step *s = &pt->s[i];
+            if (s->lvl < 150 || s->ct == C_RATCHET) continue;
+            s->ct = C_RATCHET; s->ca = (uint8_t)(3 + rng_int(&r, 2)); s->cu = (uint8_t)rng_int(&r, 8);
+            break;
+        }
+    } else if (g->genre == GENRE_IDM && part != P_KICK) {   /* (BRAINDANCE, v1.11: microsound glitches written into the loop: a few
                                                   * of the perc's and hats' hits stuttered (3 or 4 in the step), a snare ghost
                                                   * now and then flammed; on from EVOLVE's first few, so the loop still
                                                   * loops exactly. Never the kick, never the backbeat) */

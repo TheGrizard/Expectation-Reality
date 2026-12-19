@@ -101,6 +101,8 @@ struct Engine {
                                                   * coming is known, and built up to) */
     float arr_tone_t[NPARTS], arr_tone[NPARTS], arr_room_t[NPARTS], arr_room[NPARTS], arr_dly_t[NPARTS], arr_dly[NPARTS];
     float arr_ent[NPARTS], arr_act[NPARTS]; uint8_t arr_out[NPARTS], arr_var[NPARTS];
+    uint8_t arr_rate[NPARTS]; float arr_roll;   /* (v1.16, BRAINDANCE's Autechre family: a section's regrouping (a part's rate
+                                         * for the section, 255 as set) and its rolls (perc and hats rolling, a dissolve) */
     float arr_size_t, arr_size, arr_fb_t, arr_fb; uint8_t arr_lfo;   /* (arr_lfo: how the reverb moves: 0 held, 1 a swell
                                                   * rising through each bar, 2 breathing over two bars) */   /* (the room's size and the delay's feedback, the whole kit's: bigger and
                                                   * longer into and through a breakdown) */   /* (arr_var: the section varies the

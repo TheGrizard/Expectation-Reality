@@ -101,6 +101,13 @@ enum {
                   * wobbling drop, its body sagging; ENTROPY: warmer, a thud; WEIGHT: longer */
     D_SQUASH,    /* KICK: squashed: driven hard and compressed, a short plateau then a quick fall, mids in its knock;
                   * ENTROPY: dirtier; WEIGHT: fuller, longer */
+    /* v1.16: three for BRAINDANCE's Autechre family, from the owner's Untilted tracks: tonal and dark, crunchy, machine-like */
+    D_CRUNCH,    /* SNARE: a crunched machine snare: a slap of a body near 200 Hz and mid noise, driven and decimated; ENTROPY:
+                  * harder driven, coarser, crushed to a few levels; WEIGHT: fuller, longer */
+    D_CLONK,     /* PERC: a tuned metal-and-wood clonk: two inharmonic partials struck, a quick fall, a click; ENTROPY: from
+                  * wood to ring-modulated metal, then crushed; WEIGHT: longer, lower */
+    D_TICK,      /* HATS: dark tonal ticks: a pinged pair of partials in the upper mids, each hit its own pitch (a sequence of
+                  * them, as Untilted's); ENTROPY: roughened, crushed; WEIGHT: longer */
     NUM_ENGINES
 };
 extern const char *const ENGINE_NAME[NUM_ENGINES];

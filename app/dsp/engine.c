@@ -64,6 +64,7 @@ void engine_init(Engine *e, Groove *g)
     e->room_t_now = g->room_t; e->dly_t_now = g->delay_t;
     e->cmp_g = 1.0f; e->kill_g = 1.0f; e->gov = 1.0f;
     e->ai_ground = e->ai_light = -1;
+    for (int p = 0; p < NPARTS; p++) e->arr_rate[p] = 255;   /* (v1.16: no regrouping: each part at its own rate) */
     e->midi_ch = 9;
     for (int c = 0; c < 2; c++) { svf_set(&e->plp[c], 18000.0f, 0.7f); svf_set(&e->php[c], 20.0f, 0.7f); op_set(&e->dlp[c], 6500.0f * (float)DL_DIV);   /* (run at DL_DIV's rate) */ op_set(&e->plp1[c], 18000.0f); op_set(&e->frz_hp[c], 350.0f); op_set(&e->frz_lo[c][0], 450.0f); op_set(&e->frz_lo[c][1], 450.0f); }
     e->lp_c = e->hp_c = 0;
@@ -374,12 +375,15 @@ static void arr_choose(Engine *e, int s, uint8_t *sec, uint8_t *len)
 {
     int gn = e->g->genre < NUM_GENRES ? e->g->genre : 0, n;
     uint32_t h = arr_hash(e, 1); e->arr_n++;
-    static const uint8_t W[NUM_GENRES][5] = { { 3, 4, 1, 3, 1 }, { 3, 3, 2, 3, 2 }, { 3, 2, 3, 2, 1 }, { 3, 3, 2, 2, 2 }, { 2, 3, 1, 3, 2 }, { 2, 2, 1, 3, 3 } };
+    static const uint8_t W[NUM_GENRES][5] = { { 3, 4, 1, 3, 1 }, { 3, 3, 2, 3, 2 }, { 3, 2, 3, 2, 1 }, { 3, 3, 2, 2, 2 }, { 2, 3, 1, 3, 2 }, { 2, 2, 1, 3, 3 } },
+                         WAE[5] = { 4, 6, 2, 1, 1 };   /* (v1.16, the Autechre family, Untilted's way: long stretches that morph
+                                                  * (VARY most), seldom a build, a breakdown a dissolve) */
+    int ae = groove_ae(e->g);
     if (s == AR_BUILD) n = AR_DROP;
     else if (s == AR_BREAK) n = h % 4u ? AR_BUILD : AR_DROP;
     else if (s == AR_LIGHT) n = h % 2u ? AR_BUILD : AR_FULL;
     else {
-        uint8_t w[5]; for (int k = 0; k < 5; k++) w[k] = W[gn][k];
+        uint8_t w[5]; for (int k = 0; k < 5; k++) w[k] = ae ? WAE[k] : W[gn][k];
         if (s == AR_DROP) { w[AR_FULL] += 2; w[AR_BUILD] = (uint8_t)(w[AR_BUILD] / 2); }   /* (after a drop: the groove rides a
                                                   * while before another build) */
         int t = 0; for (int k = 0; k < 5; k++) t += w[k];
@@ -387,7 +391,9 @@ static void arr_choose(Engine *e, int s, uint8_t *sec, uint8_t *len)
     }
     int l;
     switch (n) {
-    case AR_FULL: l = (h >> 8) % 3u == 0u ? 32 : 16; break;
+    case AR_FULL: l = (h >> 8) % 3u == (ae ? 1u : 0u) || (ae && (h >> 8) % 3u == 2u) ? 32 : 16; break;   /* (the Autechre family: 32
+                                                  * bars in two of three) */
+    case AR_VARY: l = ae && (h >> 10) & 1u ? 32 : 16; break;
     case AR_LIGHT: l = (h >> 8) & 1u ? 16 : 8; break;
     case AR_BUILD: l = gn == GENRE_TECHNO && (h >> 8) % 3u == 0u ? 16 : 8; break;
     case AR_BREAK: l = gn == GENRE_DNB ? ((h >> 8) & 1u ? 16 : 8) : gn == GENRE_IDM ? ((h >> 8) & 1u ? 8 : 4) : ((h >> 8) % 3u == 0u ? 4 : 8); break;
@@ -403,7 +409,20 @@ static void arr_next(Engine *e)
      * every time round for the section's length (deal_step: an extra ghost, a weak hit left out, an accent). Never the
      * kick: it holds the groove */
     uint32_t h = arr_hash(e, 3);
-    for (int p = 0; p < NPARTS; p++) e->arr_var[p] = p != P_KICK && (e->arr_sec == AR_VARY || (e->arr_sec == AR_DROP && (h >> 12) & 1u)) && arr_strength(e->g, p) >= 0.3f;
+    int ae = groove_ae(e->g);
+    for (int p = 0; p < NPARTS; p++) e->arr_var[p] = p != P_KICK && (e->arr_sec == AR_VARY || (e->arr_sec == AR_DROP && (h >> 12) & 1u)
+                                                                      || (ae && e->arr_sec == AR_FULL)) && arr_strength(e->g, p) >= 0.3f;   /* (the
+                                                  * Autechre family: every stretch its own variation, the groove morphing) */
+    /* (v1.16) the Autechre family: a section's regrouping, Untilted's 3:2 and 3:4 shifts: the perc or the hats (each its own
+     * dice) for the section in sixteenth triplets (half as fast again) or eighth triplets (three quarters), against the
+     * kick's and snare's sixteenths. In a VARY about one in three, a FULL or LIGHT one in seven; only a part on sixteenths */
+    for (int p = 0; p < NPARTS; p++) {
+        uint32_t u = arr_hash(e, 41u + (uint32_t)p);
+        int sec = e->arr_sec, chance = sec == AR_VARY ? 33 : (sec == AR_FULL || sec == AR_LIGHT) ? 14 : 0;
+        e->arr_rate[p] = 255;
+        if (ae && p >= P_PERC && e->g->p[p].rate == R_16 && arr_strength(e->g, p) >= 0.4f && (int)(u % 100u) < chance)
+            e->arr_rate[p] = (u >> 8) % 100u < 65u ? R_16T : R_8T;
+    }
 }
 /* each bar, as it begins: what the section does to each part. The owner's (v1.14): the kick left alone but at the turn
  * into a break (its last bar before a breakdown or a drop, and the breakdown itself): out, or at one fixed high-pass;
@@ -415,13 +434,13 @@ static void arr_bar(Engine *e, uint32_t bar)
 {
     Groove *g = e->g;
     for (int p = 0; p < NPARTS; p++) { e->arr_tone_t[p] = e->arr_room_t[p] = e->arr_dly_t[p] = e->arr_ent[p] = e->arr_act[p] = 0; e->arr_out[p] = 0; }
-    e->arr_size_t = e->arr_fb_t = 0;
-    if (g->drift == 0) { e->arr_on = 0; for (int p = 0; p < NPARTS; p++) e->arr_var[p] = 0; return; }
+    e->arr_size_t = e->arr_fb_t = 0; e->arr_roll = 0;
+    if (g->drift == 0) { e->arr_on = 0; for (int p = 0; p < NPARTS; p++) { e->arr_var[p] = 0; e->arr_rate[p] = 255; } return; }
     uint32_t rb = bar - e->loop0 / BAR;           /* (bars since the groove began) */
     if (!e->arr_on) {                             /* (DRIFT turned up, or a new groove: a FULL section to the next 8-bar line
                                                   * and one more block, so the sections fall on the track's blocks) */
         e->arr_on = 1; e->arr_sec = AR_FULL; e->arr_len = (uint8_t)(16u - rb % 8u); e->arr_pos = 0;
-        for (int p = 0; p < NPARTS; p++) e->arr_var[p] = 0;
+        for (int p = 0; p < NPARTS; p++) { e->arr_var[p] = 0; e->arr_rate[p] = 255; }
         arr_choose(e, AR_FULL, &e->arr_nxt, &e->arr_nlen);
     } else if (++e->arr_pos >= e->arr_len) arr_next(e);
     float D = (float)g->drift * 0.01f, r = (float)(e->arr_pos + 1) / (float)e->arr_len;
@@ -432,10 +451,14 @@ static void arr_bar(Engine *e, uint32_t bar)
     float sg = arr_strength(g, P_HATS);           /* (the room's and delay's share: from DRIFT's first turn) */
     /* every 4 bars, on the phrase's last bar (not building up to a breakdown, nor in a build or a breakdown): a delay
      * throw, a reverb wash, an ENTROPY flare, a filter dip, the hats or the perc out for the bar, or nothing (1 in 6) */
-    int mark = !to_break && sec != AR_BUILD && sec != AR_BREAK && (pos + 1) % 4 == 0 ? (int)((arr_hash(e, 11 + (uint32_t)pos) >> 20) % 6u) : -1;
+    int ae = groove_ae(g);                        /* (v1.16: the Autechre family arranged Untilted's way) */
+    int mark = !to_break && sec != AR_BUILD && sec != AR_BREAK && (pos + 1) % (ae ? 8 : 4) == 0 ? (int)((arr_hash(e, 11 + (uint32_t)pos) >> 20) % 6u) : -1;
+    if (ae && mark == 1) mark = 5;                /* (the Autechre family: every 8 bars, and no reverb wash: Untilted's dry) */
     /* a long FULL, VARY or DROP moving in 4-bar phrases: the hats and perc a little busier or lighter, phrase by phrase */
     uint32_t ph = arr_hash(e, 31 + (uint32_t)(pos / 4));
     float phrase = (sec == AR_FULL || sec == AR_VARY || sec == AR_DROP) && pos >= 4 ? ((int)(ph % 3u) - 1) * 0.3f : 0.0f;
+    if (ae) phrase = (sec == AR_FULL || sec == AR_VARY) && e->arr_len >= 16 ? (r - 0.4f) * 0.55f : 0.0f;   /* (the Autechre family:
+                                                  * no phrases, the density creeping up through a long stretch, as Untilted's) */
     uint32_t kh = arr_hash(e, 17);                /* (the kick at the turn: out, or high-passed) */
     for (int p = 0; p < NPARTS; p++) {
         float s = arr_strength(g, p);
@@ -456,10 +479,19 @@ static void arr_bar(Engine *e, uint32_t bar)
         case AR_BUILD: {                          /* (busier and brighter, the room growing, to a fill: into the drop) */
             static const float ACT[NPARTS] = { 0, 0.8f, 0.6f, 0.8f }, TONE[NPARTS] = { 0, 0.42f, 0.42f, 0.4f };
             e->arr_act[p] = ACT[p] * r * s; e->arr_tone_t[p] = TONE[p] * r * s;
-            e->arr_room_t[p] = 0.45f * r * s; e->arr_dly_t[p] = 0.5f * r * s; e->arr_ent[p] = 0.4f * r * s;
+            e->arr_room_t[p] = (ae ? 0.2f : 0.45f) * r * s; e->arr_dly_t[p] = 0.5f * r * s; e->arr_ent[p] = 0.4f * r * s;
+            if (ae && p == P_HATS) e->arr_roll = 0.4f * r * s;   /* (the Autechre family: the rolls rising) */
             break; }
         case AR_BREAK:                            /* (the kick out, the snare out or thinned, the hats darker, a big room and
                                                   * long echoes) */
+            if (ae) {                             /* (v1.16, the Autechre family: a dissolve, as Untilted's endings: the kick
+                                                  * out, the snare thinned, the perc and hats rolling and crumbling, a little
+                                                  * room) */
+                e->arr_act[p] = p == P_SNARE ? -0.4f * s : 0.3f * s; e->arr_ent[p] = 0.4f * s;
+                e->arr_room_t[p] = 0.2f * s; e->arr_dly_t[p] = 0.35f * s;
+                if (p == P_HATS) e->arr_roll = 0.5f * s;
+                break;
+            }
             if (p == P_SNARE) { if (s > 0.6f) e->arr_out[p] = 1; else e->arr_act[p] = -0.5f * s; }
             else { e->arr_act[p] = p == P_PERC ? -0.15f * s : 0.0f; e->arr_tone_t[p] = (p == P_PERC ? -0.15f : -0.22f) * s; }
             e->arr_room_t[p] = 0.5f * s; e->arr_dly_t[p] = 0.5f * s; e->arr_ent[p] = 0.25f * s;
@@ -472,7 +504,7 @@ static void arr_bar(Engine *e, uint32_t bar)
         }
         if (ru > 0) {                             /* (before a breakdown: the reverb, delay, ENTROPY and a high-pass slowly up
                                                   * to full; the last 4 bars a riser of extra notes) */
-            e->arr_room_t[p] = fm_maxf(e->arr_room_t[p], 0.75f * ru * s);
+            e->arr_room_t[p] = fm_maxf(e->arr_room_t[p], (ae ? 0.3f : 0.75f) * ru * s);
             e->arr_dly_t[p] = fm_maxf(e->arr_dly_t[p], (p == P_HATS ? 0.45f : 0.7f) * ru * s);
             e->arr_ent[p] = fm_maxf(e->arr_ent[p], 0.6f * ru * s);
             e->arr_tone_t[p] = fm_maxf(e->arr_tone_t[p], 0.3f * ru * s);
@@ -497,7 +529,8 @@ static void arr_bar(Engine *e, uint32_t bar)
         if (ru > 0) { sz = fm_maxf(sz, 0.45f * ru); fb = fm_maxf(fb, 0.45f * ru); }
         if (mark == 1) sz = fm_maxf(sz, 0.35f);
         if (mark == 0) fb = fm_maxf(fb, 0.4f);
-        float rv = g->genre == GENRE_DNB ? 0.5f : 1.0f;   /* (NEURO: half the reverb, the owner's: tight) */
+        float rv = g->genre == GENRE_DNB ? 0.5f : ae ? 0.5f : 1.0f;   /* (NEURO: half the reverb, the owner's: tight; the Autechre
+                                                  * family too: Untilted's dry) */
         e->arr_size_t = sz * sg * rv; e->arr_fb_t = fb * sg;
         for (int p = 0; p < NPARTS; p++) if (e->arr_room_t[p] > 0) e->arr_room_t[p] *= rv;
         /* the reverb moving, not held (the owner: too much, not modulated enough): a breakdown breathing in and out over
@@ -619,7 +652,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
     float vel = (float)st->vel / 127.0f, pitch = (float)st->pitch, off = 0;
     if (fill_new) vel = p == P_HATS ? 0.32f + 0.2f * rng_f(&e->rng) : 0.45f + 0.15f * rng_f(&e->rng);   /* (a fill's own: lighter
                                                   * than the pattern's, the hats ghostly) */
-    int alt = st->alt, ratch = 1;
+    int alt = st->alt, ratch = 1, rshape = 0, rspan = 1;
     int comp = st->ct && (int)(E * 100.0f + 0.5f) >= st->cu ? st->ct : C_NONE;
     if (p == P_KICK && (comp == C_NUDGE || comp == C_RATCHET || comp == C_PROB)) comp = C_NONE;   /* (the kick: the anchor. From EVOLVE
                                                     * only accents, ghosts and conditions: never pushed, rolled or dropped) */
@@ -627,7 +660,8 @@ static void deal_step(Engine *e, int p, uint32_t s)
     case C_COND: { int ok = cond_ok(st->ca, cyc, fill); if (plays) plays = ok; else if (ok && st->lvl > 20) { plays = 1; vel = fm_maxf(vel * 0.8f, 0.35f); } break; }
     case C_PROB: if (plays) plays = evo_chance(e, evo_key(p, ls, cyc, 4), (float)st->ca * 0.01f, fr); break;
     case C_GHOST: if (!plays) { plays = 1; vel = (float)st->ca / 127.0f; } break;
-    case C_RATCHET: ratch = st->ca; break;
+    case C_RATCHET: ratch = st->ca & 15; rshape = st->ca >> 4 & 3; rspan = 1 + (st->ca >> 6); break;   /* (v1.16: a shape and a
+                                                  * span, BRAINDANCE's Autechre rolls; the older ratchets' 2-4 read as before) */
     case C_NUDGE: off += (float)((int)st->ca - 128); break;
     case C_ALT: alt = !alt; break;
     case C_PITCH: pitch += (float)((int)st->ca - 128); break;
@@ -662,6 +696,10 @@ static void deal_step(Engine *e, int p, uint32_t s)
     if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.25f)) { if (ratch <= 1) { int rr = 2 + rng_int(&e->rng, 3); ratch = g->genre == GENRE_TECHNO ? 2 : rr; } }   /* (FLOORS,
                                                   * v1.12: CHAOS's rolls a quick flam of two at most, clean techno; the
                                                   * draw kept, so the rest plays as it did) */
+    if (plays && (p == P_PERC || p == P_HATS) && e->arr_roll > 0 && ratch <= 1 && rng_chance(&e->rng, e->arr_roll * (p == P_HATS ? 0.3f : 0.15f))) {
+        ratch = 4 + rng_int(&e->rng, 4); rshape = 1 + rng_int(&e->rng, 3); rspan = 2;   /* (v1.16, DRIFT in the Autechre family: a
+                                                  * dissolve's rolls, and a build's) */
+    }
     if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.12f)) plays = 0;   /* (the kick: none of it; it holds the groove) */
     if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.2f)) off += rng_chance(&e->rng, 0.5f) ? 12.0f : -12.0f;
     /* SWING (the groove's): the off sixteenths late. WARP, the humaniser: every hit's timing loosened and its
@@ -701,6 +739,21 @@ static void deal_step(Engine *e, int p, uint32_t s)
                                                   * short, a staccato burst, not long hits piling up: at MOOD 0 they rang
                                                   * on into each other, three voices each, too much for the FM-1) */
     float pan = hit_pan(e, p);
+    if (rshape) {                                 /* (v1.16) a written roll, Untilted's: its hits over rspan steps, even, speeding up
+                                                  * (the gaps closing, louder as it goes) or slowing like a bouncing ball (the
+                                                  * gaps opening, each hit softer); each hit short */
+        if (ratch > 8) ratch = 8;
+        float T = (float)tps * (float)rspan;
+        for (int k = 0; k < ratch; k++) {
+            float u = (float)k / (float)ratch, q = ratch > 1 ? (float)k / (float)(ratch - 1) : 0.0f;
+            float at = rshape == 2 ? 1.0f - fm_powf(1.0f - u, 1.7f) : rshape == 3 ? fm_powf(u, 1.7f) : u;
+            float vv = rshape == 2 ? 0.55f + 0.45f * q : rshape == 3 ? fm_powf(0.8f, (float)k) : 1.0f - 0.35f * q;
+            HitP h2 = hp; h2.vel = clamp01(hp.vel * vv); h2.decay *= 0.7f;
+            if (k) h2.seed = rng_u32(&e->rng);
+            push_ev(P, t0, off + T * at, &h2, pan, alt);
+        }
+        return;
+    }
     if (ratch > 4) ratch = 4;
     for (int k = 0; k < ratch; k++) {
         HitP h2 = hp; h2.vel = clamp01(hp.vel * fm_powf(0.82f, (float)k));
@@ -752,7 +805,7 @@ static void groove_switch(Engine *e, uint32_t at)
         P->step = P->s0 = (at + tps - 1u) / tps; P->remap = 0;
     }
     e->loop0 = at; e->fill_from = e->fill_to = 0;
-    e->arr_on = 0; for (int p = 0; p < NPARTS; p++) e->arr_var[p] = 0;   /* (DRIFT: a new groove, its arrangement anew) */
+    e->arr_on = 0; for (int p = 0; p < NPARTS; p++) { e->arr_var[p] = 0; e->arr_rate[p] = 255; }   /* (DRIFT: a new groove, its arrangement anew) */
     e->pend_on = 0; e->swaps++;
 }
 
@@ -774,6 +827,7 @@ void engine_block_begin(Engine *e, int nsub)
     if (e->sync_req) {
         e->sync_req = 0; e->tick = 0; e->frac = 0; e->clk_tick = 0; e->last_bar = 0; e->fill_from = e->fill_to = 0; e->afill_bar = 0xFFFFFFFFu;
         e->arr_bar = 0xFFFFFFFFu; e->arr_on = 0;   /* (DRIFT: its arrangement from the top) */
+        for (int p = 0; p < NPARTS; p++) e->arr_rate[p] = 255;
         for (int p = 0; p < NPARTS; p++) { e->P[p].step = 0; e->P[p].s0 = 0; e->P[p].nq = 0; e->P[p].remap = 0; }
         e->loop0 = 0;
     }
@@ -787,6 +841,14 @@ void engine_block_begin(Engine *e, int nsub)
             uint32_t tps = RATE_TICKS[P->pat.rate % NUM_RATES];
             if (tps != old_tps) { P->step = (e->tick + LOOK + tps - 1u) / tps; P->s0 = (e->loop0 + tps - 1u) / tps; }   /* (a new rate:
                                                   * stepping on from here, counted from where the groove began) */
+        }
+        {   /* (v1.16) DRIFT's regrouping in the Autechre family: a part's rate for the section, then back as set; stepping on
+             * from here, counted from where the groove began, as a knob turned */
+            uint8_t want = e->arr_rate[p] != 255 ? e->arr_rate[p] : g->p[p].rate;
+            if (P->pat.rate != want && want < NUM_RATES) {
+                P->pat.rate = want; uint32_t tps = RATE_TICKS[want];
+                P->step = (e->tick + LOOK + tps - 1u) / tps; P->s0 = (e->loop0 + tps - 1u) / tps;
+            }
         }
         P->nat = 0;
     }

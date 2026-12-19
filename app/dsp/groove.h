@@ -76,6 +76,7 @@ void groove_roll_motion(Groove *g, uint32_t seed);           /* LFO held + REC: 
 void groove_roll_part(Groove *g, int part, uint32_t seed);   /* that part anew (SEL held + REC's before v1.5) */
 void groove_part_engine(Groove *g, int part);                /* its engine changed: its colours dealt to suit */
 void groove_name(uint32_t seed, char *out);                  /* two words: STATIC LATTICE */
+int groove_ae(const Groove *g);   /* (v1.16) BRAINDANCE's Autechre family: four grooves in five, from the seed */
 
 /* ---------------- the patterns */
 enum { C_NONE, C_RATCHET, C_NUDGE, C_COND, C_PROB, C_GHOST, C_ALT, C_PITCH, C_ACCENT, NUM_COMP };

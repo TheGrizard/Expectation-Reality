@@ -281,7 +281,9 @@ static void run(const char *path, float secs, int punch)
             if (al < 0) al = getenv("ARRLOG") != 0;
             if (al && eng.arr_on && (eng.arr_n != last_n || !last_on) && eng.arr_pos == 0) {
                 static const char *const SN[6] = { "FULL", "VARY", "LIGHT", "BUILD", "BREAK", "DROP" };
-                fprintf(stderr, "arr bar %u: %s %d\n", (unsigned)eng.arr_bar, SN[eng.arr_sec % 6], eng.arr_len);
+                fprintf(stderr, "arr bar %u: %s %d%s%s\n", (unsigned)eng.arr_bar, SN[eng.arr_sec % 6], eng.arr_len,
+                        eng.arr_rate[P_PERC] != 255 ? (eng.arr_rate[P_PERC] == R_16T ? " perc 3:2" : " perc 3:4") : "",
+                        eng.arr_rate[P_HATS] != 255 ? (eng.arr_rate[P_HATS] == R_16T ? " hats 3:2" : " hats 3:4") : "");
                 last_n = eng.arr_n;
             }
             last_on = eng.arr_on;

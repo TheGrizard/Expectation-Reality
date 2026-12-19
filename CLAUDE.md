@@ -23,7 +23,7 @@ Generative at its core, with macros across the main features, as After Images ha
   a circuit-bent BENT (wild, every WEIGHT/ENTROPY setting its own), FOLEY (box and wood bangs, footsteps, drags: low,
   never metallic), an almost-vocal hat and impulse-click hats; and (v0.13, the owner's ask: five more a part, expressive across WEIGHT
   and ENTROPY, their bodies taking ENTROPY's whole range) PING, FOLD, TAPE, THUD, RUMBLE; RIM, SNAP, BRUSH, SYNTH,
-  SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.7, for FUTURA and NEURO) PUNCH,
+  SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.16, BRAINDANCE's Autechre family) CRUNCH, CLONK, TICK; and (v1.7, for FUTURA and NEURO) PUNCH,
   BREAK, NEURO, RIDE, and (v1.10, IMPLODE's) BOOM, and (v1.11, BRAINDANCE's) MICRO, GATE, BLIP, PIXEL, and (v1.13, FLOORS') DEEP, DUB, SQUASH (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
   own pitch, short). The kick (v1.8, the owner's, every personality): dealt ENTROPY 25 at most (past it the attack's
   noise snap rides the whole kick) and WEIGHT 40 at most, folded into 10-25 and 20-40; FLOW, the black keys and
@@ -79,6 +79,29 @@ Generative at its core, with macros across the main features, as After Images ha
   WEIGHT as set, each hit's drift (pw, pb) corrected onto it; PITCH a semitone offset, snapped to the scale. The PITCH
   knob shows the note (engine_part_note). Checked by rendering every engine through make_hit in several keys: ~95%
   within half a semitone (the misses FM KICK's octave drop at high WEIGHT, FM PERC's and STRING's partials).
+- BRAINDANCE's Autechre family (v1.16, the owner's: "more of an Autechre vibe, like 4 out of 5 rolls", his Untilted
+  tracks; "update DRIFT for their styles"): groove_ae (groove.c, from the seed) two grooves in five (the owner, after
+  the first demos: four in five too many); the rest v1.11's three families exactly as before (other personalities
+  bit-identical). Measured on the eight tracks: a 16th grid,
+  few triplets, cycles of 3, 5, 9, 11, 13, 14, 15 over the bar; sections regrouping 3:2 or 3:4 (90 -> 136, 100 -> 75);
+  mid and high rolls 25-50 a minute, 5-6 hits at ~25/s, half speeding up or slowing; tonal, dark sounds (hats 0.6-3
+  kHz), snare bodies 170-260 Hz; tracks morphing over minutes, endings dissolving into rolls. The owner on the first demos: the
+  groove whose snare interlocked with the kick, the one whose second bar took other groups (and a 5-step perc), rubbish;
+  then "more of a kick snare groove, more mechanised": the snare locked on 2 and 4 (bar two's last now and then a 16th
+  late or early), the kick strong on every start of its additive groups (GS: 3-3-2, 5-3, 3-3-3-3-4 ...), the same set
+  both bars (now and then turned), never on the snare (a reserve just after), now and then a double after the one;
+  velocities fixed; swing 0, breathe 10-25; perc APL 9-15 (no 32nds) / hats AHL odd lengths; rolls written (ae_roll:
+  C_RATCHET's ca: n | shape << 4 | (span - 1) << 6, shape 1 even, 2 speeding, 3 slowing; 0 the old ratchet; engine.c
+  plays them over span steps, the speeding louder as it goes, the slowing softer): the snare two per 32 steps on ghosts
+  lifted to 255, the perc one a loop of 9+ (3 in 4), the hats one a loop of 12+, none on 32nds or triplets; measured
+  ~21/22/37 a minute. AEW engine weights; three engines in the snare's, perc's and hats' spare fourteenth column (0
+  elsewhere): CRUNCH (driven, decimated snare, body ~200 Hz), CLONK (two inharmonic partials, ring-mod with ENTROPY),
+  TICK (pinged pair in the upper mids, each hit its own pitch: untuned). DRIFT (engine.c, ae): WAE weights (VARY most,
+  seldom a build), FULL 32 bars in 2 of 3, VARY 16/32, every stretch a variation (arr_var on FULL too), the density
+  creeping up through a long stretch (no phrases), marks every 8 bars (no washes), half the reverb, a breakdown a
+  dissolve (arr_roll: the hats and perc rolling, the snare thinned); arr_rate: the perc or hats regrouped for a section
+  (VARY 1 in 3, FULL/LIGHT 1 in 7; R_16T 65%, else R_8T; only parts on R_16), applied in engine_block_begin like a rate
+  knob. CPU as v1.15 (two cores avg 48.8% vs 48.5%, worst 75% vs 77%).
 - The LFO page keeps After Images' MOTION settings by name (LINK, WARP, FLOW, CHAOS), read for drums: LINK the
   parts (and After Images) answering each other, WARP swing and push/drag, FLOW slow drift of the sounds, CHAOS
   ratchets, skips and displacement (v1.8: FLOW also breathes the snare's, perc's and hats' reverb and delay sends, x(1 ± 0.5
