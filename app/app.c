@@ -26,7 +26,7 @@ static Engine eng PLAT_POOL;
 
 /* ------------------------------------------------------------------ settings */
 #define SET_MAGIC 0x45524731u            /* "ERG1" */
-#define SET_VER 5                        /* the settings' version (2: MOOD turned round; 3: SCREEN's STYLE; 4: a groove's GENRE; 5: the PUNCH-INS page): each update that adds to them moves this on, and
+#define SET_VER 6                        /* the settings' version (2: MOOD turned round; 3: SCREEN's STYLE; 4: a groove's GENRE; 5: the PUNCH-INS page; 6: TAPE MASH's byte CRUSH TYPE): each update that adds to them moves this on, and
                                           * settings_load brings an older one's forward (nothing saved is ever lost) */
 #define NSAVED 16
 typedef struct {
@@ -47,17 +47,17 @@ typedef struct {
                                           * settings: the repeats NO KICK, GLITCH ALL.
                                           * style: SCREEN's STYLE: 0 KNOCKOUT (a hit knocks its square out), 1 TONES (the squares in
                                           * greys, a hit flooding one with its colour, fading back to its grey) */
-    uint8_t mash, crush_bits, crush_rate, rev_to;   /* (5) FX's PUNCH-INS page: TAPE MASH (0-100), CRUSH BITS (1-12),
+    uint8_t crush_t, crush_bits, crush_rate, rev_to;   /* (5) FX's PUNCH-INS page: CRUSH TYPE (v6; TAPE MASH's 0-100 in 5), CRUSH BITS (1-12),
                                           * CRUSH RATE (CRUSH_HZ's), REVERSE (0 ALL, or the part's 1-4) */
 } settings_t;
 #define SET_V2_SIZE ((int)__builtin_offsetof(settings_t, style))   /* (versions 1 and 2: all up to here) */
-#define SET_V4_SIZE ((int)__builtin_offsetof(settings_t, mash))    /* (versions 3 and 4: all up to here, 1928 bytes) */
+#define SET_V4_SIZE ((int)__builtin_offsetof(settings_t, crush_t))    /* (versions 3 and 4: all up to here, 1928 bytes) */
 #define NCRUSH_HZ 9
 static const uint16_t CRUSH_HZ[NCRUSH_HZ] = { 1000, 2000, 3000, 4000, 6000, 8000, 11000, 16000, 22000 };   /* CRUSH RATE */
 
 static settings_t set;
-static void punch_defaults(void) { set.mash = 50; set.crush_bits = 6; set.crush_rate = 4; set.rev_to = 0; }   /* (as they
-                                          * were before the page: TAPE MASH's middle, CRUSH at 6 kHz and 6 bits, REVERSE on all) */
+static void punch_defaults(void) { set.crush_t = CRT_STEP; set.crush_bits = 6; set.crush_rate = 4; set.rev_to = 0; }   /* (as they
+                                          * were before the page: CRUSH at 6 kHz and 6 bits, REVERSE on all; v1.17: CRUSH TYPE STEP) */
 static uint8_t save_over;
 static uint32_t xr_seen, xr_saves, save_end;
 #define NPAL 16
@@ -92,7 +92,7 @@ static int settings_ok(void)
     if (set.magic != SET_MAGIC || set.ver < 1 || set.ver > SET_VER || set.nsaved > NSAVED || (set.slot != 255 && set.slot >= set.nsaved)) return 0;
     if (set.sync >= NSYNC || set.midi_on > 1 || set.listen > 1 || set.cc_in > 1 || set.listen_ch > 12 || set.out_ch > 15) return 0;
     if (set.palette >= NPAL || set.peg_n >= NPEG_NS || set.fade > 100 || set.usb_full > 3 || set.usb_lvl > 100 || set.bright > 100 || set.style > 1 || set.sends > 1) return 0;
-    if (set.mash > 100 || set.crush_bits < 1 || set.crush_bits > 12 || set.crush_rate >= NCRUSH_HZ || set.rev_to > NPARTS) return 0;
+    if (set.crush_t >= NUM_CRT || set.crush_bits < 1 || set.crush_bits > 12 || set.crush_rate >= NCRUSH_HZ || set.rev_to > NPARTS) return 0;
     if (!groove_ok(&set.cur)) return 0;
     for (int i = 0; i < set.nsaved; i++) if (!groove_ok(&set.saved[i])) return 0;
     return 1;
@@ -107,6 +107,12 @@ static void settings_load(void)
     uint32_t magic = n >= 4 ? *(const uint32_t *)raw : 0;
     int ver = n >= 5 ? raw[4] : 0;
     if (magic == SET_MAGIC && ver == SET_VER && n == (int)sizeof set) memcpy(&set, raw, sizeof set);
+    else if (magic == SET_MAGIC && ver == 5 && n == (int)sizeof set) {   /* 5 (v0.16 .. v1.16): the same, but the PUNCH-INS
+                                                  * page's first byte TAPE MASH's amount (v1.17: TAPE MASH gone, CRUSH TYPE
+                                                  * there, STEP); everything else as it was */
+        memcpy(&set, raw, sizeof set); set.ver = SET_VER; set.crush_t = CRT_STEP;
+        if (settings_ok()) store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
+    }
     else if (magic == SET_MAGIC && ver == 4 && n == SET_V4_SIZE) {   /* 4 (v0.10 .. v0.15): all but the PUNCH-INS page */
         memset(&set, 0, sizeof set); memcpy(&set, raw, (unsigned)SET_V4_SIZE); set.ver = SET_VER; punch_defaults();
         if (settings_ok()) store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
@@ -129,7 +135,7 @@ static void settings_load(void)
     }
     else n = -1;
     if (set.bt_on > 7u || (set.bt_on & 3u) > 2u) set.bt_on = 0;
-    if (set.rep_to > 3u) set.rep_to = 0;
+    if (set.rep_to > 7u) set.rep_to = 0;   /* (bit 2, v1.17: SKIP, 0 NO KICK, as older settings have it) */
     if (n < 0 || !settings_ok()) {
         settings_defaults();
         store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
@@ -352,7 +358,7 @@ static const char *const PAGE_NAME[NPAGES] = { "HOME", "SOUND", "GROOVE", "MIX",
 static const uint8_t PAGE_BTN[NPAGES] = { B_HOME, B_EDIT, B_SEQ, B_ENV, B_FX, B_FX, B_FX, B_FX, B_FX, B_FX, B_LFO, B_GLO, B_GLO, B_GLO, B_GLO, B_ARP, B_ARP, B_ARP, B_ARP };
 enum { K_NONE, K_PCT, K_ENGINE, K_GEN, K_LEN, K_RATE, K_PITCH, K_PAN, K_TONE, K_SEND, K_RT, K_CT, K_DT, K_PT, K_DTIME,
        K_KEY, K_SCALE, K_TEMPO, K_ONOFF, K_SYNC, K_LCH, K_CH, K_PEGN, K_REC, K_ULVL, K_DECAY, K_ROUTE, K_STYLE, K_GENRE, K_DEALT,
-       K_BITS, K_CRATE, K_REVTO, K_REPTO, K_GLTO, K_BT, K_BTDEV, K_BTLINK };   /* (K_BT on: Bluetooth's) */
+       K_BITS, K_CRATE, K_CRT, K_REVTO, K_REPTO, K_GLTO, K_SKTO, K_BT, K_BTDEV, K_BTLINK };   /* (K_BT on: Bluetooth's) */
 typedef struct { const char *name; uint8_t kind, where; uint16_t off; } Knob;   /* where: 0 the groove, 1 the part, 2 the settings */
 #define GO(f) (uint16_t)__builtin_offsetof(Groove, f)
 #define PO(f) (uint16_t)__builtin_offsetof(PartP, f)
@@ -368,8 +374,8 @@ static const Knob PAGES[NPAGES][4] = {
     { { "REVERB TYPE", K_RT, 0, GO(room_t) }, { "DELAY TYPE", K_DT, 0, GO(delay_t) }, { "PAN TYPE", K_PT, 0, GO(pan_t) }, { "COMP TYPE", K_CT, 0, GO(comp_t) } },
     { { "FEEDBACK", K_PCT, 0, GO(dfb) }, { "GLITCH", K_PCT, 0, GO(glitch) }, { "", K_NONE, 0, 0 }, { "", K_NONE, 0, 0 } },
     /* the white keys' effects, tuned (the settings', not a groove's: REC leaves them) */
-    { { "TAPE MASH", K_PCT, 2, SO(mash) }, { "CRUSH BITS", K_BITS, 2, SO(crush_bits) }, { "CRUSH RATE", K_CRATE, 2, SO(crush_rate) }, { "REVERSE", K_REVTO, 2, SO(rev_to) } },
-    { { "REPEATS", K_REPTO, 2, SO(rep_to) }, { "GLITCH", K_GLTO, 2, SO(rep_to) }, { "", K_NONE, 2, 0 }, { "", K_NONE, 2, 0 } },   /* (the
+    { { "CRUSH TYPE", K_CRT, 2, SO(crush_t) }, { "CRUSH BITS", K_BITS, 2, SO(crush_bits) }, { "CRUSH RATE", K_CRATE, 2, SO(crush_rate) }, { "REVERSE", K_REVTO, 2, SO(rev_to) } },
+    { { "REPEATS", K_REPTO, 2, SO(rep_to) }, { "GLITCH", K_GLTO, 2, SO(rep_to) }, { "SKIP", K_SKTO, 2, SO(rep_to) }, { "", K_NONE, 2, 0 } },   /* (the
                                                   * repeat keys, 1/8 to 1/32, and GLITCH: the whole kit, or all but the kick) */
     { { "LINK", K_PCT, 0, GO(link) }, { "WARP", K_PCT, 0, GO(warp) }, { "FLOW", K_PCT, 0, GO(flow) }, { "CHAOS", K_PCT, 0, GO(chaos) } },
     { { "MOOD", K_PCT, 0, GO(mood) }, { "ACTIVITY", K_PCT, 0, GO(activity) }, { "EVOLVE", K_PCT, 0, GO(evolve) }, { "DRIFT", K_PCT, 0, GO(drift) } },
@@ -523,8 +529,10 @@ static void knob_text(int pg, int k, char *s)
     case K_BITS: int_text(v, s); text_cat(s, v == 1 ? " BIT" : " BITS"); break;
     case K_CRATE: { int hz = CRUSH_HZ[v % NCRUSH_HZ]; int_text(hz / 1000, s); text_cat(s, " KHZ"); break; }
     case K_REVTO: text_cat(s, v ? PART_NAME[(v - 1) % NPARTS] : "ALL"); break;
+    case K_CRT: text_cat(s, CRT_NAME[v % NUM_CRT]); break;
     case K_REPTO: text_cat(s, v & 1 ? "ALL" : "NO KICK"); break;   /* (0, as older settings have it: NO KICK) */
     case K_GLTO: text_cat(s, v >> 1 & 1 ? "NO KICK" : "ALL"); break;   /* (0, as older settings have it: ALL) */
+    case K_SKTO: text_cat(s, v >> 2 & 1 ? "ALL" : "NO KICK"); break;   /* (v1.17: 0, as older settings have it: NO KICK) */
     case K_PITCH: { int o = (int8_t)v; if (o > 0) text_cat(s, "+"); int_text(o, s + (o > 0));
         int n = engine_part_note(&eng, ui.sel, o);   /* (v1.15: the note it lands on, in key) */
         if (n >= 0 && n < 128) { text_cat(s, " "); text_cat(s, NOTE_NAME[n % 12]); int_text(n / 12 - 1, s + strlen_(s)); }
@@ -551,10 +559,10 @@ static void knob_text(int pg, int k, char *s)
 /* ENGINE on the knob grouped by part (the kicks, the snares, the perc, the hats), each group's newer five after its
  * older; kept in a groove by its own number */
 static const uint8_t ENG_ORD[NUM_ENGINES] = {
-    D_MEMBRANE, D_BOX, D_FMKICK, D_808, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO, D_DEEP, D_DUB, D_SQUASH,
-    D_WIRES, D_GRAIN, D_CRACK, D_CLAP, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE, D_CRUNCH,
-    D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_BLIP, D_CLONK,
-    D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_PIXEL, D_TICK };
+    D_MEMBRANE, D_BOX, D_FMKICK, D_808, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO, D_DEEP, D_DUB, D_SQUASH, D_DISTORT, D_KNOCK, D_RUBBER,
+    D_WIRES, D_GRAIN, D_CRACK, D_CLAP, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE, D_CRUNCH, D_AMEN, D_TIGHT, D_FRAG,
+    D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_BLIP, D_CLONK, D_SHARD, D_LOG, D_COIL,
+    D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_PIXEL, D_TICK, D_STATIC, D_SIZZLE, D_TIN };
 static int eng_pos(int e) { for (int i = 0; i < NUM_ENGINES; i++) if (ENG_ORD[i] == e) return i; return 0; }
 
 /* SEQ's RATE on the knob slow to fast (1/8, 1/8T, 1/16, 1/16T, 1/32); kept in a groove by its own number, as saved
@@ -581,8 +589,10 @@ static float knob_frac(int pg, int k)
     case K_BITS: return (float)(v - 1) / 11.0f;
     case K_CRATE: return (float)v / (NCRUSH_HZ - 1);
     case K_REVTO: return (float)v / NPARTS;
+    case K_CRT: return (float)v / (NUM_CRT - 1);
     case K_REPTO: return (float)(v & 1);
     case K_GLTO: return (float)(v >> 1 & 1);
+    case K_SKTO: return (float)(v >> 2 & 1);
     case K_PITCH: return ((float)(int8_t)v + 24.0f) / 48.0f;
     case K_RT: return (float)v / (NUM_RT - 1);
     case K_CT: return (float)v;
@@ -650,7 +660,7 @@ static void palette_next(void)           /* REC's palettes: a shuffled deck, non
 }
 
 static void vis_deal(void);
-static const uint8_t GT[NUM_GENRES] = { 150, 130, 65, 80, 138, 172 };   /* (v1.10: BRAINDANCE, FUTURA and
+static const uint8_t GT[NUM_GENRES] = { 150, 130, 65, 80, 138, 172, 175 };   /* (v1.10: BRAINDANCE, FUTURA and
                                                   * NEURO from the owner's reference tracks: 132, 138 and 172; IMPLODE's, 80; v1.11:
                                                   * BRAINDANCE 150, the owner's) */   /* each personality's own tempo (BRAINDANCE, FLOORS, CLOUDS,
                                                   * IMPLODE, FUTURA, NEURO) */
@@ -922,7 +932,7 @@ static void select_part(int p)
 static void knob_turn(int k, int d)
 {
     const Knob *kn = knob_of(ui.page, k); uint8_t *p = knob_ptr(ui.page, k); uint8_t was = p ? *p : 0;
-    int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : kn->kind == K_SYNC && CLK_THRU ? NSYNC : kn->kind == K_REPTO ? *p & 1 : kn->kind == K_GLTO ? *p >> 1 & 1 : *p, lo = 0, hi = 100, step = 2, wrap = 0;
+    int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : kn->kind == K_SYNC && CLK_THRU ? NSYNC : kn->kind == K_REPTO ? *p & 1 : kn->kind == K_GLTO ? *p >> 1 & 1 : kn->kind == K_SKTO ? *p >> 2 & 1 : *p, lo = 0, hi = 100, step = 2, wrap = 0;
     if (kn->kind == K_NONE) return;
     if (kn->kind >= K_BT) {                      /* (Bluetooth: BT MIDI, kept; DEVICE the one found to connect to;
                                                   * CONNECT it, or let it go) */
@@ -957,7 +967,8 @@ static void knob_turn(int k, int d)
     case K_BITS: lo = 1; hi = 12; step = 1; break;
     case K_CRATE: hi = NCRUSH_HZ - 1; step = 1; break;
     case K_REVTO: hi = NPARTS; step = 1; break;
-    case K_REPTO: case K_GLTO: hi = 1; step = 1; break;
+    case K_CRT: hi = NUM_CRT - 1; step = 1; break;
+    case K_REPTO: case K_GLTO: case K_SKTO: hi = 1; step = 1; break;
     case K_PITCH: lo = -24; hi = 24; step = 1; break;
     case K_PAN: case K_DECAY: step = 1; break;
     case K_RT: hi = NUM_RT - 1; step = 1; break;
@@ -979,8 +990,9 @@ static void knob_turn(int k, int d)
     if (kn->kind == K_PITCH) *(int8_t *)p = (int8_t)v;
     else if (kn->kind == K_REC) *p = (uint8_t)((*p & 2u) | (unsigned)v);          /* (CONTROL and OUTPUT share a byte) */
     else if (kn->kind == K_ROUTE) *p = (uint8_t)((*p & 1u) | (unsigned)v << 1);
-    else if (kn->kind == K_REPTO) *p = (uint8_t)((*p & 2u) | (unsigned)v);          /* (REPEATS and GLITCH share a byte) */
-    else if (kn->kind == K_GLTO) *p = (uint8_t)((*p & 1u) | (unsigned)v << 1);
+    else if (kn->kind == K_REPTO) *p = (uint8_t)((*p & 6u) | (unsigned)v);          /* (REPEATS, GLITCH and SKIP share a byte) */
+    else if (kn->kind == K_GLTO) *p = (uint8_t)((*p & 5u) | (unsigned)v << 1);
+    else if (kn->kind == K_SKTO) *p = (uint8_t)((*p & 3u) | (unsigned)v << 2);
     else if (kn->kind == K_RATE) *p = RATE_ORD[v];
     else if (kn->kind == K_ENGINE) *p = ENG_ORD[v];
     else if (kn->kind == K_SYNC) {               /* THRU: IN, with bt_on's bit 2 */
@@ -1017,12 +1029,13 @@ static void settings_apply(void)
     plat_usb_audio_full(set.usb_full & 1);
     eng.clean = set.usb_full >> 1 & 1;   /* OUTPUT CLEAN: the kit without FX's effects, to the computer and the speaker */
     groove_sends = set.sends;            /* PERSONALITY's SENDS: REC deals the sends (DEALT), or every part dry (DRY) */
-    eng.mash_amt = (float)set.mash * 0.01f;   /* the PUNCH-INS page: TAPE MASH, CRUSH's bits and rate, REVERSE's part */
+    eng.crush_t = set.crush_t % NUM_CRT;   /* the PUNCH-INS page: CRUSH's type, bits and rate, REVERSE's part */
     eng.crush_q = 0.75f * (float)(1u << (set.crush_bits - 1));   /* (6 bits: 24 steps a unit, CRUSH as it was) */
     eng.crush_hz = (float)CRUSH_HZ[set.crush_rate % NCRUSH_HZ];
     eng.rev_part = set.rev_to ? set.rev_to - 1 : -1;
     eng.rep_nk = !(set.rep_to & 1u);             /* (REPEATS: 0 NO KICK, 1 ALL) */
     eng.glitch_nk = (uint8_t)(set.rep_to >> 1 & 1u);   /* (GLITCH: 0 ALL, 1 NO KICK) */
+    eng.skip_nk = (uint8_t)!(set.rep_to >> 2 & 1u);    /* (SKIP, v1.17: 0 NO KICK, 1 ALL) */
     palette_apply();
 }
 
@@ -1043,11 +1056,11 @@ static void page_to(int pg)
 
 /* ------------------------------------------------------------------ the keys: punch-ins and randomisers
  * White keys, low to high: HIGH-PASS, KILL KICK, FILL, GLITCH, REPEAT 1/8, 1/12, 1/16, 1/32, PITCH DOWN, PITCH UP,
- * TAPE MASH, REVERSE, FREEZE, SWELL, CRUSH, LOW-PASS. The latest held plays, alone.
+ * SWAP, REVERSE, SKIP, SCRAMBLE, CRUSH, LOW-PASS (v1.17: TAPE MASH, FREEZE and SWELL replaced, the owner's). The latest held plays, alone.
  * Black keys, in their groups: KICK's TONE, WEIGHT, ENTROPY; SNARE's WEIGHT, ENTROPY; PERC's TONE, WEIGHT, ENTROPY;
  * HATS' WEIGHT, ENTROPY; the top one every part's three. Held, each hit of the part takes new values. */
 static const uint8_t PU_KEY[16] = { PU_HPF, PU_KILL, PU_FILL, PU_GLITCH, PU_REP8, PU_REP12, PU_REP16, PU_REP32, PU_PDOWN, PU_PUP,
-                                    PU_MASH, PU_REVERSE, PU_FREEZE, PU_SWELL, PU_CRUSH, PU_LPF };   /* (v0.16, the owner's order:
+                                    PU_SWAP, PU_REVERSE, PU_SKIP, PU_SCRAMBLE, PU_CRUSH, PU_LPF };   /* (v0.16, the owner's order:
                                                   * HIGH-PASS, KILL KICK, FILL, GLITCH, the repeats, then the rest) */
 static const struct { int8_t part; uint8_t bits; } RND_KEY[11] = {
     { P_KICK, 1 }, { P_KICK, 2 }, { P_KICK, 4 }, { P_SNARE, 2 }, { P_SNARE, 4 }, { P_PERC, 1 }, { P_PERC, 2 }, { P_PERC, 4 },
@@ -1776,7 +1789,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "rate")) *got = set.cur.p[ui.sel].rate;
     else if (!strcmp(what, "genre")) *got = set.cur.genre;
     else if (!strcmp(what, "sends")) *got = set.sends;
-    else if (!strcmp(what, "mash")) *got = set.mash;
+    else if (!strcmp(what, "crush_t")) *got = set.crush_t;
     else if (!strcmp(what, "crush_bits")) *got = set.crush_bits;
     else if (!strcmp(what, "crush_rate")) *got = set.crush_rate;
     else if (!strcmp(what, "rev_to")) *got = set.rev_to;

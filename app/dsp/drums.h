@@ -108,6 +108,32 @@ enum {
                   * wood to ring-modulated metal, then crushed; WEIGHT: longer, lower */
     D_TICK,      /* HATS: dark tonal ticks: a pinged pair of partials in the upper mids, each hit its own pitch (a sequence of
                   * them, as Untilted's); ENTROPY: roughened, crushed; WEIGHT: longer */
+    /* v1.17: four for SPLICE (breakcore, clicks'n'cuts), four for every personality */
+    D_DISTORT,   /* KICK: a clipped, gabber-edged kick, still deep and in key: a sine dropping fast, driven hard; ENTROPY: harder
+                  * driven, a crackle on its attack; WEIGHT: fuller, longer */
+    D_KNOCK,     /* KICK: a woody electro knock: a short sine with a very fast fall and a wooden click; ENTROPY: the click
+                  * harder, then hollow; WEIGHT: longer, rounder */
+    D_AMEN,      /* SNARE: a bright breakbeat snare: two ringing body modes, a cracking top, a little room of its own, a touch
+                  * of saturation (the sound that gets chopped); ENTROPY: more ring and crack, dirtier; WEIGHT: longer */
+    D_TIGHT,     /* SNARE: a short, tight electro snare: two tones and a snap of noise; ENTROPY: snappier, then noisier;
+                  * WEIGHT: longer, deeper */
+    D_SHARD,     /* PERC: a burst of tiny grains (microsound), each its own pitch, scattered over a few tens of ms; ENTROPY:
+                  * denser, noisier, crushed; WEIGHT: a longer cloud */
+    D_LOG,       /* PERC: an electro tom: a sine falling fast, a little second harmonic; ENTROPY: a sharper stick, then a
+                  * metallic edge; WEIGHT: longer, deeper */
+    D_STATIC,    /* HATS: crackle: vinyl ticks and digital-error hiss in short bursts; ENTROPY: denser, harsher; WEIGHT:
+                  * longer */
+    D_SIZZLE,    /* HATS: an open hat choked short: six metallic squares, a long sizzle cut off at its end; ENTROPY: brighter,
+                  * ring-modulated; WEIGHT: open longer */
+    /* v1.17: four from the owner's Autechre (LP5): rubbery, fragmented, springy, tinny */
+    D_RUBBER,    /* KICK: a rubbery, tonal kick: its pitch falling fast just past its note and bouncing back onto it, a soft
+                  * twang; ENTROPY: the bounce deeper, a rubbery FM twang; WEIGHT: longer, lower */
+    D_FRAG,      /* SNARE: a fragmented snare: its first moments in three to seven shards (noise and body, gaps between),
+                  * then a short tail; ENTROPY: more shards, spread wider, crushed; WEIGHT: a longer tail */
+    D_COIL,      /* PERC: a struck coil: a tone chirping down fast onto its note, an inharmonic partial, a spring's wobble
+                  * dying away; ENTROPY: the wobble deeper and faster, ring-modulated; WEIGHT: longer, lower */
+    D_TIN,       /* HATS: a dark, tinny tick: noise through a short resonant comb in the upper mids (each hit its own
+                  * pitch), very short; ENTROPY: ringing harder, then crushed; WEIGHT: longer */
     NUM_ENGINES
 };
 extern const char *const ENGINE_NAME[NUM_ENGINES];

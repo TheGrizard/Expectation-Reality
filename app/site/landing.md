@@ -18,16 +18,18 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
 - **Polymeters:** the kick and snare hold the bar while the perc and hats loop on odd lengths, drifting against it.
 - **Generators, not dice:** a groove map, Euclidean rhythms, Turing machines and broken IDM groupings; or other
   personalities: FLOORS' four on the floor, CLOUDS' soft, sparse micro groove, IMPLODE's dusty boom-bap and 808 booms,
-  FUTURA's nu skool breakbeats and dubstep half-time, NEURO's neurofunk drum and bass, and BRAINDANCE's
-  Autechre-style mechanised kick and snare (groups of threes and fives, bouncing rolls, Untilted's way of arranging) at 150.
+  FUTURA's nu skool breakbeats and dubstep half-time, NEURO's neurofunk drum and bass, SPLICE's breakcore (a break chopped
+  and rearranged, snare rushes, cuts of silence, staccato flurries and space, grooves that slip off the grid), and BRAINDANCE's
+  Autechre-style mechanised kick and snare (groups of threes and fives, bouncing rolls, Untilted's way of arranging; or
+  LP5's flams, speeding rolls and 7/8) at 150.
 - **Step components:** ratchets, nudges, conditions, probabilities and ghosts, brought in by EVOLVE one at a time.
-- **Fifty-three drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
-  felt thumps, rumbles, a tight punch, a long 808 boom, a microsound kick, and deep, dub and squashed techno kicks; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's
-  snare, a spring, a breakbeat's snare, a neurofunk one, a gated one and a crunched one; wood and glass, strings, foley, wood blocks and slit drums, tabla, hand drums, tines, bottles, microsound blips and tuned clonks;
+- **Sixty-five drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
+  felt thumps, rumbles, a tight punch, a long 808 boom, a microsound kick, and deep, dub and squashed techno kicks, a gabber-edged one, a woody knock and a rubbery one; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's
+  snare, a spring, a breakbeat's snare, a neurofunk one, a gated one, a crunched one, a bright breakbeat one, a tight electro one and a fragmented one; wood and glass, strings, foley, wood blocks and slit drums, tabla, hand drums, tines, bottles, microsound blips, tuned clonks, grain clouds, electro toms and a struck coil;
   metal clusters, crackle, digital noise, an almost-vocal hat, impulse clicks, shakers, FM hats, breath, 8-bit noise
-  crinkled foil, a ride, digital pips and dark tonal ticks. WEIGHT sets the fullness, ENTROPY the attack, MOOD heavy and long to bright
+  crinkled foil, a ride, digital pips, dark tonal ticks, crackle, a choked open hat and a tinny tick. WEIGHT sets the fullness, ENTROPY the attack, MOOD heavy and long to bright
   and short.
-- **Punch-ins on the keys:** filters, kill kick, a fill key, glitch, repeats held to the grid, pitch up and down, tape mash, reverse (the whole kit or one part), freeze, swell, crush; on the beat, with a beat light to time them by; tape mash, crush and reverse tuned on their own page; the repeats and glitch with or without the kick.
+- **Punch-ins on the keys:** filters, kill kick, a fill key, glitch, repeats held to the grid, pitch up and down, swap (four random engines, ENTROPY thrown every hit), reverse (the whole kit or one part), skip (a skipping CD), scramble (the bar rearranged), crush in five types (bits, step, error, fold, ring); on the beat, with a beat light to time them by; crush and reverse tuned on their own page; the repeats, glitch and skip with or without the kick.
 - **Mutes:** hold HOME and the bottom four white keys mute and unmute the four parts.
 - **Randomisers on the black keys:** every hit of a part thrown somewhere new while you hold one.
 - **A kit bus:** a kick-sidechained tape compressor, a room that gates, reverses and freezes, a glitch delay, pans.

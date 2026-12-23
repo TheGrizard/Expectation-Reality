@@ -49,8 +49,16 @@ typedef struct {
 #define DLY_H (DLY_BUF / DL_DIV)
 #define PUNCH_BUF 16384                  /* the punch-ins' memory: the last 0.37 s, stereo (an eighth down to 82 BPM) */
 
-enum { PU_NONE, PU_LPF, PU_FILL, PU_REP8, PU_REP16, PU_REP32, PU_GLITCH, PU_PDOWN, PU_PUP, PU_MASH, PU_REVERSE,
-       PU_FREEZE, PU_SWELL, PU_CRUSH, PU_KILL, PU_REP12, PU_HPF, NUM_PU };
+enum { PU_NONE, PU_LPF, PU_FILL, PU_REP8, PU_REP16, PU_REP32, PU_GLITCH, PU_PDOWN, PU_PUP, PU_SWAP, PU_REVERSE,
+       PU_SKIP, PU_SCRAMBLE, PU_CRUSH, PU_KILL, PU_REP12, PU_HPF, NUM_PU };   /* (v1.17, the owner's: SWAP, SKIP and SCRAMBLE
+                                         * in TAPE MASH's, FREEZE's and SWELL's places) */
+#define PU_SWELL (NUM_PU + 0)             /* (v1.17) SWELL and FREEZE off the keys, kept for DRIFT alone: its rises and
+                                         * breakdowns (no key, no name on screen) */
+#define PU_FREEZE (NUM_PU + 1)
+enum { CRT_BITS, CRT_STEP, CRT_ERROR, CRT_FOLD, CRT_RING, NUM_CRT };   /* CRUSH TYPE (v1.17): BITS as it was; STEP its bits and
+                                         * rate jumping every sixteenth; ERROR digital faults; FOLD a wavefolder; RING ring
+                                         * modulation on a note of the key */
+extern const char *const CRT_NAME[NUM_CRT];
 extern const char *const PU_NAME[NUM_PU];
 
 typedef struct Engine Engine;
@@ -101,14 +109,21 @@ struct Engine {
                                                   * coming is known, and built up to) */
     float arr_tone_t[NPARTS], arr_tone[NPARTS], arr_room_t[NPARTS], arr_room[NPARTS], arr_dly_t[NPARTS], arr_dly[NPARTS];
     float arr_ent[NPARTS], arr_act[NPARTS]; uint8_t arr_out[NPARTS], arr_var[NPARTS];
-    uint8_t arr_rate[NPARTS]; float arr_roll;   /* (v1.16, BRAINDANCE's Autechre family: a section's regrouping (a part's rate
+    uint8_t arr_rate[NPARTS], arr_rush; float arr_roll;
+    uint8_t dpu[2]; uint32_t dpu_from[2], dpu_to[2], dcr_from, dcr_len;   /* (v1.17) DRIFT's own punch-ins (SWELL, FREEZE,
+                                         * CRUSH off the keys): two at a time, each from and to which tick; CRUSH's riser */   /* (v1.16, BRAINDANCE's Autechre family: a section's regrouping (a part's rate
                                          * for the section, 255 as set) and its rolls (perc and hats rolling, a dissolve) */
     float arr_size_t, arr_size, arr_fb_t, arr_fb; uint8_t arr_lfo;   /* (arr_lfo: how the reverb moves: 0 held, 1 a swell
                                                   * rising through each bar, 2 breathing over two bars) */   /* (the room's size and the delay's feedback, the whole kit's: bigger and
                                                   * longer into and through a breakdown) */   /* (arr_var: the section varies the
                                                   * part's pattern, worked out as each step plays: no copy kept) */   /* a fill: the groove's variation, and when it plays */
     float fill_lift;                     /* (v1.8) a fill's push on the reverb and delay sends, glided in and out */
-    float m_d, m_x, m_tgt, m_g, m_gt, m_wow, m_flt, m_lp[2]; int m_cnt;   /* TAPE MASH: the tape's delay, a catch, a dropout, wow, flutter */
+    float sk_e, sk_et, cr_g, cr_gt, cr_ph, cr_fq, cr_q2, cr_hz2; int sk_div, sk_hn, cr_cnt;   /* (v1.17) SKIP's digital error (how
+                                         * much, glided; its hold); CRUSH's ERROR gate, RING's phase and pitch, STEP's bits and
+                                         * rate of the moment, its countdown */
+    int sq_pu; uint32_t sq_from, sq_to, scr_bar; uint8_t scr[16], swap_eng[NPARTS];   /* (v1.17) the punch-ins on the
+                                         * sequencer, SCRAMBLE and SWAP: which, from and to which tick; SCRAMBLE's bar map
+                                         * (each sixteenth's source), SWAP's four engines */
     Shifter shf[2]; float crush_h, crush_v[2]; float kill_g; float frz; int swell_left, swell_len;
     /* MIDI out */
     void (*midi)(uint32_t pkt);
@@ -132,14 +147,14 @@ struct Engine {
     float frz_feed, sw_dip, frz_prev; int frz_len, frz_left, sw_off, frz_live, frz_hit, pu_quiet, pu_tries;
     float pn_w[NPARTS], pn_c0[NPARTS], pn_c1[NPARTS], pn_dw[NPARTS], pn_d0[NPARTS], pn_d1[NPARTS];   /* (PAN's gains, sliding) */
     float pk_run, frz_ref, frz_go; int fill_add;   /* (fill_add: this fill adds (1) or takes away (0)) */ uint32_t frz_bar;   /* (FREEZE held: caught anew each bar, the old wash let go meanwhile) */                                /* (the groove's recent loudest: what 'nothing in it' is measured against) */
-    /* FX's PUNCH-INS page (the app's settings): TAPE MASH's amount, CRUSH's steps a unit and rate, REVERSE's part (-1 all;
+    /* FX's PUNCH-INS page (the app's settings): CRUSH's type, steps a unit and rate, REVERSE's part (-1 all;
      * rev_now: as it was when REVERSE started) */
-    float mash_amt, crush_q, crush_hz; int rev_part, rev_now;
+    float crush_q, crush_hz; uint8_t crush_t; int rev_part, rev_now;
     /* REVERSE on one part: its own memory (that part alone, as it goes into the mix) and its eighths, in step with the
      * whole kit's (ch_*) */
     uint8_t mute[NPARTS];                     /* HOME held + the bottom four white keys: a part's new hits not played (no
                                                   * sound, no note out, no square), what rings faded out over 20 ms */
-    int16_t kmb[PUNCH_BUF]; float k_tl[2], k_aL, k_aR; uint8_t rep_nk, glitch_nk;   /* REPEATS and GLITCH NO KICK (the REPEATS page): the
+    int16_t kmb[PUNCH_BUF]; float k_tl[2], k_aL, k_aR; uint8_t rep_nk, glitch_nk, skip_nk;   /* REPEATS and GLITCH NO KICK (the REPEATS page): the
                                                   * kick's own share of the punch-ins' memory (mono, as it reaches the
                                                   * output), taken out of the repeats' loop and the kick played on live */
     int16_t prb[2][PUNCH_BUF]; int prw, pr_on, pr_act, pr_pact, pr_s0, pr_ps0, pr_len, pr_plen, pr_xf; float pr_ph, pr_pph, pr_step, pr_mix;

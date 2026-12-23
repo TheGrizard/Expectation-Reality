@@ -51,19 +51,28 @@ turn K1 1
 wait 300
 expect genre 5
 expect tempo 172
+# (v1.17: SPLICE 175, the last)
 turn K1 1
 wait 300
-expect genre 5
+expect genre 6
+expect tempo 175
+turn K1 1
+wait 300
+expect genre 6
 tap HOME
 wait 100
 tap REC
 wait 500
 expect pend 0
-expect genre 5
-expect tempo 172
+expect genre 6
+expect tempo 175
 tap GLO
 tap GLO
 wait 100
+turn K1 -1
+wait 300
+expect genre 5
+expect tempo 172
 turn K1 -1
 wait 300
 expect genre 4

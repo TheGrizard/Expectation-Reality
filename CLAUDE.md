@@ -23,7 +23,7 @@ Generative at its core, with macros across the main features, as After Images ha
   a circuit-bent BENT (wild, every WEIGHT/ENTROPY setting its own), FOLEY (box and wood bangs, footsteps, drags: low,
   never metallic), an almost-vocal hat and impulse-click hats; and (v0.13, the owner's ask: five more a part, expressive across WEIGHT
   and ENTROPY, their bodies taking ENTROPY's whole range) PING, FOLD, TAPE, THUD, RUMBLE; RIM, SNAP, BRUSH, SYNTH,
-  SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.16, BRAINDANCE's Autechre family) CRUNCH, CLONK, TICK; and (v1.7, for FUTURA and NEURO) PUNCH,
+  SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.16, BRAINDANCE's Autechre family) CRUNCH, CLONK, TICK; and (v1.17) SPLICE's DISTORT, AMEN, SHARD, STATIC and everyone's KNOCK, TIGHT, LOG, SIZZLE; and (v1.17, the owner's Autechre LP5) RUBBER, FRAG, COIL, TIN (EL/GW/AEW 19 columns, NCOL: RUBBER the kick's 19th, the others' 17th); and (v1.7, for FUTURA and NEURO) PUNCH,
   BREAK, NEURO, RIDE, and (v1.10, IMPLODE's) BOOM, and (v1.11, BRAINDANCE's) MICRO, GATE, BLIP, PIXEL, and (v1.13, FLOORS') DEEP, DUB, SQUASH (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
   own pitch, short). The kick (v1.8, the owner's, every personality): dealt ENTROPY 25 at most (past it the attack's
   noise snap rides the whole kick) and WEIGHT 40 at most, folded into 10-25 and 20-40; FLOW, the black keys and
@@ -102,6 +102,37 @@ Generative at its core, with macros across the main features, as After Images ha
   dissolve (arr_roll: the hats and perc rolling, the snare thinned); arr_rate: the perc or hats regrouped for a section
   (VARY 1 in 3, FULL/LIGHT 1 in 7; R_16T 65%, else R_8T; only parts on R_16), applied in engine_block_begin like a rate
   knob. CPU as v1.15 (two cores avg 48.8% vs 48.5%, worst 75% vs 77%).
+- SPLICE (v1.17, GENRE_SPLICE, the seventh personality, 175 BPM; the owner's: "clicks n cuts but not too ambient, more like
+  breakcore, peak level IDM", no references, from the style): the kick and snare written from one of four break
+  bar-pairs (BRK), cut into eighths and re-ordered from the seed (45% kept, 13% the one before again, else any; the
+  downbeats kept), a snare rush (a speeding roll of 6-8 over the last beat, span 4) in 3 grooves of 5, two micro-stutter
+  ghosts; 7/8 (28 steps) in 1 of 5 (splice_seven); cuts (groove_cut: 1-2 a loop, a 16th or an 8th, the whole kit, never
+  a downbeat, deal_step); perc SPL odd lengths, 32nds 3 in 10; hats Turing, 32nds 55%; DC 40/28/24/18; swing 0-6; DTB
+  and room types as NEURO's; CORE 2.5/2.5/1/4, FRAC .55/.6/.6/.7; DRIFT W {2,3,1,3,2}, stretches 8 bars in 2 of 3,
+  BUILD 4 or 8, BREAK 4 or 8, a snare rush (arr_rush) on a phrase's last beat (mark 5) and a build's last bar. CPU at
+  the extremes on two cores: avg 46-49%, worst 66-78% (v1.16's AE 75%). Engine pool 160 B left.
+  Then, the owner's: "the sounds all have too long release" (SPLICE's): make_hit's decay x0.5 (the kick x0.75), DC
+  36/20/16/12, WEIGHT dealt lower, ENV + REC 10-24 (measured: the snare's ring under half, the kick about half). And from
+  his Richard Devine tracks (13; measured with tools like Untilted's, /tmp/rds runs.py and ioi.py, the same on tracks
+  and renders): perc SPL {9,15,6,12,11,13,9} (85% R_16), hats SHL {15,9,12,24,16,32} (25% R_32), thinner (perc density
+  12-24, hats 22-36, half the stray snare ghosts in reserve); a rest a loop per perc/hats part (3-6 sixteenths, two in
+  loops of 12+; lvl < 30, rolls kept); written rolls (ae_roll) on a snare ghost in half the grooves, the hats one in loops
+  of 24+, a third of 12-16, the perc none (a roll in a short loop comes round every cycle: the tracks roll ~6 a minute
+  in the mids, ~18 in the highs); splice_elastic (1 in 2, from the seed; render DUMP marks it): C_NUDGE +8/+16/-8 ticks,
+  cu 0, on a third of the perc's and hats' hits and a quarter of the snare's ghosts (lvl 100+, not the backbeat).
+- BRAINDANCE's Autechre family, LP5 (v1.17, the owner's: Acroyear2 to Drane2): ae_lp5, half the family (from the seed;
+  render DUMP marks lp5/untilted): measured a tighter 16th grid, twice Untilted's flams (gaps < 20 ms 10-27%), rolls
+  speeding more than slowing, cycles of 7/14, 9, 12/24, tempos 80-127 (BRAINDANCE stays 150). ae_seven (a third of them):
+  kick and snare 28 steps, GS7 groups of 14, the snare on 4 and 10 (bar two's second 9 or 10). CPL {9,7,14,12,9,15,7},
+  CHL {14,7,12,24,9,16}; breathe 4-12; rolls fewer (snare 1, perc 35% in loops of 9+, hats loops of 16+), their shapes
+  re-dealt (speeding 50%, slowing 20%); flams written, one or two a loop (snare ghosts, perc, hats; never the kick or
+  backbeat): C_RATCHET shape 0 with a span (ca n | 1 << 6; old ratchets never set bit 6): 2 a grace 3 ticks before (x0.5),
+  3 a double 3 after (x0.7), 4 a drag (-6, -3); engine.c deal_step, graces clamped to -LOOK. Engines RUBBER (kick: falls
+  past its note, bounces back; FM twang), FRAG (snare: 3-7 shards, gaps, then a tail), COIL (perc: chirp onto its note,
+  a spring's wobble), TIN (hats: noise through a short resonant comb, untuned): GAIN by render calibrate, LEVEL rows
+  appended (render levels; the other rows left as they were), ENGINE_TUNE by /tmp/tune; AEW 4/5/5/6, BRAINDANCE 1/2/2/2,
+  SPLICE 1/3/1/3, 0 elsewhere (other personalities' deals bit-identical). CPU two cores at the extremes: LP5 avg
+  37-42%, worst 59-74%; SPLICE 35%/59%.
 - The LFO page keeps After Images' MOTION settings by name (LINK, WARP, FLOW, CHAOS), read for drums: LINK the
   parts (and After Images) answering each other, WARP swing and push/drag, FLOW slow drift of the sounds, CHAOS
   ratchets, skips and displacement (v1.8: FLOW also breathes the snare's, perc's and hats' reverb and delay sends, x(1 ± 0.5
@@ -172,11 +203,24 @@ Generative at its core, with macros across the main features, as After Images ha
   - The white keys are always punch-ins, OP-XY-style, for performance: a high-pass (from about 350 Hz)
     on the bottom white key and a low-pass on the top one, each faded in and out so it never clicks; pitch up and
     pitch down (the owner especially likes these), FILL on the third white key (v0.16's order, the owner's: HIGH-PASS, KILL KICK, FILL, GLITCH, the repeats, PITCH DOWN, PITCH
-    UP, TAPE MASH, REVERSE, FREEZE, SWELL, CRUSH, LOW-PASS) (a simple change of the groove, every
+    UP, SWAP, REVERSE, SKIP, SCRAMBLE, CRUSH, LOW-PASS; v1.17, the owner's: TAPE MASH, FREEZE and SWELL replaced, "generic and
+    samey": SWAP (PU_SWAP in TAPE MASH's code: four engines dealt on the press, one a part from its own (swap_deal), each
+    hit's ENTROPY thrown; on the sequencer, make_hit's at), SKIP (FREEZE's code: a skipping CD on the live ch_* machinery,
+    every 64th/32nd/dotted 32nd live, a stuck 5-40 ms slice or a jump back, a digital error (decimated, 5 bits) 3 in 10,
+    never the same twice; its own NO KICK, rep_to bit 2, 0 NO KICK the default), SCRAMBLE (SWELL's code: on the
+    sequencer, deal_step's step taken from another sixteenth of the bar, each beat two eighths from anywhere, now and then
+    one sixteenth twice; sq_pu/sq_from/sq_to, the span from the beat it starts on); their old code asleep (PU_GONE);
+    CRUSH TYPE (settings v6, TAPE MASH's byte; v5 migrated to STEP): BITS, STEP (bits and rate jumping each 16th), ERROR
+    (each 32nd: crushed, a dropout, a bit flipped, a 2-6 ms stutter), FOLD (a sine fold, softened above ~5 kHz), RING
+    (on the key's root, fifth or octaves)); the owner's: SWELL, FREEZE (and CRUSH) kept for DRIFT's rises: PU_SWELL and
+    PU_FREEZE hidden (NUM_PU + 0/1, no key, no name), arr_bar's dpu[2] windows (dpu_from/to): SWELL into a drop always,
+    out of a BREAK or BUILD 2 in 3 (DRIFT 25+; let go as it lands, a pending one dropped when its window passes), CRUSH a
+    BITS riser over a BUILD's last 2 bars (dcr_from/len: 2^11 down to 3 bits, 22 kHz to 5.5; DRIFT 50+, 3 in 4), FREEZE a
+    BREAK's first 2 bars (DRIFT 50+, 65%, not the Autechre family); only when no key is held (pu_want 0); ARRLOG logs them) (a simple change of the groove, every
     part a slight variation of its pattern, for a bar or while held; never rolls or frenetic runs, never accelerating), repeats, glitch, tape mash (a held, chewed-tape wobble), reverse, a
-    room freeze, a reverse swell, crush, kill kick. Repeats, glitch and reverse are held to the grid. FREEZE takes the kick in too.
+    skip, scramble, swap, crush, kill kick. Repeats, glitch, skip and reverse are held to the grid.
     Quantised (the owner's timing is loose): a punch-in starts on the next beat (up to a sixteenth late: at once), ends
-    the moment it's let go (FREEZE's wash gone within a quarter second); SWELL its own timing, the filters instant.
+    the moment it's let go; the filters instant.
     FILL is a contrast: ACTIVITY low it adds (perc and hats busier), high it takes away (their core hits), in between
     either at random.
     Holds: OCT- held as a key (white or black) is pressed holds it to the loop's end, OCT+ for good; pressed again it
@@ -191,10 +235,10 @@ Generative at its core, with macros across the main features, as After Images ha
     PERSONALITY's SENDS: DRY (REC deals every part dry; the owner adds them; the kick can be sent too) or DEALT (each
     personality's own sends for the snare, perc and hats, all under 50 for now; the kick never to the reverb, delay or
     pan, only some COMP).
-  - FX a fifth time, PUNCH-INS (settings, v5): TAPE MASH (how chewed), CRUSH BITS, CRUSH RATE, REVERSE (ALL or one part,
+  - FX a fifth time, PUNCH-INS (settings, v5; v6 CRUSH TYPE in TAPE MASH's place): CRUSH TYPE, CRUSH BITS, CRUSH RATE, REVERSE (ALL or one part,
     reversed alone before the mix from its own memory, prb, on the whole kit's grid).
   - FX a sixth time, REPEATS (v1.3, settings' spare byte rep_to: bit 0 the repeats, 0 NO KICK the default, 1 ALL;
-    bit 1 GLITCH (v1.4), 0 ALL the default, 1 NO KICK): the loops of all but the kick, the kick playing on (the owner
+    bit 1 GLITCH (v1.4), 0 ALL the default, 1 NO KICK; bit 2 SKIP (v1.17), 0 NO KICK the default, 1 ALL): the loops of all but the kick, the kick playing on (the owner
     found the whole kit looping cheesy): the kick's own share of the punch memory (kmb, mono, tilted and levelled as
     the mix) taken out of the slice and the live kick added.
   - HOME held + the bottom four white keys mute KICK, SNARE, PERC, HATS (v1.3; lit while playing; not saved): new hits

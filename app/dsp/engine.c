@@ -5,7 +5,8 @@
 #include "engine.h"
 
 const char *const PU_NAME[NUM_PU] = { "", "LOW-PASS", "FILL", "REPEAT 1/8", "REPEAT 1/16", "REPEAT 1/32", "GLITCH",
-    "PITCH DOWN", "PITCH UP", "TAPE MASH", "REVERSE", "FREEZE", "SWELL", "CRUSH", "KILL KICK", "REPEAT 1/12", "HIGH-PASS" };
+    "PITCH DOWN", "PITCH UP", "SWAP", "REVERSE", "SKIP", "SCRAMBLE", "CRUSH", "KILL KICK", "REPEAT 1/12", "HIGH-PASS" };
+const char *const CRT_NAME[NUM_CRT] = { "BITS", "STEP", "ERROR", "FOLD", "RING" };
 
 /* the pool: the engine and the screen's canvas (29 KB) must fit the FM-1's 336 KB, with room for fm1-base's own */
 typedef char engine_fits_the_pool[sizeof(Engine) <= 285u * 1024u ? 1 : -1];
@@ -41,7 +42,7 @@ void engine_init(Engine *e, Groove *g)
 {
     memset(e, 0, sizeof *e);
     e->g = g;
-    e->mash_amt = 0.5f; e->crush_q = 24.0f; e->crush_hz = 6000.0f; e->rev_part = e->rev_now = -1;   /* (the PUNCH-INS page's
+    e->crush_t = CRT_STEP; e->crush_q = 24.0f; e->crush_hz = 6000.0f; e->rev_part = e->rev_now = -1;   /* (the PUNCH-INS page's
                                                   * defaults, until the app's settings come in) */
     rng_seed(&e->rng, g->seed ^ 0xA5A5u);
     reverb_init(&e->rv, 1.0f); reverb_set(&e->rv, 1.2f, 6000.0f);
@@ -192,7 +193,10 @@ int engine_part_note(const Engine *e, int p, int ptch)
     return (int)fm_floorf(tuned(e, p, q->engine, note, 0.0f, 0.53f, 60.0f + (float)ptch, 0) + 0.5f);
 }
 
-static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp)
+/* (v1.17) the punch-ins on the sequencer, SCRAMBLE and SWAP: whether one is on for a hit at tick t */
+static inline int sq_on(const Engine *e, int pu, uint32_t t) { return e->sq_pu == pu && (int32_t)(t - e->sq_from) >= 0 && (int32_t)(t - e->sq_to) < 0; }
+
+static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp, uint32_t at)
 {
     const Groove *g = e->g; const PartP *q = &g->p[p]; Part *P = &e->P[p];
     /* MOOD: heavy, long, full, soft and darker at 0; bright, short, hard and staccato at 100. Between, a variety: each
@@ -206,7 +210,9 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     float c = clamp01(mood + own * spread * 1.1f + rng_bi(&e->rng) * 0.08f * spread);
     float craw = c;
     if (p == P_KICK) c = 0.5f + (c - 0.5f) * 0.35f;   /* (the kick: its place a third as far from the middle) */
-    hp->engine = q->engine;
+    int swap = sq_on(e, PU_SWAP, at), eng = swap ? e->swap_eng[p] : q->engine;   /* (v1.17, SWAP held: this part's engine
+                                                  * of the four it dealt, its ENTROPY thrown anew each hit, below) */
+    hp->engine = eng;
     hp->vel = clamp01(vel);
     hp->weight = clamp01((float)q->weight * 0.01f + (c - 0.45f) * 0.3f + P->fw_v);
     hp->entropy = clamp01((float)q->entropy * 0.01f + P->fe_v + e->arr_ent[p]);   /* (DRIFT: a section's ENTROPY) */
@@ -218,6 +224,9 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
                                                   * personality's but CLOUDS', which may be long and slow) */
     hp->decay = fm_exp2f(((float)q->decay - 50.0f) * 0.04f) * (p == P_KICK ? fm_exp2f(lerpf(-0.15f, 0.5f, craw)) : fm_exp2f(lerpf(-1.2f, surgical ? 0.2f : 1.3f, c)));   /* (x0.44 .. x2.5;
                                                     * the kick only x0.9 .. x1.4: never cut short at MOOD's bright end) */
+    if (g->genre == GENRE_SPLICE) hp->decay *= p == P_KICK ? 0.75f : 0.5f;   /* (v1.17, the owner's: SPLICE's sounds very short,
+                                                  * staccato: with its shorter DECAY and WEIGHT, the snare, perc and hats
+                                                  * about a third as long, the kick about 60%, still powerful) */
     hp->soft = clamp01((c - 0.55f) / 0.45f);
     hp->bright = clamp01(hp->bright + (hp->vel - 0.7f) * 0.25f);   /* (harder: brighter, and a little heavier) */
     hp->weight = clamp01(hp->weight + (hp->vel - 0.7f) * 0.12f);
@@ -226,7 +235,7 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
          * a kick's depth, a kick's on the hats lifted. CEN: where each part's engines sit, and each part's lane (MIDI);
          * the perc's engines take their note as it is, the others theirs as an offset from 60 */
         static const float CEN[NPARTS] = { 29.0f, 54.0f, 42.0f, 90.0f };
-        int home = engine_part(q->engine); hp->shift = 0;
+        int home = engine_part(eng); hp->shift = 0;
         if (home != p) {
             float x = home == P_PERC ? CEN[p] - 60.0f : CEN[p] - CEN[home];
             if (p == P_PERC) hp->note += 60.0f - CEN[P_PERC];     /* (the perc's tune kept, around the engine's own pitch) */
@@ -247,6 +256,7 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
         if (rb & 2u) hp->weight = clamp01(hp->weight + rng_bi(&e->rng) * 0.6f * d);
         if (rb & 4u) hp->entropy = clamp01(hp->entropy + rng_bi(&e->rng) * 0.7f * d);
     } else P->tone_rnd = 0;
+    if (swap) hp->entropy = rng_f(&e->rng);      /* (SWAP: each hit's ENTROPY thrown, the owner's; the kick's held below) */
     if (p == P_KICK) {                            /* (v1.8, the owner's: the kick's FLOW, its black keys and how hard it's
                                                   * hit take it no further than WEIGHT 60 (v1.9; 40 in v1.8), ENTROPY 25, unless set past them
                                                   * by hand: past 25 the attack's noise rides the whole kick) */
@@ -256,7 +266,7 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     hp->pw = clamp01(hp->weight - (c - 0.5f) * 0.3f); hp->pb = clamp01(hp->bright + (c - 0.5f) * 0.7f); hp->pref = 1;   /* (v1.8:
                                                   * MOOD's share taken out, for the pitches: MOOD moves the fullness, the
                                                   * length and the tone, never a note) */
-    {   float act, want = tuned(e, p, q->engine, hp->note, hp->pw, hp->pb, pre, &act);   /* (v1.15: the kit in key) */
+    {   float act, want = tuned(e, p, eng, hp->note, hp->pw, hp->pb, pre, &act);   /* (v1.15: the kit in key) */
         hp->note += want - act;
     }
     hp->seed = rng_u32(&e->rng); hp->gseed = g->seed ^ (uint32_t)q->salt;
@@ -375,7 +385,9 @@ static void arr_choose(Engine *e, int s, uint8_t *sec, uint8_t *len)
 {
     int gn = e->g->genre < NUM_GENRES ? e->g->genre : 0, n;
     uint32_t h = arr_hash(e, 1); e->arr_n++;
-    static const uint8_t W[NUM_GENRES][5] = { { 3, 4, 1, 3, 1 }, { 3, 3, 2, 3, 2 }, { 3, 2, 3, 2, 1 }, { 3, 3, 2, 2, 2 }, { 2, 3, 1, 3, 2 }, { 2, 2, 1, 3, 3 } },
+    static const uint8_t W[NUM_GENRES][5] = { { 3, 4, 1, 3, 1 }, { 3, 3, 2, 3, 2 }, { 3, 2, 3, 2, 1 }, { 3, 3, 2, 2, 2 }, { 2, 3, 1, 3, 2 }, { 2, 2, 1, 3, 3 },
+                                              { 2, 3, 1, 3, 2 } },   /* (v1.17, SPLICE: breakcore's fast switches, short
+                                                  * sections, builds and false drops) */
                          WAE[5] = { 4, 6, 2, 1, 1 };   /* (v1.16, the Autechre family, Untilted's way: long stretches that morph
                                                   * (VARY most), seldom a build, a breakdown a dissolve) */
     int ae = groove_ae(e->g);
@@ -395,10 +407,12 @@ static void arr_choose(Engine *e, int s, uint8_t *sec, uint8_t *len)
                                                   * bars in two of three) */
     case AR_VARY: l = ae && (h >> 10) & 1u ? 32 : 16; break;
     case AR_LIGHT: l = (h >> 8) & 1u ? 16 : 8; break;
-    case AR_BUILD: l = gn == GENRE_TECHNO && (h >> 8) % 3u == 0u ? 16 : 8; break;
-    case AR_BREAK: l = gn == GENRE_DNB ? ((h >> 8) & 1u ? 16 : 8) : gn == GENRE_IDM ? ((h >> 8) & 1u ? 8 : 4) : ((h >> 8) % 3u == 0u ? 4 : 8); break;
+    case AR_BUILD: l = gn == GENRE_TECHNO && (h >> 8) % 3u == 0u ? 16 : gn == GENRE_SPLICE && (h >> 8) & 1u ? 4 : 8; break;
+    case AR_BREAK: l = gn == GENRE_DNB ? ((h >> 8) & 1u ? 16 : 8) : gn == GENRE_IDM || gn == GENRE_SPLICE ? ((h >> 8) & 1u ? 8 : 4) : ((h >> 8) % 3u == 0u ? 4 : 8); break;
     default: l = 16; break;
     }
+    if (gn == GENRE_SPLICE && (n == AR_FULL || n == AR_VARY) && (h >> 12) % 3u != 0u) l = 8;   /* (SPLICE: its stretches short,
+                                                  * 8 bars in two of three: fast switches) */
     *sec = (uint8_t)n; *len = (uint8_t)l;
 }
 static void arr_next(Engine *e)
@@ -435,7 +449,7 @@ static void arr_bar(Engine *e, uint32_t bar)
     Groove *g = e->g;
     for (int p = 0; p < NPARTS; p++) { e->arr_tone_t[p] = e->arr_room_t[p] = e->arr_dly_t[p] = e->arr_ent[p] = e->arr_act[p] = 0; e->arr_out[p] = 0; }
     e->arr_size_t = e->arr_fb_t = 0; e->arr_roll = 0;
-    if (g->drift == 0) { e->arr_on = 0; for (int p = 0; p < NPARTS; p++) { e->arr_var[p] = 0; e->arr_rate[p] = 255; } return; }
+    if (g->drift == 0) { e->arr_on = 0; e->dpu[0] = e->dpu[1] = 0; for (int p = 0; p < NPARTS; p++) { e->arr_var[p] = 0; e->arr_rate[p] = 255; } return; }
     uint32_t rb = bar - e->loop0 / BAR;           /* (bars since the groove began) */
     if (!e->arr_on) {                             /* (DRIFT turned up, or a new groove: a FULL section to the next 8-bar line
                                                   * and one more block, so the sections fall on the track's blocks) */
@@ -454,6 +468,9 @@ static void arr_bar(Engine *e, uint32_t bar)
     int ae = groove_ae(g);                        /* (v1.16: the Autechre family arranged Untilted's way) */
     int mark = !to_break && sec != AR_BUILD && sec != AR_BREAK && (pos + 1) % (ae ? 8 : 4) == 0 ? (int)((arr_hash(e, 11 + (uint32_t)pos) >> 20) % 6u) : -1;
     if (ae && mark == 1) mark = 5;                /* (the Autechre family: every 8 bars, and no reverb wash: Untilted's dry) */
+    e->arr_rush = g->genre == GENRE_SPLICE && arr_strength(g, P_SNARE) > 0 && (mark == 5 || (sec == AR_BUILD && last));   /* (v1.17,
+                                                  * SPLICE: its phrase's last beat a snare rush, speeding into the next; a
+                                                  * build's last bar too) */
     /* a long FULL, VARY or DROP moving in 4-bar phrases: the hats and perc a little busier or lighter, phrase by phrase */
     uint32_t ph = arr_hash(e, 31 + (uint32_t)(pos / 4));
     float phrase = (sec == AR_FULL || sec == AR_VARY || sec == AR_DROP) && pos >= 4 ? ((int)(ph % 3u) - 1) * 0.3f : 0.0f;
@@ -538,6 +555,27 @@ static void arr_bar(Engine *e, uint32_t bar)
          * a wash, one bar, as it is */
         e->arr_lfo = (uint8_t)(sec == AR_BREAK ? 2 : (sec == AR_BUILD || ru > 0) ? 1 : 0);
     }
+    /* (v1.17, the owner's) SWELL, FREEZE and CRUSH, off the keys, DRIFT's: its rises and turns. SWELL into the next
+     * section's downbeat as it turns into a drop (always), or out of a breakdown or a build (2 in 3), from DRIFT's second
+     * quarter; CRUSH grinding harder through a build's last two bars (a riser), FREEZE catching the moment a breakdown
+     * begins and holding it as a wash its first two bars (not the Autechre family's: Untilted's dry), from its half way.
+     * Never over the owner's own punch-ins: a key held plays instead */
+    {
+        float sp = arr_strength(g, P_PERC), sn = arr_strength(g, P_SNARE);
+        uint32_t dh = arr_hash(e, 51u + bar), nb = (bar + 1u) * BAR;
+        int k = (int32_t)(e->dpu_to[0] - bar * BAR) <= 0 ? 0 : 1;   /* (a free slot: the first, if its time is past) */
+        if (sec == AR_BUILD && left == 2 && sn > 0 && (dh >> 4) % 100u < 75u) {
+            e->dpu[k] = PU_CRUSH; e->dpu_from[k] = bar * BAR; e->dpu_to[k] = nb + BAR - TPB;   /* (to the last beat: SWELL's) */
+            e->dcr_from = bar * BAR; e->dcr_len = 2u * BAR - TPB;
+            k ^= 1;
+        }
+        if (last && sp > 0 && (nxt == AR_DROP || ((nxt == AR_FULL || nxt == AR_VARY) && (sec == AR_BREAK || sec == AR_BUILD) && (dh >> 12) % 3u != 0u))) {
+            e->dpu[k] = PU_SWELL; e->dpu_from[k] = nb - TPB; e->dpu_to[k] = nb + 2u;   /* (let go as it lands: else it swells
+                                                  * into the next beat too) */
+        } else if (sec == AR_BREAK && pos == 0 && sn > 0 && !ae && (dh >> 20) % 100u < 65u) {
+            e->dpu[k] = PU_FREEZE; e->dpu_from[k] = bar * BAR; e->dpu_to[k] = bar * BAR + (e->arr_len >= 4 ? 2u : 1u) * BAR - TPB / 2u;
+        }
+    }
     /* the section's last bar: a fill (always into a drop; at a FULL's or VARY's end, now and then), the whole bar at DRIFT's
      * top half, its last beat below; the end of each 8 bars in a long section, now and then a last beat's fill */
     if (!(e->fill_to > bar * BAR)) {
@@ -575,7 +613,24 @@ static void deal_step(Engine *e, int p, uint32_t s)
         int beat = (int)(t0 / TPB);
         if (beat != P->remap_beat) { P->remap_beat = beat; P->remap = p != P_KICK && E > 0.505f && rng_chance(&e->rng, (E - 0.5f) * 0.9f) ? (int)spb * (1 + rng_int(&e->rng, 3)) : 0; }
     }
-    uint32_t sr = s - P->s0;                      /* (its steps since its pattern began) */
+    uint32_t sc = s;                              /* (the step it plays: SCRAMBLE held, another sixteenth's of the bar) */
+    if (sq_on(e, PU_SCRAMBLE, t0)) {             /* (v1.17) SCRAMBLE: the bar's sixteenths played in a new order, each beat
+                                                  * its own: two eighths from anywhere in the bar (now and then one sixteenth
+                                                  * twice), the whole kit as one, as a break chopped. The sounds made anew:
+                                                  * the groove's own steps, not a recording */
+        uint32_t b0 = t0 / BAR, pos = t0 % BAR;
+        if (e->scr_bar != b0) {
+            e->scr_bar = b0;
+            for (int j = 0; j < 8; j++) {
+                int ei = j == 0 && rng_chance(&e->rng, 0.5f) ? 0 : rng_int(&e->rng, 8);
+                int st = rng_chance(&e->rng, 0.2f);
+                e->scr[2 * j] = (uint8_t)(2 * ei); e->scr[2 * j + 1] = (uint8_t)(st ? 2 * ei : 2 * ei + 1);
+            }
+        }
+        int32_t d = (int32_t)(e->scr[(pos / 24u) & 15u] * 24u + pos % 24u) - (int32_t)pos;   /* (ticks to its source) */
+        sc = (uint32_t)((int32_t)s + d / (int32_t)tps);
+    }
+    uint32_t sr = sc - P->s0;                     /* (its steps since its pattern began) */
     int ls = (int)((sr + (uint32_t)P->remap) % (uint32_t)len);
     uint32_t cyc = sr / (uint32_t)len;
     float fr = evo_free(E);                       /* (EVOLVE past 50: how much is left to chance) */
@@ -603,16 +658,20 @@ static void deal_step(Engine *e, int p, uint32_t s)
     /* what plays: by rank within the part's own pattern, so every generator thins alike. Its core always (its strongest
      * hits, about two a bar, the perc one), then the next strongest coming in as ACTIVITY rises: at 100 about a third
      * of the rest of the pattern's hits (DENSITY a little more or less, After Images busier more) */
+    if (groove_cut(g, (t0 - e->loop0) / 24u)) return;   /* (v1.17, SPLICE's cuts: the whole kit silent for a sixteenth or
+                                                  * an eighth, the same place each loop) */
     int plays = 0;
     if (st->lvl > 0) {
         /* each genre its cores (hits a bar) and how much more ACTIVITY brings in, at 100: IDM (what 40 was in v0.2,
          * measured); TECHNO (the kick's core its four on the floor, its pounding extras and the snare's ghosts in
          * reach); AMBIENT (sparser); LOFI (the hats' quarters their core, the eighths and pickups in reach) */
         static const float CORE[NUM_GENRES][NPARTS] = { { 2.0f, 2.0f, 1.0f, 2.0f }, { 4.0f, 2.0f, 1.0f, 2.0f }, { 1.0f, 1.0f, 1.0f, 2.0f }, { 2.0f, 2.0f, 1.0f, 4.0f },
-                                                        { 2.0f, 2.0f, 1.0f, 4.0f }, { 2.0f, 2.0f, 1.0f, 4.0f } };   /* (v1.7: FUTURA, NEURO: the
+                                                        { 2.0f, 2.0f, 1.0f, 4.0f }, { 2.0f, 2.0f, 1.0f, 4.0f }, { 2.5f, 2.5f, 1.0f, 4.0f } };   /* (SPLICE:
+                                                  * the break's kicks and snares) */   /* (v1.7: FUTURA, NEURO: the
                                                   * kick's two, the backbeat, the hats' off-beats) */
         static const float FRAC[NUM_GENRES][NPARTS] = { { 0.25f, 0.12f, 0.6f, 0.68f }, { 0.6f, 0.45f, 0.6f, 0.68f }, { 0.2f, 0.15f, 0.5f, 0.55f }, { 0.35f, 0.35f, 0.5f, 0.6f },
-                                                        { 0.6f, 0.4f, 0.5f, 0.6f }, { 0.6f, 0.35f, 0.55f, 0.65f } };   /* (the kick's extras in reach) */
+                                                        { 0.6f, 0.4f, 0.5f, 0.6f }, { 0.6f, 0.35f, 0.55f, 0.65f }, { 0.55f, 0.6f, 0.6f, 0.7f } };   /* (the kick's
+                                                  * extras in reach; SPLICE's ghosts and clicks the busiest) */
         int gn = g->genre < NUM_GENRES ? g->genre : 0;
         float spb16 = (float)BAR / (float)tps;   /* (its steps a bar) */
         int core_n = (int)((float)len * CORE[gn][p] / spb16 + 0.5f); if (core_n < 1) core_n = 1;
@@ -681,7 +740,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
         e->ai_light_new = 0;
         if (rng_chance(&e->rng, L * 0.7f) && e->ai_light >= 0) {   /* LIGHT's melody answered, an eighth later, an octave up */
             if (e->arr_out[p]) return;
-            HitP hp; make_hit(e, P_PERC, 0.35f, 0, 0, &hp);
+            HitP hp; make_hit(e, P_PERC, 0.35f, 0, 0, &hp, t0);
             hp.note = (float)(e->ai_light % 12 + 48) + (float)g->p[P_PERC].pitch;
             push_ev(P, t0, 48.0f, &hp, hit_pan(e, p), 0);
         }
@@ -699,6 +758,10 @@ static void deal_step(Engine *e, int p, uint32_t s)
     if (plays && (p == P_PERC || p == P_HATS) && e->arr_roll > 0 && ratch <= 1 && rng_chance(&e->rng, e->arr_roll * (p == P_HATS ? 0.3f : 0.15f))) {
         ratch = 4 + rng_int(&e->rng, 4); rshape = 1 + rng_int(&e->rng, 3); rspan = 2;   /* (v1.16, DRIFT in the Autechre family: a
                                                   * dissolve's rolls, and a build's) */
+    }
+    if (p == P_SNARE && e->arr_rush && t0 % BAR == 3u * TPB) {   /* (DRIFT's rush in SPLICE: the bar's last beat a roll of 8
+                                                  * over it, speeding, louder as it goes) */
+        plays = 1; vel = fm_maxf(vel, 0.62f); ratch = 8; rshape = 2; rspan = (int)(TPB / tps); if (rspan < 1) rspan = 1;
     }
     if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.12f)) plays = 0;   /* (the kick: none of it; it holds the groove) */
     if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.2f)) off += rng_chance(&e->rng, 0.5f) ? 12.0f : -12.0f;
@@ -734,7 +797,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
         e->kick_ticks[e->kick_n++ & 7] = t0;
     }
     if (e->arr_out[p]) return;                    /* (DRIFT: the part out for the section: a breakdown) */
-    HitP hp; make_hit(e, p, vel, pitch, alt, &hp);
+    HitP hp; make_hit(e, p, vel, pitch, alt, &hp, t0);
     if (infill && e->fill_add && (p == P_PERC || p == P_HATS)) hp.decay *= 0.4f;   /* (a fill that adds: the perc and hats
                                                   * short, a staccato burst, not long hits piling up: at MOOD 0 they rang
                                                   * on into each other, three voices each, too much for the FM-1) */
@@ -751,6 +814,17 @@ static void deal_step(Engine *e, int p, uint32_t s)
             HitP h2 = hp; h2.vel = clamp01(hp.vel * vv); h2.decay *= 0.7f;
             if (k) h2.seed = rng_u32(&e->rng);
             push_ev(P, t0, off + T * at, &h2, pan, alt);
+        }
+        return;
+    }
+    if (comp == C_RATCHET && !rshape && rspan > 1) {   /* (v1.17, LP5's) a flam: 2 a grace note just before, 3 a double just
+                                                  * after, 4 a drag (two graces); three ticks apart (about 12 ms at 150) */
+        static const float FT[3][3] = { { -3.0f, 0.0f, 0.0f }, { 0.0f, 3.0f, 0.0f }, { -6.0f, -3.0f, 0.0f } }, FV[3][3] = { { 0.5f, 1.0f, 0.0f }, { 1.0f, 0.7f, 0.0f }, { 0.38f, 0.5f, 1.0f } };
+        int fk = ratch <= 2 ? 0 : ratch == 3 ? 1 : 2, fn = fk == 2 ? 3 : 2;
+        for (int k = 0; k < fn; k++) {
+            HitP h2 = hp; h2.vel = clamp01(hp.vel * FV[fk][k]);
+            if (FV[fk][k] < 1.0f) { h2.decay *= 0.7f; h2.seed = rng_u32(&e->rng); }
+            push_ev(P, t0, fm_maxf(off + FT[fk][k], -(float)LOOK), &h2, pan, alt);
         }
         return;
     }
@@ -805,7 +879,7 @@ static void groove_switch(Engine *e, uint32_t at)
         P->step = P->s0 = (at + tps - 1u) / tps; P->remap = 0;
     }
     e->loop0 = at; e->fill_from = e->fill_to = 0;
-    e->arr_on = 0; for (int p = 0; p < NPARTS; p++) { e->arr_var[p] = 0; e->arr_rate[p] = 255; }   /* (DRIFT: a new groove, its arrangement anew) */
+    e->arr_on = 0; e->dpu[0] = e->dpu[1] = 0; for (int p = 0; p < NPARTS; p++) { e->arr_var[p] = 0; e->arr_rate[p] = 255; }   /* (DRIFT: a new groove, its arrangement anew) */
     e->pend_on = 0; e->swaps++;
 }
 
@@ -827,6 +901,8 @@ void engine_block_begin(Engine *e, int nsub)
     if (e->sync_req) {
         e->sync_req = 0; e->tick = 0; e->frac = 0; e->clk_tick = 0; e->last_bar = 0; e->fill_from = e->fill_to = 0; e->afill_bar = 0xFFFFFFFFu;
         e->arr_bar = 0xFFFFFFFFu; e->arr_on = 0;   /* (DRIFT: its arrangement from the top) */
+        e->sq_pu = 0; e->dpu[0] = e->dpu[1] = 0;   /* (v1.17: SCRAMBLE's and SWAP's span, DRIFT's punch-ins, forgotten: the ticks
+                                                  * start again) */
         for (int p = 0; p < NPARTS; p++) e->arr_rate[p] = 255;
         for (int p = 0; p < NPARTS; p++) { e->P[p].step = 0; e->P[p].s0 = 0; e->P[p].nq = 0; e->P[p].remap = 0; }
         e->loop0 = 0;
@@ -855,7 +931,7 @@ void engine_block_begin(Engine *e, int nsub)
     /* the keys' hits: now */
     while (e->kq_r != e->kq_w) {
         uint32_t k = e->kq[e->kq_r & 15u]; e->kq_r++;
-        int p = (int)(k & 3u); HitP hp; make_hit(e, p, (float)(k >> 8 & 127u) / 127.0f, 0, (int)(k >> 16 & 1u), &hp);
+        int p = (int)(k & 3u); HitP hp; make_hit(e, p, (float)(k >> 8 & 127u) / 127.0f, 0, (int)(k >> 16 & 1u), &hp, e->tick);
         push_ev(&e->P[p], e->tick, e->frac, &hp, hit_pan(e, p), (int)(k >> 16 & 1u));
     }
     /* FLOW: the parts' colours wandering, slowly */
@@ -1173,6 +1249,21 @@ static inline float ch_sample(const Engine *e, int act, int s0, int len, float p
     return (from16(e->pb[c][i]) - (kf > 0 ? 2.0f * from16(e->kmb[i]) * kf : 0.0f)) * w + kl;
 }
 
+static inline float *c_fold_lp(Engine *e) { return &e->cr_g; }   /* (FOLD's smoothing, in ERROR's gate's place: one plays at
+                                                  * a time; cr_g, cr_gt side by side) */
+
+static void swap_deal(Engine *e)                 /* (v1.17) SWAP: four engines, one a part, each from that part's own, new each
+                                                  * press */
+{
+    for (int p = 0; p < NPARTS; p++) {
+        int n = 0, k;
+        for (k = 0; k < NUM_ENGINES; k++) n += engine_part(k) == p;
+        int pick = rng_int(&e->rng, n > 0 ? n : 1);
+        for (k = 0; k < NUM_ENGINES; k++) if (engine_part(k) == p && pick-- == 0) break;
+        e->swap_eng[p] = (uint8_t)(k < NUM_ENGINES ? k : e->g->p[p].engine);
+    }
+}
+
 static void punch_engage(Engine *e, int pu, int at)   /* (at: the sample of this block it starts on) */
 {
     e->pu = pu; e->rpos = 0; e->ps0 = e->pw; e->rnext = 0;
@@ -1181,7 +1272,7 @@ static void punch_engage(Engine *e, int pu, int at)   /* (at: the sample of this
     float div = pu == PU_REP8 || pu == PU_REVERSE || pu == PU_GLITCH ? 0.125f : pu == PU_REP16 ? 0.0625f
               : pu == PU_REP32 ? 0.03125f : pu == PU_REP12 ? 1.0f / 12.0f : 0.25f;
     e->rlen = fm_minf(beat * div * 4.0f, cap);
-    if (pu == PU_MASH) { e->m_d = 0.012f * SR + 64.0f; e->m_x = e->m_tgt = 0; e->m_g = e->m_gt = 1.0f; e->m_cnt = (int)(0.05f * SR); e->m_lp[0] = e->m_lp[1] = 0; }
+    /* (v1.17) SWELL and FREEZE: off the keys, DRIFT's alone */
     if (pu == PU_SWELL) {                        /* the next beat (or eighth) it lands on, within its memory */
         float to = ((float)TPB - (float)(e->tick % TPB) - e->frac) / e->rate;   /* (engaged just early enough for it: see
                                                   * the quantising below) */
@@ -1204,13 +1295,16 @@ static void punch_engage(Engine *e, int pu, int at)   /* (at: the sample of this
         e->frz_len = e->frz_left = (int)fm_minf(beat * 0.5f, (float)(PUNCH_BUF - 512));
         e->frz_got = 0; e->frz_live = 0; e->frz_hit = 0; e->frz_bar = e->tick / BAR; e->frz_ref = 0;
     }
+    if (pu == PU_SCRAMBLE) e->scr_bar = 0xFFFFFFFFu;   /* (v1.17: its map dealt anew from the bar it starts in) */
+    if (pu == PU_SKIP) { e->sk_e = e->sk_et = 0; e->sk_hn = 0; }
+    if (pu == PU_CRUSH) { e->cr_g = e->cr_gt = 1.0f; e->cr_cnt = 0; e->cr_q2 = e->crush_q; e->cr_hz2 = e->crush_hz; e->cr_ph = 0; }
     /* the repeats, GLITCH and REVERSE are held to the grid: the slice starts on the last line of its own grid
      * (an eighth, a sixteenth...) before the key, so it loops in time with the groove however late it was pressed. The
      * memory already holds the slice up to now: it plays on as it is (nothing jumps) to the slice's end, then loops (one
      * unbroken stretch: no seam, no click). REVERSE plays the eighth before that line backwards, in step with the grid */
     int slice = pu == PU_REP8 || pu == PU_REP16 || pu == PU_REP32 || pu == PU_REP12;
-    if (pu == PU_GLITCH || pu == PU_REVERSE) {   /* the live ones: on everything as it plays, the beat going on through them */
-        float st = pu == PU_GLITCH ? beat * 0.25f : beat * 0.5f;   /* (REVERSE: an eighth, or less where the memory is short) */
+    if (pu == PU_GLITCH || pu == PU_REVERSE || pu == PU_SKIP) {   /* the live ones: on everything as it plays, the beat going on through them */
+        float st = pu == PU_GLITCH ? beat * 0.25f : pu == PU_SKIP ? beat * 0.125f : beat * 0.5f;   /* (SKIP: a 32nd at a time) */   /* (REVERSE: an eighth, or less where the memory is short) */
         while (st * 2.0f > (float)(PUNCH_BUF - 512)) st *= 0.5f;
         e->rev_now = pu == PU_REVERSE ? e->rev_part : -1;   /* (REVERSE's part held as it started: turned mid-way, the
                                                   * next REVERSE takes it) */
@@ -1623,7 +1717,7 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             gg += dg; gi += dgi;
             e->tl_s[0] += at * (outL[i] - e->tl_s[0]); e->tl_s[1] += at * (outR[i] - e->tl_s[1]);
             outL[i] = e->tl_s[0] * gg + (outL[i] - e->tl_s[0]) * gi; outR[i] = e->tl_s[1] * gg + (outR[i] - e->tl_s[1]) * gi;
-            if (e->rep_nk || e->glitch_nk) {     /* (REPEATS or GLITCH NO KICK: the kick's share tilted as the mix is) */
+            if (e->rep_nk || e->glitch_nk || e->skip_nk) {     /* (REPEATS or GLITCH NO KICK: the kick's share tilted as the mix is) */
                 e->k_tl[0] += at * (kO0[i] - e->k_tl[0]); e->k_tl[1] += at * (kO1[i] - e->k_tl[1]);
                 kO0[i] = e->k_tl[0] * gg + (kO0[i] - e->k_tl[0]) * gi; kO1[i] = e->k_tl[1] * gg + (kO1[i] - e->k_tl[1]) * gi;
             }
@@ -1646,6 +1740,9 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
      * own timing (it lands on the beat); the filters their own, below. Stopped: at once */
     int want_pu = e->pu_want;
     if (want_pu == PU_LPF || want_pu == PU_HPF) want_pu = 0;
+    if (!e->pu_want && e->playing) for (int k = 0; k < 2; k++)   /* (v1.17: DRIFT's own, in its time, when no key is held) */
+        if (e->dpu[k] && (int32_t)(e->tick - e->dpu_from[k]) >= 0 && (int32_t)(e->tick - e->dpu_to[k]) < 0) { want_pu = e->dpu[k]; break; }
+    if (e->sq_pu && e->pu != e->sq_pu && e->pu_pend != e->sq_pu && (int32_t)(e->tick - e->sq_to) > (int32_t)(LOOK + 24u)) e->sq_pu = 0;
     int qz = e->playing;
     float a_ = e->rate * (float)n - e->frac;
     uint32_t kq = a_ > 0 ? (uint32_t)a_ + 1u : 0u;
@@ -1662,12 +1759,22 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             else if ((int32_t)(st - bs) >= 0) e->pu_at = st;
             else e->pu_at = (float)(nb - bs) * 1.0f >= sw * 0.4f ? bs : nb + TPB - (uint32_t)sw;   /* (too late for this beat: the next) */
         }
+        /* (v1.17) SCRAMBLE and SWAP work on the hits as they're dealt (a little ahead): their span, from the beat they start
+         * on; another punch-in ends them where it starts */
+        if (want_pu == PU_SWAP || want_pu == PU_SCRAMBLE) {
+            if (want_pu == PU_SWAP) swap_deal(e);
+            e->sq_pu = want_pu; e->sq_from = e->pu_at; e->sq_to = e->pu_at + 0x40000000u;
+        } else if (e->sq_pu && (int32_t)(e->sq_to - e->pu_at) > 0) e->sq_to = e->pu_at;
     }
+    if (e->pu_pend == PU_SWELL && want_pu != PU_SWELL) e->pu_pend = 0;   /* (v1.17: DRIFT's SWELL, its moment past before
+                                                  * it began: none, not a tap's) */
     if (e->pu_pend && want_pu != e->pu_pend) e->pu_tap = 1;   /* (let go, or another, before it began) */
-    if (e->pu && want_pu == e->pu) e->pu_relq = 0;           /* (pressed again before it ended: on) */
+    if (e->pu && want_pu == e->pu) { e->pu_relq = 0; if (e->pu == e->sq_pu) e->sq_to = e->sq_from + 0x40000000u; }   /* (pressed again
+                                                  * before it ended: on) */
     else if (e->pu && !e->pu_rel && !e->pu_relq && e->pu != PU_SWELL) {
         e->pu_relq = 1; e->pu_rel_at = bs;       /* (let go: ends at once, faded over 4 ms. Only its start waits for the
                                                   * beat) */
+        if (e->pu == e->sq_pu) e->sq_to = bs;
         if (e->pu == PU_FREEZE) e->frz_go = 1.0f;   /* (FREEZE's wash let go within a quarter of a second) */
     }
     float lpw = e->pu_lpw, hpw = e->pu_hpw;
@@ -1677,16 +1784,16 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             if (e->pu_relq && !e->pu_rel && (float)(int32_t)(bs - e->pu_rel_at) + ti >= 0) { e->pu_rel = 1; e->pu_relq = 0; }
             if (e->pu_pend && !e->pu && (float)(int32_t)(bs - e->pu_at) + ti >= 0) {
                 punch_engage(e, e->pu_pend, i);
-                if (e->pu_tap && e->pu != PU_SWELL) { e->pu_relq = 1; e->pu_rel_at = (qz ? e->pu_at : bs) + 24u; }
+                if (e->pu_tap && e->pu != PU_SWELL) { e->pu_relq = 1; e->pu_rel_at = (qz ? e->pu_at : bs) + 24u; if (e->pu == e->sq_pu) e->sq_to = e->pu_rel_at; }
                 e->pu_pend = 0; e->pu_tap = 0;
             }
         }
         float y[2] = { outL[i], outR[i] };
         if (!e->pu_frozen) {
             e->pb[0][e->pw] = to16(y[0]); e->pb[1][e->pw] = to16(y[1]);
-            if (e->rep_nk || e->glitch_nk) e->kmb[e->pw] = to16(0.5f * (kO0[i] + kO1[i]));   /* (NO KICK: the kick's share) */
+            if (e->rep_nk || e->glitch_nk || e->skip_nk) e->kmb[e->pw] = to16(0.5f * (kO0[i] + kO1[i]));   /* (NO KICK: the kick's share) */
         }
-        if (e->rep_nk || e->glitch_nk) {          /* (where the kick sits, left to right: its share's two sides followed) */
+        if (e->rep_nk || e->glitch_nk || e->skip_nk) {          /* (where the kick sits, left to right: its share's two sides followed) */
             e->k_aL += (fm_fabsf(kO0[i]) - e->k_aL) * 0.0005f; e->k_aR += (fm_fabsf(kO1[i]) - e->k_aR) * 0.0005f;
         }
         { float a = fm_fabsf(y[0]) + fm_fabsf(y[1]); if (a > e->pk_run) e->pk_run = a; }
@@ -1711,37 +1818,73 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
         if (pu && pu != PU_FREEZE && pu != PU_KILL) {
             float fx[2] = { y[0], y[1] };
             if (pu == PU_PDOWN || pu == PU_PUP) { fx[0] = (pu == PU_PUP ? pu_[0] : pd_[0]) * 1.2f; fx[1] = (pu == PU_PUP ? pu_[1] : pd_[1]) * 1.2f; }
-            else if (pu == PU_CRUSH) {
-                float q = e->crush_q;             /* (CRUSH BITS: its steps a unit; CRUSH RATE: how often it's held anew) */
-                e->crush_h += e->crush_hz / SR; if (e->crush_h >= 1.0f) { e->crush_h -= 1.0f; e->crush_v[0] = (float)(int)(y[0] * q) / q; e->crush_v[1] = (float)(int)(y[1] * q) / q; }
+            else if (pu == PU_CRUSH) {            /* CRUSH, its five types (v1.17, the owner's: it was generic and samey). CRUSH
+                                                  * BITS: its steps a unit (FOLD: how hard it folds); CRUSH RATE: how often it's
+                                                  * held anew (RING: its note's octave and interval) */
+                int ct = e->crush_t;
+                float q = e->crush_q, hz = e->crush_hz, bt = 60.0f / e->bpm * SR;
+                if (!e->pu_want) {                /* (DRIFT's riser, no key held: steady BITS, from clean down to 3 bits and
+                                                  * about 5 kHz across a build's last two bars) */
+                    float u = clamp01((float)(e->tick - e->dcr_from) / (float)(e->dcr_len ? e->dcr_len : 1u));
+                    ct = CRT_BITS; q = 0.75f * fm_exp2f(11.0f - 9.0f * u); hz = 22000.0f * fm_exp2f(-2.0f * u);
+                }
+                if ((ct == CRT_STEP || ct == CRT_ERROR) && --e->cr_cnt <= 0) {   /* (a new moment every sixteenth (STEP) or
+                                                  * 32nd (ERROR), counted from the beat it started on: in time) */
+                    e->cr_cnt = (int)(bt * (ct == CRT_STEP ? 0.25f : 0.125f));
+                    if (ct == CRT_STEP) {         /* (STEP: the bits and the rate jump, a few steps either side of the knobs) */
+                        e->cr_q2 = clampf(q * fm_exp2f((float)(rng_int(&e->rng, 6) - 3)), 1.5f, 2048.0f);
+                        e->cr_hz2 = clampf(hz * fm_exp2f((float)(rng_int(&e->rng, 4) - 2)), 500.0f, 22000.0f);
+                    } else {                      /* (ERROR: the crushed sound, a dropout, flipped bits or a tiny stutter) */
+                        float r = rng_f(&e->rng);
+                        e->sk_div = r < 0.45f ? 0 : r < 0.65f ? 1 : r < 0.85f ? 2 : 3;
+                        e->cr_gt = e->sk_div == 1 ? 0.0f : 1.0f;
+                        e->cr_fq = (float)(88 + rng_int(&e->rng, 180)); e->cr_ph = 0;   /* (the stutter's 2-6 ms) */
+                        e->sk_hn = 9 + rng_int(&e->rng, 4);   /* (the bit flipped) */
+                    }
+                }
+                if (ct == CRT_STEP) { q = e->cr_q2; hz = e->cr_hz2; }
+                e->crush_h += hz / SR; if (e->crush_h >= 1.0f) { e->crush_h -= 1.0f; e->crush_v[0] = (float)(int)(y[0] * q) / q; e->crush_v[1] = (float)(int)(y[1] * q) / q; }
                 fx[0] = e->crush_v[0]; fx[1] = e->crush_v[1];
-            } else if (pu == PU_MASH) {           /* TAPE MASH: a chewed tape, held: the sound read back late off the memory,
-                                                   * the delay wobbling (wow, flutter) and now and then catching (a sag in
-                                                   * pitch), saturated, dulled, with dropouts; pressed harder, mashed more.
-                                                   * Every change glides: the read only ever slides, so it never clicks */
-                float dep = clampf(e->mash_amt * 1.1f + 0.45f * clamp01(e->pu_press), 0.0f, 1.6f);   /* (TAPE MASH on the
-                                                  * PUNCH-INS page: 50 as it was, 0 a gentle wow, 100 mangled) */
-                if (--e->m_cnt <= 0) {
-                    e->m_cnt = (int)((0.06f + 0.3f * rng_f(&e->rng)) * SR);
-                    e->m_tgt = rng_chance(&e->rng, 0.4f) ? 0.4f + 0.6f * rng_f(&e->rng) : 0.0f;
-                    e->m_gt = rng_chance(&e->rng, 0.18f * dep) ? 0.12f : 1.0f;
+                if (ct == CRT_ERROR) {
+                    e->cr_g += (e->cr_gt - e->cr_g) * (1.0f / 44.0f);   /* (a dropout glided: 1 ms) */
+                    float et = e->sk_div >= 2 ? 1.0f : 0.0f; e->sk_e += (et - e->sk_e) * (1.0f / 44.0f);
+                    if (e->sk_e > 1e-4f) for (int c = 0; c < 2; c++) {
+                        float w;
+                        if (e->sk_div == 3 || (e->sk_div != 2 && e->cr_fq > 0 && e->cr_ph > 0)) {   /* (the stutter: the
+                                                  * memory's last few ms looped, its ends faded) */
+                            int L = (int)e->cr_fq, k = (int)e->cr_ph % L, rd = e->pw - L + k; while (rd < 0) rd += PUNCH_BUF;
+                            float wf = fm_minf(1.0f, fm_minf((float)k, (float)(L - k)) / 22.0f);
+                            w = from16(e->pb[c][rd % PUNCH_BUF]) * wf;
+                        } else {                  /* (a bit flipped: harsh, digital, as loud as what it flips) */
+                            int iv = (int)(fx[c] * 32767.0f) ^ (1 << e->sk_hn);
+                            w = clampf((float)iv / 32767.0f, -1.0f, 1.0f) * 0.7f;
+                        }
+                        fx[c] += (w - fx[c]) * e->sk_e;
+                    }
+                    if (e->sk_div == 3) e->cr_ph += 1.0f;
+                    fx[0] *= e->cr_g; fx[1] *= e->cr_g;
+                } else if (ct == CRT_FOLD) {      /* (FOLD: a wavefolder, gritty rather than lo-fi: fewer BITS, folded harder) */
+                    float dr = 1.0f + (12.0f - fm_log2f(fm_maxf(q, 1.0f) / 0.75f) - 1.0f) * 0.3f;   /* (6 bits: folded about
+                                                  * three times over at full level) */
+                    float *lp = c_fold_lp(e);
+                    for (int c = 0; c < 2; c++) {   /* (a sine's fold: smooth, no corners; then its top softened, above
+                                                  * ~5 kHz, so it grinds rather than fizzes) */
+                        float t = y[c] * dr * 0.25f; t -= fm_floorf(t);
+                        float v = sine_c(t) * 0.7f;
+                        lp[c] += (v - lp[c]) * 0.5f; fx[c] = lp[c];
+                    }
+                } else if (ct == CRT_RING) {      /* (RING: ring-modulated on a note of the key: the root, its fifth or an octave,
+                                                  * up with CRUSH RATE) */
+                    static const int8_t RI[9] = { 0, 7, 12, 19, 24, 12, 7, 19, 31 };
+                    float note = 48.0f + (float)tune_root(e) + (float)RI[e->cr_cnt < 0 ? 0 : (int)(fm_log2f(hz / 1000.0f) * 2.0f + 0.5f) % 9];
+                    e->cr_ph += 440.0f * fm_exp2f((note - 69.0f) / 12.0f) / SR; if (e->cr_ph >= 1024.0f) e->cr_ph -= 1024.0f;
+                    float m = sine_c(e->cr_ph) * 1.15f;
+                    fx[0] = y[0] * m; fx[1] = y[1] * m;
                 }
-                e->m_wow += (0.6f + 0.5f * e->m_x) / SR; if (e->m_wow >= 1.0f) e->m_wow -= 1.0f;
-                e->m_flt += 11.0f / SR; if (e->m_flt >= 1.0f) e->m_flt -= 1.0f;
-                e->m_x += (e->m_tgt - e->m_x) * 0.0007f;
-                float want_d = (0.014f + dep * (0.006f * sine_c(e->m_wow) + 0.0009f * sine_c(e->m_flt) + 0.022f * e->m_x)) * SR + 64.0f;
-                e->m_d += (want_d - e->m_d) * 0.003f;
-                e->m_g += (e->m_gt - e->m_g) * 0.004f;
-                float rp = (float)e->pw - e->m_d; while (rp < 0) rp += (float)PUNCH_BUF;
-                int i0 = (int)rp % PUNCH_BUF, i1 = (i0 + 1) % PUNCH_BUF; float fr = rp - fm_floorf(rp);
-                float lk = fm_maxf(0.08f, 0.25f + 0.3f * (1.0f - dep));   /* (dull: ~2.5 to 5 kHz, darker past 100) */
-                for (int c = 0; c < 2; c++) {
-                    float v = from16(e->pb[c][i0]) + (from16(e->pb[c][i1]) - from16(e->pb[c][i0])) * fr;
-                    v = soft_clip(v * (1.6f + 1.6f * dep)) * 0.75f;
-                    e->m_lp[c] += (v - e->m_lp[c]) * lk;
-                    fx[c] = e->m_lp[c] * e->m_g;
-                }
-            } else if (pu == PU_SWELL) {          /* (done above, before the room) */
+            } else if (pu == PU_SWAP || pu == PU_SCRAMBLE) {   /* (v1.17: on the sequencer, as the hits are dealt: the sound
+                                                  * passes as it is) */
+                fx[0] = y[0]; fx[1] = y[1];
+            } else if (pu == PU_SWELL) {           /* (SWELL, DRIFT's: done above, before the room) */
                 fx[0] = y[0]; fx[1] = y[1];
             } else if (pu == PU_GLITCH || pu == PU_REVERSE) {   /* the live ones, on the grid from the beat they started on:
                                                   * REVERSE each eighth (or sixteenth) played backwards as the next comes
@@ -1752,6 +1895,24 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
                     e->ch_pact = e->ch_act; e->ch_ps0 = e->ch_s0; e->ch_plen = e->ch_len; e->ch_pph = e->ch_ph;
                     e->ch_ph -= e->ch_step; e->ch_s0 = e->pw; e->ch_xf = 44;
                     if (pu == PU_REVERSE) { e->ch_act = CH_REV; e->ch_len = (int)e->ch_step; }
+                    else if (pu == PU_SKIP) {     /* (v1.17) SKIP: a skipping CD. Every 64th, 32nd or dotted 32nd something
+                                                  * else, never the same twice: the music through; a tiny slice stuck (5-40
+                                                  * ms of what just played, looping); or a jump back into the memory, a
+                                                  * slice from there. Now and then a digital error over it, decimated and
+                                                  * crushed. Its moments on the 64th grid from the beat it started on */
+                        float bt = 60.0f / e->bpm * SR, r = rng_f(&e->rng);
+                        e->ch_step = bt * 0.0625f * (float)(1 + rng_int(&e->rng, 3));
+                        if (r < 0.25f) { e->ch_act = CH_LIVE; e->ch_len = (int)e->ch_step; }
+                        else if (r < 0.65f) { e->ch_act = CH_REP; e->ch_len = 220 + rng_int(&e->rng, 1600); }
+                        else {
+                            e->ch_act = CH_REP; e->ch_len = 500 + rng_int(&e->rng, 2500);
+                            e->ch_s0 = e->pw - (e->ch_len + rng_int(&e->rng, PUNCH_BUF - 2 * e->ch_len - 1024));
+                            while (e->ch_s0 < 0) e->ch_s0 += PUNCH_BUF;
+                        }
+                        if (e->ch_act != CH_LIVE && slice_quiet(e, e->ch_s0 - e->ch_len, e->ch_len)) e->ch_act = CH_LIVE;
+                        e->sk_et = e->ch_act != CH_LIVE && rng_chance(&e->rng, 0.3f) ? 1.0f : 0.0f;
+                        e->sk_div = 3 + rng_int(&e->rng, 6);
+                    }
                     else {
                         float r = rng_f(&e->rng); int st = (int)e->ch_step;
                         e->ch_act = r < 0.35f ? CH_LIVE : r < 0.75f ? CH_REP : CH_REV;
@@ -1759,7 +1920,8 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
                         if (e->ch_act != CH_LIVE && slice_quiet(e, e->ch_s0 - e->ch_len, e->ch_len)) e->ch_act = CH_LIVE;
                     }
                 }
-                int gnk = pu == PU_GLITCH && e->glitch_nk;   /* (GLITCH NO KICK: the kick playing on through it) */
+                int gnk = (pu == PU_GLITCH && e->glitch_nk) || (pu == PU_SKIP && e->skip_nk);   /* (GLITCH NO KICK, SKIP NO KICK (its own,
+                                                  * v1.17): the kick playing on through it) */
                 float gsa = e->k_aL + e->k_aR, gfl = !gnk ? 0.0f : gsa > 1e-6f ? e->k_aL / gsa : 0.5f;
                 for (int c = 0; c < 2; c++) {
                     if (pu == PU_REVERSE && e->rev_now >= 0) { fx[c] = y[c]; continue; }   /* (one part's: reversed on its own,
@@ -1768,6 +1930,14 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
                     float v = ch_sample(e, e->ch_act, e->ch_s0, e->ch_len, e->ch_ph, c, y[c], kf, kl);
                     if (e->ch_xf > 0) { float k = (float)e->ch_xf / 44.0f; v += (ch_sample(e, e->ch_pact, e->ch_ps0, e->ch_plen, e->ch_pph, c, y[c], kf, kl) - v) * k; }
                     fx[c] = v;
+                }
+                if (pu == PU_SKIP) {              /* (SKIP's digital error: decimated and crushed to 5 bits, faded in and out
+                                                  * over 1 ms) */
+                    e->sk_e += (e->sk_et - e->sk_e) * (1.0f / 44.0f);
+                    if (e->sk_e > 1e-4f) {
+                        if (++e->sk_hn >= e->sk_div) { e->sk_hn = 0; e->crush_v[0] = (float)(int)(fx[0] * 12.0f) / 12.0f; e->crush_v[1] = (float)(int)(fx[1] * 12.0f) / 12.0f; }
+                        fx[0] += (e->crush_v[0] - fx[0]) * e->sk_e; fx[1] += (e->crush_v[1] - fx[1]) * e->sk_e;
+                    }
                 }
                 e->ch_ph += 1.0f;
                 if (e->ch_xf > 0) { e->ch_xf--; e->ch_pph += 1.0f; }

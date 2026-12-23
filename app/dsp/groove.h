@@ -14,7 +14,8 @@ extern const char *const PART_NAME[NPARTS];
 
 enum { G_MAP, G_EUCLID, G_TURING, G_BROKEN, NUM_GENS };   /* SEQ's TYPE */
 extern const char *const GEN_NAME[NUM_GENS];
-enum { GENRE_IDM, GENRE_TECHNO, GENRE_AMBIENT, GENRE_LOFI, GENRE_BREAKS, GENRE_DNB, NUM_GENRES };   /* GLO's GENRE: what REC deals
+enum { GENRE_IDM, GENRE_TECHNO, GENRE_AMBIENT, GENRE_LOFI, GENRE_BREAKS, GENRE_DNB, GENRE_SPLICE, NUM_GENRES };   /* (v1.17:
+                                                  * SPLICE, breakcore and clicks'n'cuts) */   /* GLO's GENRE: what REC deals
                                                   * (BREAKS and DNB, v1.7: FUTURA and NEURO) */
 extern const char *const GENRE_NAME[NUM_GENRES];
 enum { R_16, R_8, R_32, R_16T, R_8T, NUM_RATES };          /* SEQ's RATE */
@@ -76,7 +77,11 @@ void groove_roll_motion(Groove *g, uint32_t seed);           /* LFO held + REC: 
 void groove_roll_part(Groove *g, int part, uint32_t seed);   /* that part anew (SEL held + REC's before v1.5) */
 void groove_part_engine(Groove *g, int part);                /* its engine changed: its colours dealt to suit */
 void groove_name(uint32_t seed, char *out);                  /* two words: STATIC LATTICE */
-int groove_ae(const Groove *g);   /* (v1.16) BRAINDANCE's Autechre family: four grooves in five, from the seed */
+int groove_ae(const Groove *g);
+int groove_cut(const Groove *g, uint32_t pos);   /* (v1.17) SPLICE's cuts: 1 where the whole kit falls silent, pos the sixteenth
+                                                  * of the groove's 32 */   /* (v1.16) BRAINDANCE's Autechre family: four grooves in five, from the seed */
+int ae_lp5(const Groove *g);                 /* (v1.17) half BRAINDANCE's Autechre family: LP5's */
+int splice_elastic(const Groove *g);             /* (v1.17) SPLICE's elastic grooves, one in two: hits pushed off the grid */
 
 /* ---------------- the patterns */
 enum { C_NONE, C_RATCHET, C_NUDGE, C_COND, C_PROB, C_GHOST, C_ALT, C_PITCH, C_ACCENT, NUM_COMP };

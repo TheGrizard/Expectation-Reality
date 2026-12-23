@@ -20,6 +20,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "../dsp/engine.h"
+static int arrlog_on(void) { return getenv("ARRLOG") != 0; }
 
 static Engine eng;
 static Groove gr;
@@ -114,7 +115,7 @@ static void describe(const Groove *g)
     char nm[40]; groove_name(g->seed, nm);
     fprintf(stderr, "%s, %d BPM; ", nm, g->tempo + 40);
     for (int p = 0; p < NPARTS; p++) fprintf(stderr, "%s %s %s %d/%s w%d e%d%s", PART_NAME[p], ENGINE_NAME[g->p[p].engine], GEN_NAME[g->p[p].gen],
-                                             g->p[p].len, RATE_NAME[g->p[p].rate], g->p[p].weight, g->p[p].entropy, p < 3 ? "; " : "\n");
+                                             g->p[p].len, RATE_NAME[g->p[p].rate], g->p[p].weight, g->p[p].entropy, p < 3 ? "; " : splice_elastic(g) ? " (elastic)\n" : ae_lp5(g) ? " (lp5)\n" : groove_ae(g) ? " (untilted)\n" : "\n");
     fprintf(stderr, "  room %d %s, comp %d %s, genre %s, delay %s %s, pan %d %s; macros mood %d act %d evolve %d drift %d\n", g->room, RT_NAME[g->room_t],
             g->comp, CT_NAME[g->comp_t], GENRE_NAME[g->genre % NUM_GENRES], DT_NAME[g->delay_t], DTIME_NAME[g->dtime], g->pan, PT_NAME[g->pan_t], g->mood, g->activity, g->evolve, g->drift);
 }
@@ -152,7 +153,7 @@ static void duet_load(void)
 static float block_rms(const float *L, const float *R, int n) { double s = 0; for (int i = 0; i < n; i++) s += (double)(L[i] * L[i] + R[i] * R[i]); return (float)(s / (2.0 * n)); }
 static void puscan(uint32_t seed)
 {
-    static const int PUS[] = { PU_REP8, PU_REP12, PU_REP16, PU_REP32, PU_GLITCH, PU_REVERSE, PU_FREEZE, PU_SWELL, PU_MASH, PU_PDOWN };
+    static const int PUS[] = { PU_REP8, PU_REP12, PU_REP16, PU_REP32, PU_GLITCH, PU_REVERSE, PU_SKIP, PU_SCRAMBLE, PU_SWAP, PU_PDOWN };
     static float L[BLKN], R[BLKN];
     Groove base = gr;
     base.genre = (uint8_t)env_i("GENRE", base.genre);   /* (0 IDM, 1 TECHNO: what's dealt) */ groove_sends = env_i("SENDS", 0);
@@ -164,7 +165,7 @@ static void puscan(uint32_t seed)
             float at = 8.0f + (float)k * 0.25f + 0.125f;
             static float keep[2][2048][BLKN];      /* (the groove alone, block by block: what FREEZE and SWELL add over
                                                     * it is the difference) */
-            int over = pu == PU_FREEZE || pu == PU_SWELL;
+            int over = 0;
             for (int pass = 0; pass < 2; pass++) {   /* (0: the groove alone; 1: the punch-in) */
                 gr = base; engine_init(&eng, &gr); eng.playing = 1;
                 double e = 0; int nb = 0, bi = 0;
@@ -176,7 +177,7 @@ static void puscan(uint32_t seed)
                     if (!pass) { memcpy(keep[0][bi], L, sizeof L); memcpy(keep[1][bi], R, sizeof R); }
                     else if (over) for (int i = 0; i < BLKN; i++) { L[i] -= keep[0][bi][i]; R[i] -= keep[1][bi][i]; }
                     if (pass && getenv("PUSCANV") && k == 0 && pu == PU_FREEZE && (bi % 40) == 0) fprintf(stderr, "      b %.2f diff %.6f rvout %.5f frz %.2f pu %d\n", (double)eng.beat, (double)block_rms(L, R, BLKN), (double)eng.rv_out[0][5], (double)eng.frz, eng.pu);
-                    if (pu == PU_SWELL ? eng.beat >= at : eng.beat >= floorf(at) + 1.1f) { e += (double)block_rms(L, R, BLKN); nb++; }   /* (from the beat
+                    if (eng.beat >= floorf(at) + 1.1f) { e += (double)block_rms(L, R, BLKN); nb++; }   /* (from the beat
                                                     * it starts on; SWELL, from the press to the beat it lands on) */
                     bi++;
                 }
@@ -201,14 +202,14 @@ static void run(const char *path, float secs, int punch)
     int evosweep = env_i("EVOSWEEP", 0), actsweep = env_i("ACTSWEEP", 0), ai = env_i("AI", 0);
     static const struct { float beat; int pu; } PLAN[] = {
         { 8.3f, PU_REP8 }, { 10, 0 }, { 12.15f, PU_REP16 }, { 13.4f, PU_REP32 }, { 14, 0 }, { 16, PU_PDOWN }, { 18, 0 }, { 20, PU_PUP }, { 22, 0 },
-        { 24, PU_MASH }, { 27, 0 }, { 28.35f, PU_REVERSE }, { 30, 0 }, { 32.2f, PU_GLITCH }, { 35, 0 }, { 36, PU_FREEZE }, { 40, 0 },
-        { 43.3f, PU_SWELL }, { 44.2f, 0 }, { 46, PU_CRUSH }, { 48, 0 }, { 50, PU_KILL }, { 52, 0 }, { 54.1f, PU_REP12 }, { 56, 0 },
+        { 24, PU_SWAP }, { 27, 0 }, { 28.35f, PU_REVERSE }, { 30, 0 }, { 32.2f, PU_GLITCH }, { 35, 0 }, { 36, PU_SKIP }, { 40, 0 },
+        { 43.3f, PU_SCRAMBLE }, { 44.2f, 0 }, { 46, PU_CRUSH }, { 48, 0 }, { 50, PU_KILL }, { 52, 0 }, { 54.1f, PU_REP12 }, { 56, 0 },
         { 58, -1 }, { 61, -2 }, { 64, 0 }, { 64, 0 }, { 66.3f, -3 }, { 66.6f, -4 }, { 69.2f, -3 }, { 72.9f, -4 } };   /* (FILL: tapped once, then held three beats) */   /* (pressed off the beat: they keep to the grid) */
     static const struct { float beat; int pu; } DEMO[] = {   /* (PUDEMO: each pressed off the hits, a 32nd past an off
                                                               * sixteenth, held: REPEAT 1/16, GLITCH, REVERSE, FREEZE over
                                                               * two bar lines, SWELL) */
         { 8.875f, PU_REP16 }, { 11.1f, 0 }, { 16.875f, PU_GLITCH }, { 21.1f, 0 }, { 24.875f, PU_REVERSE }, { 29.1f, 0 },
-        { 32.875f, PU_FREEZE }, { 41.1f, 0 }, { 44.875f, PU_SWELL }, { 49.1f, 0 } };
+        { 32.875f, PU_SKIP }, { 41.1f, 0 }, { 44.875f, PU_SCRAMBLE }, { 49.1f, 0 } };
     int dnext = 0, pudemo = getenv("PUDEMO") != 0;
     int next = 0; float last_beat = -1;
     clock_t t0 = clock();
@@ -248,6 +249,11 @@ static void run(const char *path, float secs, int punch)
 #endif
         if (getenv("FILLHOLD")) eng.fill_want = 1;   /* (FILL held throughout) */
         if (getenv("REVSWAP") && eng.beat >= (float)atoi(getenv("REVSWAP"))) eng.rev_part = 3;   /* (REVERSE's part changed mid-way: to HATS) */
+        {   static int lastpu = 0;   /* (ARRLOG: DRIFT's own punch-ins, SWELL, FREEZE, CRUSH, as they start) */
+            if (arrlog_on() && eng.pu != lastpu && eng.pu && !eng.pu_want)
+                fprintf(stderr, "  drift punch-in %s at bar %.2f\n", eng.pu == PU_SWELL ? "SWELL" : eng.pu == PU_FREEZE ? "FREEZE" : eng.pu == PU_CRUSH ? "CRUSH" : "?", (double)eng.beat / 4.0);
+            lastpu = eng.pu;
+        }
         if (getenv("SOLOPU")) eng.pu_want = (eng.beat >= 8.0f && eng.beat < 20.0f) || (getenv("SOLOPU2") && eng.beat >= 24.0f && eng.beat < 32.0f) ? atoi(getenv("SOLOPU")) : 0;   /* (SOLOPU2:
                                                     * again, beats 24 to 32) */   /* (SOLOPU=n: that
                                                     * punch-in held from beat 8 to 20) */
@@ -264,7 +270,7 @@ static void run(const char *path, float secs, int punch)
         while (dn_at < dn_n && dnotes[dn_at].at < done + BLKN) { engine_hear(&eng, dnotes[dn_at].ch, dnotes[dn_at].note, dnotes[dn_at].vel); dn_at++; }
         if (getenv("CLEANAT")) eng.clean = (float)done / SR >= (float)atof(getenv("CLEANAT"));   /* (OUTPUT CLEAN from then on) */
         struct timespec t0_, t1_, t2_; clock_gettime(CLOCK_MONOTONIC, &t0_);
-        if (getenv("MASH")) eng.mash_amt = (float)atoi(getenv("MASH")) * 0.01f;   /* (the PUNCH-INS page: TAPE MASH 0-100, */
+        if (getenv("CRT")) eng.crush_t = (uint8_t)(atoi(getenv("CRT")) % NUM_CRT);   /* (the PUNCH-INS page: CRUSH TYPE 0-4, */
         if (getenv("CBITS")) eng.crush_q = 0.75f * (float)(1u << (atoi(getenv("CBITS")) - 1));   /* CRUSH BITS, */
         if (getenv("CRATE")) eng.crush_hz = (float)atoi(getenv("CRATE"));   /* CRUSH RATE in Hz) */
         if (getenv("REVPART")) eng.rev_part = atoi(getenv("REVPART"));   /* (REVERSE on one part: 0 KICK .. 3 HATS, -1 all) */
