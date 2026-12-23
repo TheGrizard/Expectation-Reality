@@ -133,6 +133,11 @@ Generative at its core, with macros across the main features, as After Images ha
   appended (render levels; the other rows left as they were), ENGINE_TUNE by /tmp/tune; AEW 4/5/5/6, BRAINDANCE 1/2/2/2,
   SPLICE 1/3/1/3, 0 elsewhere (other personalities' deals bit-identical). CPU two cores at the extremes: LP5 avg
   37-42%, worst 59-74%; SPLICE 35%/59%.
+  v1.17's first release failed on the device compiler (pi32v2 clang 4: "fixup_extend_jump_imm17m2: imm out of range"):
+  hit_render and hit_start had grown too big for its jumps (x86 -O2: 47 KB and 46 KB; v1.16's 42 and 40 built). v1.18
+  splits them (drums.c render_new / start_new: PUNCH and every engine after it; sample_tail and render_end shared):
+  every engine's sweep and three grooves bit-identical, CPU 0.1% lower; the largest function now engine_block_mix,
+  31.5 KB. Keep every function well under ~40 KB on x86 -O2 (nm -S --size-sort) before a release: no local device compiler.
 - The LFO page keeps After Images' MOTION settings by name (LINK, WARP, FLOW, CHAOS), read for drums: LINK the
   parts (and After Images) answering each other, WARP swing and push/drag, FLOW slow drift of the sounds, CHAOS
   ratchets, skips and displacement (v1.8: FLOW also breathes the snare's, perc's and hats' reverb and delay sends, x(1 ± 0.5
