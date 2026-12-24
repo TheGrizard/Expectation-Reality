@@ -71,6 +71,7 @@ static void apply_env(Groove *g)
     g->flow = (uint8_t)env_i("FLOW", g->flow); g->chaos = (uint8_t)env_i("CHAOS", g->chaos);
     g->room = (uint8_t)env_i("ROOM", g->room); g->comp = (uint8_t)env_i("COMP", g->comp);
     g->pan = (uint8_t)env_i("PAN", g->pan);
+    { int sc = env_i("SCOMP", -1); if (sc >= 0) for (int q = 0; q < NPARTS; q++) g->p[q].s_comp = (uint8_t)sc; }   /* (every part's COMP send) */
     g->room_t = (uint8_t)env_i("RT", g->room_t); g->comp_t = (uint8_t)env_i("CT", g->comp_t);
     g->delay_t = (uint8_t)env_i("DT", g->delay_t); g->pan_t = (uint8_t)env_i("PT", g->pan_t);
     g->dtime = (uint8_t)env_i("DTIME", g->dtime); g->glitch = (uint8_t)env_i("GLITCH", g->glitch);
@@ -274,6 +275,7 @@ static void run(const char *path, float secs, int punch)
         if (getenv("CBITS")) eng.crush_q = 0.75f * (float)(1u << (atoi(getenv("CBITS")) - 1));   /* CRUSH BITS, */
         if (getenv("CRATE")) eng.crush_hz = (float)atoi(getenv("CRATE"));   /* CRUSH RATE in Hz) */
         if (getenv("REVPART")) eng.rev_part = atoi(getenv("REVPART"));   /* (REVERSE on one part: 0 KICK .. 3 HATS, -1 all) */
+        if (getenv("SKIPNK")) eng.skip_nk = (uint8_t)atoi(getenv("SKIPNK"));   /* (SKIP: 1 NO KICK) */
         if (getenv("REPNK")) eng.rep_nk = (uint8_t)atoi(getenv("REPNK"));   /* (REPEATS: 1 NO KICK) */
         if (getenv("GLNK")) eng.glitch_nk = (uint8_t)atoi(getenv("GLNK"));   /* (GLITCH: 1 NO KICK) */
         if (getenv("GOV")) eng.gov = (float)atof(getenv("GOV"));   /* (the load guard held there: 1 none, 0.8 fewer voices, 0.5 fewest) */

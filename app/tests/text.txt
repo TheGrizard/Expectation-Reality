@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
+# the screen's text: every page, knob and value, the pop-ups and the names: nothing touching, nothing past its frame
+wait 3000
+expect textaudit 0

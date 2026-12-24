@@ -212,7 +212,8 @@ Generative at its core, with macros across the main features, as After Images ha
     samey": SWAP (PU_SWAP in TAPE MASH's code: four engines dealt on the press, one a part from its own (swap_deal), each
     hit's ENTROPY thrown; on the sequencer, make_hit's at), SKIP (FREEZE's code: a skipping CD on the live ch_* machinery,
     every 64th/32nd/dotted 32nd live, a stuck 5-40 ms slice or a jump back, a digital error (decimated, 5 bits) 3 in 10,
-    never the same twice; its own NO KICK, rep_to bit 2, 0 NO KICK the default), SCRAMBLE (SWELL's code: on the
+    never the same twice; v1.17 and v1.18 never ran it (the branch in engine_block_mix left PU_SKIP out: it fell to the repeats' code), v1.19
+    runs it, harder, the owner's: 64th to a sixteenth, through 1 in 10, a gap 1 in 7, else stuck or a jump to a hit, the error 6 in 10; its own NO KICK, rep_to bit 2, 0 NO KICK the default), SCRAMBLE (SWELL's code: on the
     sequencer, deal_step's step taken from another sixteenth of the bar, each beat two eighths from anywhere, now and then
     one sixteenth twice; sq_pu/sq_from/sq_to, the span from the beat it starts on); their old code asleep (PU_GONE);
     CRUSH TYPE (settings v6, TAPE MASH's byte; v5 migrated to STEP): BITS, STEP (bits and rate jumping each 16th), ERROR
@@ -252,7 +253,8 @@ Generative at its core, with macros across the main features, as After Images ha
     levels come from the sends). FX a fourth time: DELAY's FEEDBACK and GLITCH. FX a third time: each one's type,
     REVERB TYPE, DELAY TYPE, PAN TYPE, COMP TYPE (a knob each, its name on
     screen, a change crossfaded), as After Images' second effects page offers DIRT's varieties and CHORUS's
-    ensemble. ROOM: room, gated (pre-delay and gate synced to the tempo), reverse, freeze. COMP: clean, tape smash.
+    ensemble. ROOM: room, gated (pre-delay and gate synced to the tempo), reverse, freeze. COMP: clean, tape smash, and (v1.19, the owner's
+    "distortion/wavefolder") drive, fold, mangle (engine.c dist_run, cd_*; after the pumping gain; REC deals only the first two).
     DELAY: clean, granular (dirty). PAN: sweep, spin, scatter.
   - COMP is tape-style, simple and musical, extreme when cranked. It takes the whole kit, kick included (glue, and
     dirt on the kick), and the kick is hard-wired as its sidechain. DELAY is tempo-synced and can go very fast, into
@@ -317,6 +319,9 @@ Generative at its core, with macros across the main features, as After Images ha
   the next version number and remind them to leave pre-release unticked. After they say "published", check the
   firmware build and the install site runs with `gh` and tell them they passed.
 - Never post, comment on or close GitHub issues without asking first.
+- The screen's text: app/tests/text.txt (expect textaudit 0, app/tests/textaudit.h, simulator only) draws every page, knob and
+  value and the pop-ups, failing on text touching, cut or past its frame. A new punch-in or type: measure that it changes the
+  sound (SKIP shipped twice doing nothing).
 - Performance must be 100% perfect: no clicks, crackles, dropouts or CPU spikes. Measure in the simulator rather
   than guess, and say honestly if something is only proposed and not yet in the code.
 - Saved patches and settings must survive every update (settings carry a version number and are migrated).

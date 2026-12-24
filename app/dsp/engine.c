@@ -70,7 +70,7 @@ void engine_init(Engine *e, Groove *g)
     for (int c = 0; c < 2; c++) { svf_set(&e->plp[c], 18000.0f, 0.7f); svf_set(&e->php[c], 20.0f, 0.7f); op_set(&e->dlp[c], 6500.0f * (float)DL_DIV);   /* (run at DL_DIV's rate) */ op_set(&e->plp1[c], 18000.0f); op_set(&e->frz_hp[c], 350.0f); op_set(&e->frz_lo[c][0], 450.0f); op_set(&e->frz_lo[c][1], 450.0f); }
     e->lp_c = e->hp_c = 0;
     e->dg_rate = e->dg_rate_t = 1.0f;
-    e->smash = g->comp_t == CT_SMASH ? 1.0f : 0.0f;
+    e->smash = g->comp_t == CT_SMASH ? 1.0f : 0.0f; e->cd_t = g->comp_t; e->cd_g = 0;
 }
 
 float engine_part_tps(const Engine *e, int part) { return (float)RATE_TICKS[e->P[part].pat.rate % NUM_RATES]; }
@@ -1249,6 +1249,33 @@ static inline float ch_sample(const Engine *e, int act, int s0, int len, float p
     return (from16(e->pb[c][i]) - (kf > 0 ? 2.0f * from16(e->kmb[i]) * kf : 0.0f)) * w + kl;
 }
 
+/* COMP's distortions (v1.19): a how hard (COMP AMOUNT), after the kick's pumping; x in, d out. DRIVE: warm and lopsided
+ * (even harmonics), into fuzz. FOLD: a sine wavefolder, folding over again and again. MANGLE: broken hardware: half
+ * rectified, decimated, clipped hard. Each one's top eased, its offset taken out */
+static inline void dist_run(Engine *e, float a, float x0, float x1, float *d)
+{
+    float x[2] = { x0, x1 }, lk = 0.55f;
+    if (e->cd_t == CT_MANGLE) { lk = 0.7f; if (++e->cd_n >= 1 + (int)(a * 7.0f)) e->cd_n = 0; }
+    for (int c = 0; c < 2; c++) {
+        float v;
+        if (e->cd_t == CT_DRIVE) {
+            float u = x[c] * (2.0f + 38.0f * a * a), b = 0.35f;   /* (b: lopsided) */
+            v = (soft_clip(u + b) - b / (1.0f + b)) * (0.8f - 0.25f * a);
+        } else if (e->cd_t == CT_FOLD) {
+            float t = x[c] * (0.4f + 3.4f * a); t -= fm_floorf(t);
+            v = sine_c(t) * 0.5f;
+        } else {
+            if (e->cd_n == 0) {
+                float u = x[c] * (1.5f + 8.0f * a), r = u < 0 ? -u * 0.8f : u;
+                e->cd_h[c] = clampf(u + (r - u) * clamp01(0.3f + a), -0.6f, 0.6f);
+            }
+            v = e->cd_h[c];
+        }
+        e->cd_lp[c] += (v - e->cd_lp[c]) * lk; v = e->cd_lp[c];
+        e->cd_dc[c] += (v - e->cd_dc[c]) * 0.004f; d[c] = v - e->cd_dc[c];   /* (its offset out, below ~28 Hz) */
+    }
+}
+
 static inline float *c_fold_lp(Engine *e) { return &e->cr_g; }   /* (FOLD's smoothing, in ERROR's gate's place: one plays at
                                                   * a time; cr_g, cr_gt side by side) */
 
@@ -1296,7 +1323,7 @@ static void punch_engage(Engine *e, int pu, int at)   /* (at: the sample of this
         e->frz_got = 0; e->frz_live = 0; e->frz_hit = 0; e->frz_bar = e->tick / BAR; e->frz_ref = 0;
     }
     if (pu == PU_SCRAMBLE) e->scr_bar = 0xFFFFFFFFu;   /* (v1.17: its map dealt anew from the bar it starts in) */
-    if (pu == PU_SKIP) { e->sk_e = e->sk_et = 0; e->sk_hn = 0; }
+    if (pu == PU_SKIP) { e->sk_e = e->sk_et = 0; e->sk_hn = 0; e->sk_div = 1; e->cr_g = e->cr_gt = 1.0f; e->cr_cnt = 0; e->crush_v[0] = e->crush_v[1] = 0; }
     if (pu == PU_CRUSH) { e->cr_g = e->cr_gt = 1.0f; e->cr_cnt = 0; e->cr_q2 = e->crush_q; e->cr_hz2 = e->crush_hz; e->cr_ph = 0; }
     /* the repeats, GLITCH and REVERSE are held to the grid: the slice starts on the last line of its own grid
      * (an eighth, a sixteenth...) before the key, so it loops in time with the groove however late it was pressed. The
@@ -1310,6 +1337,7 @@ static void punch_engage(Engine *e, int pu, int at)   /* (at: the sample of this
                                                   * next REVERSE takes it) */
         e->ch_step = st; e->ch_ph = 0; e->ch_s0 = e->pw; e->ch_len = (int)st; e->ch_act = 0; e->ch_xf = 0;
         e->ch_pact = 0; e->ch_ps0 = e->pw; e->ch_plen = (int)st; e->ch_pph = 0;
+        if (pu == PU_SKIP) e->ch_ph = st;         /* (skipping from its first moment) */
         e->pu_fwd = 0; e->pu_cap = 0; e->pu_frozen = 0; e->pu_quiet = 0; e->pu_tries = 0;
         return;
     }
@@ -1554,7 +1582,18 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
             float drive = lerpf(1.0f + 0.6f * a, (1.0f + 5.0f * a * a) * (1.0f + 1.5f * a), sm) * e->cmp_g;
             float og = lerpf(1.15f / (1.0f + 0.25f * a), 0.85f, sm);   /* (TAPE SMASH: never past 0.85, however hard it's pushed) */
             float mx = clamp01(a * 4.0f);
-            if (comp_on) { L += (soft_clip(cl * drive) * og - cl) * mx; R += (soft_clip(cr * drive) * og - cr) * mx; }
+            /* DRIVE, FOLD, MANGLE (v1.19, the owner's): a change fades the old one out over ~10 ms, then the new one in */
+            float cd_w = g->comp_t == e->cd_t && e->cd_t >= CT_DRIVE ? 1.0f : 0.0f;
+            e->cd_g += clampf(cd_w - e->cd_g, -1.0f / 441.0f, 1.0f / 441.0f);
+            if (e->cd_g <= 0 && g->comp_t != e->cd_t) { e->cd_t = g->comp_t; e->cd_lp[0] = e->cd_lp[1] = e->cd_dc[0] = e->cd_dc[1] = e->cd_h[0] = e->cd_h[1] = 0; }
+            if (comp_on) {
+                float w0 = soft_clip(cl * drive) * og, w1 = soft_clip(cr * drive) * og;
+                if (e->cd_g > 0) {
+                    float d[2]; dist_run(e, a, cl * e->cmp_g, cr * e->cmp_g, d);
+                    w0 += (d[0] - w0) * e->cd_g; w1 += (d[1] - w1) * e->cd_g;
+                }
+                L += (w0 - cl) * mx; R += (w1 - cr) * mx;
+            }
             if (!comp_on && e->lev_comp < 0.0005f) e->lev_comp = 0;
         }
         outL[i] = L; outR[i] = R;
@@ -1886,7 +1925,7 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
                 fx[0] = y[0]; fx[1] = y[1];
             } else if (pu == PU_SWELL) {           /* (SWELL, DRIFT's: done above, before the room) */
                 fx[0] = y[0]; fx[1] = y[1];
-            } else if (pu == PU_GLITCH || pu == PU_REVERSE) {   /* the live ones, on the grid from the beat they started on:
+            } else if (pu == PU_GLITCH || pu == PU_REVERSE || pu == PU_SKIP) {   /* the live ones, on the grid from the beat they started on:
                                                   * REVERSE each eighth (or sixteenth) played backwards as the next comes
                                                   * in; GLITCH each sixteenth dealt anew: the groove through, its last
                                                   * sixteenth, 32nd, 64th or triplet repeated, or backwards. Never a
@@ -1895,23 +1934,32 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
                     e->ch_pact = e->ch_act; e->ch_ps0 = e->ch_s0; e->ch_plen = e->ch_len; e->ch_pph = e->ch_ph;
                     e->ch_ph -= e->ch_step; e->ch_s0 = e->pw; e->ch_xf = 44;
                     if (pu == PU_REVERSE) { e->ch_act = CH_REV; e->ch_len = (int)e->ch_step; }
-                    else if (pu == PU_SKIP) {     /* (v1.17) SKIP: a skipping CD. Every 64th, 32nd or dotted 32nd something
-                                                  * else, never the same twice: the music through; a tiny slice stuck (5-40
-                                                  * ms of what just played, looping); or a jump back into the memory, a
-                                                  * slice from there. Now and then a digital error over it, decimated and
-                                                  * crushed. Its moments on the 64th grid from the beat it started on */
-                        float bt = 60.0f / e->bpm * SR, r = rng_f(&e->rng);
-                        e->ch_step = bt * 0.0625f * (float)(1 + rng_int(&e->rng, 3));
-                        if (r < 0.25f) { e->ch_act = CH_LIVE; e->ch_len = (int)e->ch_step; }
-                        else if (r < 0.65f) { e->ch_act = CH_REP; e->ch_len = 220 + rng_int(&e->rng, 1600); }
-                        else {
-                            e->ch_act = CH_REP; e->ch_len = 500 + rng_int(&e->rng, 2500);
-                            e->ch_s0 = e->pw - (e->ch_len + rng_int(&e->rng, PUNCH_BUF - 2 * e->ch_len - 1024));
-                            while (e->ch_s0 < 0) e->ch_s0 += PUNCH_BUF;
+                    else if (pu == PU_SKIP) {     /* SKIP: a skipping CD, hard (v1.19, the owner's: in v1.17 and v1.18 this never
+                                                  * ran: the branch above left it out). Every 64th to sixteenth something else,
+                                                  * never the same kind of rest twice running: stuck (5-40 ms of what just played,
+                                                  * buzzing); a jump back to a hit in the memory; a gap; seldom the music
+                                                  * through. Over half of it under a digital error. On the 64th grid from the
+                                                  * beat it started on */
+                        float bt = 60.0f / e->bpm * SR, r = rng_f(&e->rng); int was = e->cr_cnt;
+                        int kind = r < 0.10f ? 0 : r < 0.24f ? 3 : r < 0.62f ? 1 : 2;   /* 0 through, 1 stuck, 2 a jump, 3 a gap */
+                        if ((kind == 0 || kind == 3) && (was == 0 || was == 3)) kind = 1 + rng_int(&e->rng, 2);
+                        e->ch_step = bt * 0.0625f * (float)(kind == 0 || kind == 3 ? 1 : 1 + rng_int(&e->rng, 4));
+                        while (e->ch_step > 8000.0f) e->ch_step *= 0.5f;   /* (slow tempos: inside the memory) */
+                        e->ch_act = kind == 0 || kind == 3 ? CH_LIVE : CH_REP;
+                        e->ch_len = kind == 1 ? 220 + rng_int(&e->rng, 1600) : 500 + rng_int(&e->rng, 2000);
+                        if (kind == 1 && slice_quiet(e, e->ch_s0 - e->ch_len, e->ch_len)) kind = 2;   /* (nothing to stick on: a jump) */
+                        if (kind == 2) {
+                            int tries = 0;
+                            do {                  /* (to a hit: three goes at finding one) */
+                                e->ch_s0 = e->pw - e->ch_len - rng_int(&e->rng, PUNCH_BUF - 2 * e->ch_len - 1024 - (int)e->ch_step);
+                                while (e->ch_s0 < 0) e->ch_s0 += PUNCH_BUF;
+                            } while (slice_quiet(e, e->ch_s0 - e->ch_len, e->ch_len) && ++tries < 3);
+                            if (tries == 3) { kind = 0; e->ch_act = CH_LIVE; }
                         }
-                        if (e->ch_act != CH_LIVE && slice_quiet(e, e->ch_s0 - e->ch_len, e->ch_len)) e->ch_act = CH_LIVE;
-                        e->sk_et = e->ch_act != CH_LIVE && rng_chance(&e->rng, 0.3f) ? 1.0f : 0.0f;
-                        e->sk_div = 3 + rng_int(&e->rng, 6);
+                        e->cr_cnt = kind; e->cr_gt = kind == 3 ? 0.0f : kind == 0 ? 1.0f : e->skip_nk ? 1.0f : 0.65f;   /* (a hit stuck
+                                                  * is far louder than the groove: held down, most with the kick in it) */
+                        e->sk_et = rng_chance(&e->rng, kind == 0 ? 0.3f : 0.6f) ? 1.0f : 0.0f;
+                        e->sk_div = 3 + rng_int(&e->rng, 10);
                     }
                     else {
                         float r = rng_f(&e->rng); int st = (int)e->ch_step;
@@ -1931,13 +1979,13 @@ void engine_block_mix(Engine *e, float *outL, float *outR)
                     if (e->ch_xf > 0) { float k = (float)e->ch_xf / 44.0f; v += (ch_sample(e, e->ch_pact, e->ch_ps0, e->ch_plen, e->ch_pph, c, y[c], kf, kl) - v) * k; }
                     fx[c] = v;
                 }
-                if (pu == PU_SKIP) {              /* (SKIP's digital error: decimated and crushed to 5 bits, faded in and out
-                                                  * over 1 ms) */
-                    e->sk_e += (e->sk_et - e->sk_e) * (1.0f / 44.0f);
-                    if (e->sk_e > 1e-4f) {
-                        if (++e->sk_hn >= e->sk_div) { e->sk_hn = 0; e->crush_v[0] = (float)(int)(fx[0] * 12.0f) / 12.0f; e->crush_v[1] = (float)(int)(fx[1] * 12.0f) / 12.0f; }
-                        fx[0] += (e->crush_v[0] - fx[0]) * e->sk_e; fx[1] += (e->crush_v[1] - fx[1]) * e->sk_e;
-                    }
+                if (pu == PU_SKIP) {              /* (SKIP's gaps and its digital error: decimated and crushed to eight levels, each
+                                                  * faded in and out over 1 ms; the kick, NO KICK, left out of both) */
+                    e->sk_e += (e->sk_et - e->sk_e) * (1.0f / 44.0f); e->cr_g += (e->cr_gt - e->cr_g) * (1.0f / 44.0f);
+                    float k0 = gnk ? kO0[i] : 0.0f, k1 = gnk ? kO1[i] : 0.0f, s0 = (fx[0] - k0) * e->cr_g, s1 = (fx[1] - k1) * e->cr_g;
+                    if (++e->sk_hn >= e->sk_div) { e->sk_hn = 0; e->crush_v[0] = (float)(int)(s0 * 8.0f) / 7.0f; e->crush_v[1] = (float)(int)(s1 * 8.0f) / 7.0f; }
+                    s0 += (e->crush_v[0] - s0) * e->sk_e; s1 += (e->crush_v[1] - s1) * e->sk_e;
+                    fx[0] = s0 + k0; fx[1] = s1 + k1;
                 }
                 e->ch_ph += 1.0f;
                 if (e->ch_xf > 0) { e->ch_xf--; e->ch_pph += 1.0f; }

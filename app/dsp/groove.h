@@ -58,7 +58,7 @@ typedef struct {
 } Groove;
 
 enum { RT_ROOM, RT_GATED, RT_REVERSE, RT_FREEZE, NUM_RT };
-enum { CT_CLEAN, CT_SMASH, NUM_CT };
+enum { CT_CLEAN, CT_SMASH, CT_DRIVE, CT_FOLD, CT_MANGLE, NUM_CT };   /* (v1.19: the last three; REC still deals the first two) */
 enum { DT_CLEAN, DT_GRAIN, NUM_DT };
 enum { PT_SWEEP, PT_SPIN, PT_SCATTER, NUM_PT };
 extern const char *const RT_NAME[NUM_RT], *const CT_NAME[NUM_CT], *const DT_NAME[NUM_DT], *const PT_NAME[NUM_PT];

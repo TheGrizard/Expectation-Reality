@@ -51,7 +51,7 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
   on HOME held + the bottom four white keys; and **randomisers on the black keys** (each part's
   colours thrown at every hit, as many together as you like).
 - **The kit's bus.** Sends a part: REVERB, DELAY, PAN, COMP (all dry as dealt). A tape compressor with the kick wired to
-  its sidechain (CLEAN or TAPE SMASH); a reverb that is ROOM, GATED, REVERSE or FREEZE, its size yours; a delay CLEAN or
+  its sidechain (CLEAN, TAPE SMASH, or the distortions DRIVE, FOLD and MANGLE); a reverb that is ROOM, GATED, REVERSE or FREEZE, its size yours; a delay CLEAN or
   GRANULAR, with GLITCH. The mix balanced as After Images' is, and limited under -1 dBFS.
 - **Plays with After Images.** Follows its MIDI clock to the beat and the bar and hears its notes: busier when it's
   busier, the kick leaning into GROUND, the perc in its key and answering LIGHT.

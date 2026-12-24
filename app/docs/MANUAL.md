@@ -378,7 +378,8 @@ replaces DUCK). Every part starts dry when REC deals a groove: the effects are y
 
 **FX again: EFFECTS**, the whole kit's: REVERB SIZE (how big the room is, how long it rings; BRAINDANCE, FLOORS,
 FUTURA and NEURO deal a small room, 12-18, CLOUDS and IMPLODE bigger ones) · DELAY TIME (1/4 down
-to 1/128, where it turns into a pitched buzz) · PAN AMOUNT · COMP AMOUNT (how hard it works). How much of each part
+to 1/128, where it turns into a pitched buzz; its memory is a third of a second, so below about 160 BPM 1/4 plays as
+1/8, and at the slowest tempos the next ones halve too) · PAN AMOUNT · COMP AMOUNT (how hard it works). How much of each part
 reaches the reverb and delay is set by its sends. The reverb and the delay dip lightly under each kick (a few dB,
 back within an eighth of a second), so the kick always cuts through the tails.
 
@@ -391,7 +392,11 @@ back within an eighth of a second), so the kick always cuts through the tails.
 - **DELAY TYPE**: CLEAN or GRANULAR (dirty: grains of the echo, some an octave up or down).
 - **PAN TYPE**: SWEEP (the parts drifting across over two bars), SPIN (round you every eighth), SCATTER (each hit thrown
   somewhere new).
-- **COMP TYPE**: CLEAN (glue) or TAPE SMASH (squashed into tape, pumping off the kick; extreme turned right up).
+- **COMP TYPE**: CLEAN (glue), TAPE SMASH (squashed into tape, pumping off the kick; extreme turned right up), or
+  (v1.19) three distortions: DRIVE (warm, lopsided overdrive into fuzz), FOLD (a wavefolder, folding over again and
+  again as it's pushed) and MANGLE (broken hardware: rectified, decimated, clipped hard). COMP AMOUNT sets how hard,
+  each part's COMP send how much of it goes in; all of them pump under the kick. REC deals CLEAN and TAPE SMASH only:
+  the distortions are yours to choose.
 
 **FX a fourth time: DELAY**: FEEDBACK, GLITCH (how often the time jumps to another, every sixteenth: Autechre's
 stutter).
@@ -588,7 +593,7 @@ while it follows a clock.
 | 10 | PITCH UP an octave |
 | 11 | SWAP: four engines picked at random as you press, one for each part from that part's own engines (a kick's for the kick, and so on), every hit with its ENTROPY thrown anew; your sounds back when you let go; each press a new four |
 | 12 | REVERSE: everything as it plays, backwards: each eighth (a sixteenth at slower tempos) played backwards as the next comes in (or one part only: REVERSE on FX's PUNCH-INS page) |
-| 13 | SKIP: a skipping CD: every 64th, 32nd or dotted 32nd something else, never the same twice: the music through, a tiny slice stuck and looping, or a jump back to a slice from just before; now and then a digital error over it (the kick in or out: SKIP on FX's REPEATS page) |
+| 13 | SKIP: a skipping CD, hard: every 64th to sixteenth something else: a tiny slice stuck and buzzing, a jump back to an earlier hit, a gap, only now and then the music through; a crunching digital error over more than half of it (the kick in or out: SKIP on FX's REPEATS page) |
 | 14 | SCRAMBLE: the bar's sixteenths played in a new order, each beat its own (two eighths from anywhere in the bar, now and then one sixteenth twice): the groove chopped and rearranged like a break, the whole kit as one; the hits made anew, so it reaches across the whole bar |
 | 15 | CRUSH: five types (CRUSH TYPE, CRUSH BITS and CRUSH RATE on FX's PUNCH-INS page) |
 | 16 (top) | LOW-PASS, from about 1.5 kHz, a gentle slope; strike it harder for more |

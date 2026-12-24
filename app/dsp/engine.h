@@ -87,6 +87,7 @@ struct Engine {
     int16_t dl[2][DLY_H]; int dw, dl_k; float dl_acc, dl_aa, dl_ho[2], dl_oc[2], dl_od[2], dl_sm[2]; float dt_a, dt_b, dxf, dfb_now, dly_dip; int dly_t_now; uint32_t dl_step;
     float dg_ph, dg_rate, dg_rate_t; OnePole dlp[2], plp1[2], frz_hp[2], frz_lo[2][2];
     float cmp_lvl, cmp_g, smash;         /* COMP: its level, its gain, CLEAN to TAPE SMASH (glided) */
+    float cd_g, cd_lp[2], cd_dc[2], cd_h[2]; int cd_n, cd_t;   /* (v1.19) COMP's DRIVE, FOLD and MANGLE: how much in, their memories */
     float pan_ph, pan_spin, pan_now[NPARTS];
     float lev_room, lev_dly, lev_comp, lev_pan;   /* the bus amounts, glided */
     /* the punch-ins */

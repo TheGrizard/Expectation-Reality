@@ -337,6 +337,13 @@ void app_init(void)
     two_cores = plat_cpu2_set(1) == 0;
 }
 
+#ifdef PLAT_HOST
+#define TA_RECORD
+#include "tests/textaudit.h"                /* (the simulator only: the screen's text checked; not in the firmware) */
+#undef TA_RECORD
+#define cv_text ta_text
+#endif
+
 /* ------------------------------------------------------------------ text */
 static void text_cat(char *d, const char *s) { while (*d) d++; while (*s) *d++ = *s++; *d = 0; }
 static int strlen_(const char *s) { int n = 0; while (s[n]) n++; return n; }
@@ -595,8 +602,8 @@ static float knob_frac(int pg, int k)
     case K_SKTO: return (float)(v >> 2 & 1);
     case K_PITCH: return ((float)(int8_t)v + 24.0f) / 48.0f;
     case K_RT: return (float)v / (NUM_RT - 1);
-    case K_CT: return (float)v;
-    case K_DT: return (float)v;
+    case K_CT: return (float)v / (NUM_CT - 1);
+    case K_DT: return (float)v / (NUM_DT - 1);
     case K_PT: return (float)v / (NUM_PT - 1);
     case K_DTIME: return (float)v / (NUM_DTIMES - 1);
     case K_KEY: return (float)v / 11.0f;
@@ -633,6 +640,15 @@ void app_say(const char *a, const char *b)
     say_text(ui.pop_t, ui.pop_s);
 }
 static void pop(const char *a, const char *b, uint16_t c) { app_say(a, b); ui.pop_c = c; }
+static void pop_engines(const Groove *g)         /* (the four engines) */
+{
+    for (int p = 0; p < NPARTS; p++) { if (p) text_cat(ui.pop_3, " "); text_cat(ui.pop_3, ENGINE_NAME[g->p[p].engine]); }
+}
+static void pop_types(int rt, int dt, int pt, int ct)
+{
+    text_cat(ui.pop_3, RT_NAME[rt]); text_cat(ui.pop_3, " "); text_cat(ui.pop_3, DT_NAME[dt]);
+    text_cat(ui.pop_3, " "); text_cat(ui.pop_3, PT_NAME[pt]); text_cat(ui.pop_3, " "); text_cat(ui.pop_3, CT_NAME[ct]);
+}
 
 /* ------------------------------------------------------------------ actions */
 static void changed(void) { set_dirty = 1; autosave_at = plat_ms() + AUTOSAVE_MS; }
@@ -828,13 +844,9 @@ static void roll_some(int what)
     groove_queue(&ng, PEND_ROLL, 255);
     static const char *const WHAT[3] = { "NEW PATTERNS", "NEW SOUNDS", "NEW EFFECTS" };
     pop(WHAT[what], set.playing ? "NEXT LOOP" : "", C_TXT);
-    if (what == ROLL_SOUND) for (int p = 0; p < NPARTS; p++) {   /* (the four engines) */
-        if (p) text_cat(ui.pop_3, " ");
-        text_cat(ui.pop_3, ENGINE_NAME[ng.p[p].engine]);
-    } else if (what == ROLL_FX) {
-        text_cat(ui.pop_3, RT_NAME[ng.room_t]); text_cat(ui.pop_3, " "); text_cat(ui.pop_3, DT_NAME[ng.delay_t]);
-        text_cat(ui.pop_3, " "); text_cat(ui.pop_3, PT_NAME[ng.pan_t]); text_cat(ui.pop_3, " "); text_cat(ui.pop_3, CT_NAME[ng.comp_t]);
-    } else {
+    if (what == ROLL_SOUND) pop_engines(&ng);
+    else if (what == ROLL_FX) pop_types(ng.room_t, ng.delay_t, ng.pan_t, ng.comp_t);
+    else {
         char sw[8]; int_text(ng.swing, sw); text_cat(ui.pop_3, "SWING "); text_cat(ui.pop_3, sw);
     }
 }
@@ -1443,14 +1455,17 @@ static void frame_box(int x, int y, int w, int h, uint16_t c)
 }
 static void draw_popup(void)
 {
-    int wt = text_w(&FONT_S, ui.pop_t), ws = text_w(&FONT_M, ui.pop_s), w3 = ui.pop_3[0] ? text_w(&FONT_S, ui.pop_3) : 0;
+    /* (each line in the largest letters that fit inside the frame) */
+    const felucca_font_t *ft = text_w(&FONT_S, ui.pop_t) <= 220 ? &FONT_S : &FONT_XS, *fs = text_w(&FONT_M, ui.pop_s) <= 220 ? &FONT_M : &FONT_B,
+                         *f3 = text_w(&FONT_S, ui.pop_3) <= 220 ? &FONT_S : &FONT_XS;
+    int wt = text_w(ft, ui.pop_t), ws = text_w(fs, ui.pop_s), w3 = ui.pop_3[0] ? text_w(f3, ui.pop_3) : 0;
     int w = wt > ws ? wt : ws; if (w3 > w) w = w3;
     w = clamp(w + 28, 120, 236);
     int h = ui.pop_3[0] ? 78 : 58, y0 = ((panel_on_() ? PANEL_TOP : VIEW_H) - h) / 2 + 4;
     frame_box(120 - w / 2, y0, w, h, ui.pop_c);
-    cv_text(120 - wt / 2, y0 + 7, &FONT_S, ui.pop_t, ui.pop_c);
-    cv_text(120 - ws / 2, y0 + 25, &FONT_M, ui.pop_s, C_TXT);
-    if (ui.pop_3[0]) cv_text(120 - w3 / 2, y0 + 54, &FONT_S, ui.pop_3, C_SUB);
+    cv_text(120 - wt / 2, y0 + 7, ft, ui.pop_t, ui.pop_c);
+    cv_text(120 - ws / 2, y0 + (fs == &FONT_M ? 25 : 29), fs, ui.pop_s, C_TXT);
+    if (ui.pop_3[0]) cv_text(120 - w3 / 2, y0 + (f3 == &FONT_S ? 54 : 57), f3, ui.pop_3, C_SUB);
 }
 static void draw_list(void)
 {
@@ -1570,7 +1585,7 @@ static void draw_panel_rows(int y0)
     } else {
         static const char *const HINT[NPAGES] = {
             "WHERE THE GROOVE GOES", "SELECT CHOOSES THE PART", "ITS PATTERN: ITS OWN LENGTH", "SELECT CHOOSES THE PART",
-            "THIS PART INTO EACH EFFECT", "THE WHOLE KIT'S EFFECTS", "EACH EFFECT'S KIND", "THE DELAY, IN TIME", "THE WHITE KEYS' EFFECTS", "THE REPEATS AND GLITCH: THE KICK IN OR OUT",
+            "THIS PART INTO EACH EFFECT", "THE WHOLE KIT'S EFFECTS", "EACH EFFECT'S KIND", "THE DELAY, IN TIME", "THE WHITE KEYS' EFFECTS", "THE KICK IN THEM, OR PLAYING ON",
             "HOW THE PARTS MOVE", "WHERE THE GROOVE GOES", "WHAT REC DEALS", "THE SQUARES", "THE PERC'S NOTES, THE TEMPO",
             "SYNC, AND AFTER IMAGES HEARD", "AFTER IMAGES' LAYERS, THE DRUMS OUT", "THE RECORDING'S LEVEL", "" };
         const char *h = HINT[pg];
@@ -1594,9 +1609,27 @@ static void draw_panel_rows(int y0)
                                                   * too wide for its column, PERSONALITY: from the edge, not cut off) */
         }
         char v[24]; knob_text(pg, k, v);
-        int room = k < 3 && knob_of(pg, k + 1)->kind == K_NONE ? 112 : 56;
-        const felucca_font_t *f = text_w(&FONT_M, v) <= room ? &FONT_M : text_w(&FONT_B, v) <= room + 2 ? &FONT_B : &FONT_XS;
-        if (text_w(f, v) > room + 2) v[9] = 0;
+        int room = k < 3 && knob_of(pg, k + 1)->kind == K_NONE && (k == 0 || knob_of(pg, k - 1)->kind == K_NONE || knob_of(pg, k)->kind == K_BTDEV) ? 112 : 56;   /* (centred,
+                                                  * so a wide one needs the space on its left too) */
+        const felucca_font_t *f = text_w(&FONT_M, v) <= room ? &FONT_M : text_w(&FONT_B, v) <= room - 2 ? &FONT_B : &FONT_XS;   /* (a gap always left
+                                                  * between neighbours: NO KICK beside NO KICK ran together) */
+        {   /* a two-word value too wide for its column (NO KICK, TAPE SMASH): a word a line, never cut */
+            int sp = -1, kd = knob_of(pg, k)->kind;
+            for (int j = 0; v[j]; j++) if (v[j] == ' ') { sp = j; break; }
+            if (sp > 0 && room < 100 && f == &FONT_XS && kd != K_PITCH && kd != K_TONE && kd != K_BTDEV) {
+                v[sp] = 0;
+                for (int j = 0; j < 2; j++) {
+                    const char *t = j ? v + sp + 1 : v;
+                    const felucca_font_t *g = text_w(&FONT_B, t) <= room - 2 ? &FONT_B : &FONT_XS;
+                    cv_text(cx - text_w(g, t) / 2, y + (j ? 26 : 12) + (g == &FONT_B ? 0 : 3), g, t, hot ? C_WHITE : C_TXT);
+                }
+                v[0] = 0;
+            }
+        }
+        for (int n = strlen_(v); n > 1 && text_w(f, v) > room + 2; ) v[--n] = 0;   /* (too long even so, a device's name: what fits) */
+#ifdef PLAT_HOST
+        { char full[24]; knob_text(pg, k, full); if (v[0]) ta_whole(full, v); }
+#endif
         int vx = cx - text_w(f, v) / 2; if (vx < 4) vx = 4;
         if (knob_of(pg, k)->kind == K_BTDEV) vx = cx - 26;   /* (a device's name: from its column's left, into the next) */
         cv_text(vx, y + (f == &FONT_M ? 14 : 18), f, v, hot ? C_WHITE : C_TXT);
@@ -1746,9 +1779,11 @@ void app_frame(void)
 }
 
 #ifdef PLAT_HOST
+#include "tests/textaudit.h"
 int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "page")) *got = ui.page;
+    else if (!strcmp(what, "textaudit")) *got = text_audit();
     else if (!strcmp(what, "sel")) *got = ui.sel;
     else if (!strcmp(what, "nsaved")) *got = set.nsaved;
     else if (!strcmp(what, "slot")) *got = set.slot == 255 ? -1 : set.slot;
