@@ -13,6 +13,7 @@
  *   SELECT, SEL        the part the SOUND, GROOVE, MIX and SENDS pages show
  *   PRESET             the chosen part's engine;   ALGORITHM   your saved grooves
  *   REC                a new groove (held: in the same key and tempo); SEL held + REC: the chosen part anew
+ *   HOME held + white keys 1-4 mute, 5-8 lock the parts (LOCK: a locked part kept exactly as it is while REC deals the rest)
  *   SAVE               keep the groove; PLAY start / stop;  HOME held + OCT- / OCT+  back and forward through the grooves REC
  *                      replaced; OCT- / OCT+ held as a key is pressed: the key held (to the loop's end, for good); OCT+ alone:
  *                      every hold let go
@@ -26,7 +27,7 @@ static Engine eng PLAT_POOL;
 
 /* ------------------------------------------------------------------ settings */
 #define SET_MAGIC 0x45524731u            /* "ERG1" */
-#define SET_VER 6                        /* the settings' version (2: MOOD turned round; 3: SCREEN's STYLE; 4: a groove's GENRE; 5: the PUNCH-INS page; 6: TAPE MASH's byte CRUSH TYPE): each update that adds to them moves this on, and
+#define SET_VER 7                        /* the settings' version (2: MOOD turned round; 3: SCREEN's STYLE; 4: a groove's GENRE; 5: the PUNCH-INS page; 6: TAPE MASH's byte CRUSH TYPE; 7: v2.0, each part where it came from, and RIFF): each update that adds to them moves this on, and
                                           * settings_load brings an older one's forward (nothing saved is ever lost) */
 #define NSAVED 16
 typedef struct {
@@ -50,14 +51,30 @@ typedef struct {
     uint8_t crush_t, crush_bits, crush_rate, rev_to;   /* (5) FX's PUNCH-INS page: CRUSH TYPE (v6; TAPE MASH's 0-100 in 5), CRUSH BITS (1-12),
                                           * CRUSH RATE (CRUSH_HZ's), REVERSE (0 ALL, or the part's 1-4) */
 } settings_t;
-#define SET_V2_SIZE ((int)__builtin_offsetof(settings_t, style))   /* (versions 1 and 2: all up to here) */
-#define SET_V4_SIZE ((int)__builtin_offsetof(settings_t, crush_t))    /* (versions 3 and 4: all up to here, 1928 bytes) */
+/* versions 1 to 6 as they were kept: a part 20 bytes, a groove 112 (7 gave each part 8 more). Read into this, then brought
+ * into settings_t (from_v6) */
+typedef struct { uint8_t b[20]; } PartV6;
+typedef struct {
+    uint32_t seed;
+    uint8_t mood, b1[13], genre, b3[13];     /* (offsets as Groove's: seed 0, mood 4, genre 18) */
+    PartV6 p[NPARTS];
+} GrooveV6;
+typedef struct {
+    uint8_t head[20];
+    GrooveV6 cur, saved[NSAVED];
+    uint8_t style, sends, bt_on, rep_to;
+    uint8_t crush_t, crush_bits, crush_rate, rev_to;
+} settings6_t;
+#define SET_V6_SIZE ((int)sizeof(settings6_t))                         /* (versions 5 and 6: 1932 bytes) */
+#define SET_V2_SIZE ((int)__builtin_offsetof(settings6_t, style))     /* (versions 1 and 2: all up to here) */
+#define SET_V4_SIZE ((int)__builtin_offsetof(settings6_t, crush_t))   /* (versions 3 and 4: all up to here, 1928 bytes) */
 #define NCRUSH_HZ 9
 static const uint16_t CRUSH_HZ[NCRUSH_HZ] = { 1000, 2000, 3000, 4000, 6000, 8000, 11000, 16000, 22000 };   /* CRUSH RATE */
 
 static settings_t set;
 static void punch_defaults(void) { set.crush_t = CRT_STEP; set.crush_bits = 6; set.crush_rate = 4; set.rev_to = 0; }   /* (as they
                                           * were before the page: CRUSH at 6 kHz and 6 bits, REVERSE on all; v1.17: CRUSH TYPE STEP) */
+static uint8_t locks;                            /* LOCK (v2.0): a bit a part, kept while REC deals the others (not saved) */
 static uint8_t save_over;
 static uint32_t xr_seen, xr_saves, save_end;
 #define NPAL 16
@@ -100,37 +117,41 @@ static int settings_ok(void)
 
 /* the settings kept: a version's own, or an older one brought forward (each later version adds its case here, never
  * dropping one), or nothing usable (another firmware's, a first start): the defaults */
+static void groove_from_v6(Groove *g, const GrooveV6 *o)
+{
+    memset(g, 0, sizeof *g);                     /* (each part the groove's own, no RIFF: exactly as it played) */
+    memcpy(g, o, __builtin_offsetof(GrooveV6, p));
+    for (int p = 0; p < NPARTS; p++) memcpy(&g->p[p], &o->p[p], sizeof(PartV6));
+}
+_Static_assert(sizeof(GrooveV6) == 112 && __builtin_offsetof(Groove, p) == 32 && __builtin_offsetof(PartP, oseed) == 20
+               && __builtin_offsetof(Groove, genre) == __builtin_offsetof(GrooveV6, genre) && __builtin_offsetof(settings_t, cur) == 20
+               && sizeof(settings6_t) == 20 + 17 * 112 + 8 && __builtin_offsetof(settings_t, style) == 20 + 17 * sizeof(Groove), "the older settings' layout");
 static void settings_load(void)
 {
-    static uint8_t raw[sizeof(settings_t)];
-    int n = plat_store_load(OBJ_SETTINGS, raw, sizeof raw);
-    uint32_t magic = n >= 4 ? *(const uint32_t *)raw : 0;
-    int ver = n >= 5 ? raw[4] : 0;
-    if (magic == SET_MAGIC && ver == SET_VER && n == (int)sizeof set) memcpy(&set, raw, sizeof set);
-    else if (magic == SET_MAGIC && ver == 5 && n == (int)sizeof set) {   /* 5 (v0.16 .. v1.16): the same, but the PUNCH-INS
-                                                  * page's first byte TAPE MASH's amount (v1.17: TAPE MASH gone, CRUSH TYPE
-                                                  * there, STEP); everything else as it was */
-        memcpy(&set, raw, sizeof set); set.ver = SET_VER; set.crush_t = CRT_STEP;
-        if (settings_ok()) store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
-    }
-    else if (magic == SET_MAGIC && ver == 4 && n == SET_V4_SIZE) {   /* 4 (v0.10 .. v0.15): all but the PUNCH-INS page */
-        memset(&set, 0, sizeof set); memcpy(&set, raw, (unsigned)SET_V4_SIZE); set.ver = SET_VER; punch_defaults();
-        if (settings_ok()) store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
-    }
-    else if (magic == SET_MAGIC && ver == 3 && n == SET_V4_SIZE) {   /* 3 (v0.3 .. v0.9): the same, but each groove's GENRE
-                                                  * byte held an old, unused delay level: IDM, as they were dealt */
-        memset(&set, 0, sizeof set); memcpy(&set, raw, (unsigned)SET_V4_SIZE); set.ver = SET_VER; punch_defaults();
-        set.cur.genre = GENRE_IDM; for (int i = 0; i < NSAVED; i++) set.saved[i].genre = GENRE_IDM;
-        if (settings_ok()) store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
-    }
-    else if (magic == SET_MAGIC && (ver == 1 || ver == 2) && n == SET_V2_SIZE) {   /* 1 (v0.1), 2 (v0.2): all but STYLE;
-                                                  * in 1, MOOD ran the other way */
-        memset(&set, 0, sizeof set); memcpy(&set, raw, (unsigned)SET_V2_SIZE); set.ver = SET_VER; set.style = 0; punch_defaults();
-        set.cur.genre = GENRE_IDM; for (int i = 0; i < NSAVED; i++) set.saved[i].genre = GENRE_IDM;
+    static union { uint32_t w; uint8_t b[sizeof(settings_t)]; settings6_t o; } u;
+    int n = plat_store_load(OBJ_SETTINGS, u.b, sizeof u.b);
+    uint32_t magic = n >= 4 ? u.w : 0;
+    int ver = n >= 5 ? u.b[4] : 0;
+    settings6_t *o = &u.o;
+    if (magic == SET_MAGIC && ver == SET_VER && n == (int)sizeof set) memcpy(&set, u.b, sizeof set);
+    else if (magic == SET_MAGIC && ((ver == 6 && n == SET_V6_SIZE) || (ver == 5 && n == SET_V6_SIZE) || ((ver == 4 || ver == 3) && n == SET_V4_SIZE)
+                                    || ((ver == 2 || ver == 1) && n == SET_V2_SIZE))) {
+        /* an older version's, each step brought on in turn. 6 (v1.17 .. v1.19): its grooves' parts 8 bytes shorter. 5 (v0.16
+         * .. v1.16): the PUNCH-INS page's first byte TAPE MASH's amount (gone: CRUSH TYPE there, STEP). 4 (v0.10 .. v0.15):
+         * no PUNCH-INS page. 3 (v0.3 .. v0.9): each groove's GENRE byte an old, unused delay level: IDM, as they were
+         * dealt. 2 (v0.2): no STYLE either. 1 (v0.1): MOOD the other way round */
+        if (ver <= 2) o->style = o->sends = o->bt_on = o->rep_to = 0;
+        if (ver <= 3) { o->cur.genre = GENRE_IDM; for (int i = 0; i < NSAVED; i++) o->saved[i].genre = GENRE_IDM; }
         if (ver == 1) {
-            if (set.cur.mood <= 100) set.cur.mood = (uint8_t)(100 - set.cur.mood);
-            for (int i = 0; i < set.nsaved && i < NSAVED; i++) if (set.saved[i].mood <= 100) set.saved[i].mood = (uint8_t)(100 - set.saved[i].mood);
+            if (o->cur.mood <= 100) o->cur.mood = (uint8_t)(100 - o->cur.mood);
+            for (int i = 0; i < o->head[6] && i < NSAVED; i++) if (o->saved[i].mood <= 100) o->saved[i].mood = (uint8_t)(100 - o->saved[i].mood);
         }
+        memset(&set, 0, sizeof set);
+        memcpy(&set, o->head, sizeof o->head); set.ver = SET_VER;
+        groove_from_v6(&set.cur, &o->cur); for (int i = 0; i < NSAVED; i++) groove_from_v6(&set.saved[i], &o->saved[i]);
+        set.style = o->style; set.sends = o->sends; set.bt_on = o->bt_on; set.rep_to = o->rep_to;
+        if (ver >= 5) { set.crush_t = ver == 5 ? CRT_STEP : o->crush_t; set.crush_bits = o->crush_bits; set.crush_rate = o->crush_rate; set.rev_to = o->rev_to; }
+        else punch_defaults();
         if (settings_ok()) store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
     }
     else n = -1;
@@ -327,7 +348,7 @@ void app_panic(void) { muted = 1; gain_now = 0; }
 void app_init(void)
 {
     dsp_init(); drums_init();
-    settings_load();
+    settings_load(); locks = 0;
     set.cur.tempo = 100 - 40;                    /* (100 BPM at every power-on; from then on only you change it) */
     save_end = plat_ms() | 1u;
     engine_init(&eng, &set.cur);
@@ -364,7 +385,7 @@ static const char *const PAGE_NAME[NPAGES] = { "HOME", "SOUND", "GROOVE", "MIX",
                                                 "MACROS", "PERSONALITY", "VISUALS", "SCALE", "MIDI", "CHANNELS", "USB AUDIO", "BLUETOOTH" };
 static const uint8_t PAGE_BTN[NPAGES] = { B_HOME, B_EDIT, B_SEQ, B_ENV, B_FX, B_FX, B_FX, B_FX, B_FX, B_FX, B_LFO, B_GLO, B_GLO, B_GLO, B_GLO, B_ARP, B_ARP, B_ARP, B_ARP };
 enum { K_NONE, K_PCT, K_ENGINE, K_GEN, K_LEN, K_RATE, K_PITCH, K_PAN, K_TONE, K_SEND, K_RT, K_CT, K_DT, K_PT, K_DTIME,
-       K_KEY, K_SCALE, K_TEMPO, K_ONOFF, K_SYNC, K_LCH, K_CH, K_PEGN, K_REC, K_ULVL, K_DECAY, K_ROUTE, K_STYLE, K_GENRE, K_DEALT,
+       K_KEY, K_SCALE, K_TEMPO, K_ONOFF, K_SYNC, K_LCH, K_CH, K_PEGN, K_REC, K_ULVL, K_DECAY, K_ROUTE, K_STYLE, K_GENRE, K_RIFF, K_DEALT,
        K_BITS, K_CRATE, K_CRT, K_REVTO, K_REPTO, K_GLTO, K_SKTO, K_BT, K_BTDEV, K_BTLINK };   /* (K_BT on: Bluetooth's) */
 typedef struct { const char *name; uint8_t kind, where; uint16_t off; } Knob;   /* where: 0 the groove, 1 the part, 2 the settings */
 #define GO(f) (uint16_t)__builtin_offsetof(Groove, f)
@@ -386,7 +407,7 @@ static const Knob PAGES[NPAGES][4] = {
                                                   * repeat keys, 1/8 to 1/32, and GLITCH: the whole kit, or all but the kick) */
     { { "LINK", K_PCT, 0, GO(link) }, { "WARP", K_PCT, 0, GO(warp) }, { "FLOW", K_PCT, 0, GO(flow) }, { "CHAOS", K_PCT, 0, GO(chaos) } },
     { { "MOOD", K_PCT, 0, GO(mood) }, { "ACTIVITY", K_PCT, 0, GO(activity) }, { "EVOLVE", K_PCT, 0, GO(evolve) }, { "DRIFT", K_PCT, 0, GO(drift) } },
-    { { "PERSONALITY", K_GENRE, 0, GO(genre) }, { "", K_NONE, 0, 0 }, { "FX SENDS", K_DEALT, 2, SO(sends) }, { "", K_NONE, 0, 0 } },   /* (SENDS on
+    { { "PERSONALITY", K_GENRE, 0, GO(genre) }, { "", K_NONE, 0, 0 }, { "FX SENDS", K_DEALT, 2, SO(sends) }, { "PERC RIFF", K_RIFF, 0, GO(p[P_PERC].riff) } },   /* (SENDS on
                                                   * the third: PERSONALITY's long name and value need the room beside it) */
     { { "COUNT", K_PEGN, 2, SO(peg_n) }, { "FADE", K_PCT, 2, SO(fade) }, { "BRIGHT", K_PCT, 2, SO(bright) }, { "STYLE", K_STYLE, 2, SO(style) } },
     { { "KEY", K_KEY, 0, GO(key) }, { "SCALE", K_SCALE, 0, GO(scale) }, { "SWING", K_PCT, 0, GO(swing) }, { "TEMPO", K_TEMPO, 0, GO(tempo) } },
@@ -532,6 +553,7 @@ static void knob_text(int pg, int k, char *s)
     case K_LEN: int_text(v, s); break;
     case K_RATE: text_cat(s, RATE_NAME[v % NUM_RATES]); break;
     case K_GENRE: text_cat(s, GENRE_NAME[v % NUM_GENRES]); break;
+    case K_RIFF: text_cat(s, RIFF_NAME[v & 3]); break;
     case K_DEALT: text_cat(s, v ? "DEALT" : "DRY"); break;
     case K_BITS: int_text(v, s); text_cat(s, v == 1 ? " BIT" : " BITS"); break;
     case K_CRATE: { int hz = CRUSH_HZ[v % NCRUSH_HZ]; int_text(hz / 1000, s); text_cat(s, " KHZ"); break; }
@@ -566,10 +588,10 @@ static void knob_text(int pg, int k, char *s)
 /* ENGINE on the knob grouped by part (the kicks, the snares, the perc, the hats), each group's newer five after its
  * older; kept in a groove by its own number */
 static const uint8_t ENG_ORD[NUM_ENGINES] = {
-    D_MEMBRANE, D_BOX, D_FMKICK, D_808, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO, D_DEEP, D_DUB, D_SQUASH, D_DISTORT, D_KNOCK, D_RUBBER,
-    D_WIRES, D_GRAIN, D_CRACK, D_CLAP, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE, D_CRUNCH, D_AMEN, D_TIGHT, D_FRAG,
-    D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_BLIP, D_CLONK, D_SHARD, D_LOG, D_COIL,
-    D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_PIXEL, D_TICK, D_STATIC, D_SIZZLE, D_TIN };
+    D_MEMBRANE, D_BOX, D_FMKICK, D_808, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO, D_DEEP, D_DUB, D_SQUASH, D_DISTORT, D_KNOCK, D_RUBBER, D_TORN,
+    D_WIRES, D_GRAIN, D_CRACK, D_CLAP, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE, D_CRUNCH, D_AMEN, D_TIGHT, D_FRAG, D_MODEM,
+    D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_BLIP, D_CLONK, D_SHARD, D_LOG, D_COIL, D_THROAT, D_DRIP, D_MARBLE,
+    D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_PIXEL, D_TICK, D_STATIC, D_SIZZLE, D_TIN, D_KEYS };
 static int eng_pos(int e) { for (int i = 0; i < NUM_ENGINES; i++) if (ENG_ORD[i] == e) return i; return 0; }
 
 /* SEQ's RATE on the knob slow to fast (1/8, 1/8T, 1/16, 1/16T, 1/32); kept in a groove by its own number, as saved
@@ -592,6 +614,7 @@ static float knob_frac(int pg, int k)
     case K_LEN: return (float)(v - MINLEN) / (float)(MAXLEN - MINLEN);
     case K_RATE: return (float)rate_pos((int)(v % NUM_RATES)) / (NUM_RATES - 1);
     case K_GENRE: return (float)v / (NUM_GENRES - 1);
+    case K_RIFF: return (float)(v & 3) / (NUM_RIFFS - 1);
     case K_DEALT: return (float)v;
     case K_BITS: return (float)(v - 1) / 11.0f;
     case K_CRATE: return (float)v / (NCRUSH_HZ - 1);
@@ -729,25 +752,61 @@ static int nudge(uint32_t *h, int v, int lo, int hi, int mn, int mx)
     int r = v + d; return r < mn ? mn : r > mx ? mx : r;
 }
 
+/* LOCK (v2.0): HOME held + the next four white keys: a part kept exactly as it is, its sound and its hits, while REC (and
+ * SEQ, SEL, FX or ENV held + REC) deals the others round it. With one locked, REC keeps the KEY, SCALE, SWING and the
+ * velocities' shape too, so the locked part plays the same. Not saved: every part unlocked at power-on, as the mutes */
+#define LOCKED(p) (locks >> (p) & 1u)
+#ifdef PLAT_HOST
+/* the simulator's check of a deal: the locked parts exactly as they were (their hits and their sound), the others new */
+static uint32_t part_hash(const Groove *g, int p)
+{
+    static Pattern pt; pattern_make(&pt, g, p); uint32_t h = 2166136261u;
+    for (int i = 0; i < pt.len; i++) { const Step *s = &pt.s[i]; const uint8_t v[7] = { s->lvl, s->vel, (uint8_t)s->pitch, s->alt, s->ct, s->cu, s->ca }; for (int k = 0; k < 7; k++) h = (h ^ v[k]) * 16777619u; }
+    const uint8_t *b = (const uint8_t *)&g->p[p]; for (int k = 0; k < 16; k++) h = (h ^ b[k]) * 16777619u;   /* (ENGINE .. the sends) */
+    h = (h ^ (uint32_t)part_genre(g, p)) * 16777619u; return h ^ h >> 16;
+}
+static int lock_ok, lock_new;                     /* (the locked parts the same: 1; how many of the others changed) */
+static void lock_check(const Groove *a, const Groove *b)
+{
+    lock_ok = 1; lock_new = 0;
+    for (int p = 0; p < NPARTS; p++) { int same = part_hash(a, p) == part_hash(b, p); if (LOCKED(p)) lock_ok &= same; else lock_new += !same; }
+}
+#else
+#define lock_check(a, b) ((void)0)
+#endif
+static void pop_locked(void)
+{
+    text_cat(ui.pop_3, "LOCKED:"); for (int p = 0; p < NPARTS; p++) if (LOCKED(p)) { text_cat(ui.pop_3, " "); text_cat(ui.pop_3, PART_NAME[p]); }
+}
+static int all_locked(void)                      /* (nothing left to deal: say so) */
+{
+    if (locks != (1u << NPARTS) - 1u) return 0;
+    pop("ALL LOCKED", "NOTHING TO DEAL", C_TXT); return 1;
+}
+
 static void new_groove(int keep)          /* REC: a new groove (a new key too); held: in the same key. Playing, the tempo as
                                            * it is (yours, live); stopped, the personality's own */
 {
+    if (all_locked()) return;
     const Groove *base = groove_next();
     int key = base->key, scale = base->scale;
     int tempo = set.playing || CLK_IN ? set.cur.tempo : GT[base->genre % NUM_GENRES] - 40;
     PartP was[NPARTS]; for (int p = 0; p < NPARTS; p++) was[p] = base->p[p];
+    Groove old = *base;
     if (!eng.pend_on) hist_push();               /* (the one playing; one never heard isn't kept) */
     uint32_t seed = (base->seed * 1664525u + 1013904223u) ^ plat_ms() * 2654435761u ^ plat_ticks24();
     Groove ng = *base;
     groove_roll(&ng, seed, 1);
-    if (keep || CLK_IN) { ng.key = (uint8_t)key; ng.scale = (uint8_t)scale; }
+    if (keep || CLK_IN || locks) { ng.key = (uint8_t)key; ng.scale = (uint8_t)scale; }
     ng.tempo = (uint8_t)tempo;
+    if (locks) { ng.swing = old.swing; ng.accent = old.accent; ng.breathe = old.breathe; for (int p = 0; p < NPARTS; p++) if (LOCKED(p)) groove_keep_part(&ng, &old, p); }
     /* one part's sound carried over from the last groove, a part at random: its ENGINE, LEVEL and PAN as they were, its
      * pattern new. Grooves dealt one after another share a thread, for a set that flows. v1.13, the owner's: the carried
      * sound moved a little (TONE, WEIGHT, ENTROPY and DECAY a few steps each way, now and then its PITCH a step), so the
      * new loop sounds new, not the old one's sound on a new pattern. The kick kept inside its dealt bounds */
     int kp = (int)((seed >> 11) % NPARTS);
-    {   PartP *q = &ng.p[kp]; const PartP *o = &was[kp]; uint32_t h = seed ^ 0x5bd1e995u;
+    if (!locks) {                                /* (a part locked: it's the thread, the others all new) */
+        PartP *q = &ng.p[kp]; const PartP *o = &was[kp]; uint32_t h = seed ^ 0x5bd1e995u;
         int kick = kp == P_KICK;
         q->engine = o->engine; q->level = o->level; q->pan = o->pan;
         q->tone = (uint8_t)nudge(&h, o->tone, 3, 6, kick ? 40 : 0, kick ? 60 : 100);
@@ -763,12 +822,14 @@ static void new_groove(int keep)          /* REC: a new groove (a new key too); 
         const PartP *q = &ng.p[p], *o = &was[p];
         if (q->engine == o->engine && q->level == o->level && q->pan == o->pan) ui.kept_ok++;
     }
+    lock_check(&old, &ng);
     groove_queue(&ng, PEND_REC, 255);
     char nm[32]; groove_name(seed, nm);
     {
         pop(set.playing ? (keep ? "SAME KEY, NEXT LOOP" : "NEW GROOVE, NEXT LOOP") : keep ? "SAME KEY" : "NEW GROOVE", nm, PART_C[(seed >> 3) % NPARTS]);
         text_cat(ui.pop_3, NOTE_NAME[ng.key]); text_cat(ui.pop_3, " "); text_cat(ui.pop_3, SCALES[ng.scale].name);
-        text_cat(ui.pop_3, "  KEPT: "); text_cat(ui.pop_3, PART_NAME[kp]);
+        if (locks) { ui.pop_3[0] = 0; pop_locked(); }
+        else { text_cat(ui.pop_3, "  KEPT: "); text_cat(ui.pop_3, PART_NAME[kp]); }
     }
 }
 
@@ -780,6 +841,7 @@ static void new_groove(int keep)          /* REC: a new groove (a new key too); 
 enum { ROLL_SEQ, ROLL_SOUND, ROLL_FX, ROLL_MIX, ROLL_MOTION };
 static void roll_some(int what)
 {
+    if (what != ROLL_MOTION && what != ROLL_FX && all_locked()) return;
     const Groove *base = groove_next();
     if (!eng.pend_on) hist_push();
     uint32_t seed = (base->seed * 1664525u + 1013904223u) ^ plat_ms() * 2654435761u ^ plat_ticks24() ^ (uint32_t)what * 0x9E3779B9u;
@@ -787,7 +849,11 @@ static void roll_some(int what)
                                                   * were turned (in a groove waiting for the loop's end too) */
         Groove *gs[2] = { &set.cur, eng.pend_on ? &eng.pend : 0 };
         for (int k = 0; k < 2; k++) if (gs[k]) {
-            if (what == ROLL_MIX) groove_roll_mix(gs[k], seed);
+            if (what == ROLL_MIX) {
+                PartP o[NPARTS]; for (int p = 0; p < NPARTS; p++) o[p] = gs[k]->p[p];
+                groove_roll_mix(gs[k], seed);
+                for (int p = 0; p < NPARTS; p++) if (LOCKED(p)) gs[k]->p[p] = o[p];
+            }
             else groove_roll_motion(gs[k], seed);
         }
         changed(); set.slot = 255;
@@ -804,18 +870,21 @@ static void roll_some(int what)
         }
         return;
     }
-    Groove ng = *base, d = *base;
+    Groove ng = *base, d = *base, old = *base;
     groove_roll(&d, seed, 0);
     if (what == ROLL_SEQ) {
         ng.seed = d.seed; ng.mapx = d.mapx; ng.mapy = d.mapy; ng.swing = d.swing; ng.accent = d.accent; ng.breathe = d.breathe;
         for (int p = 0; p < NPARTS; p++) {
             PartP *q = &ng.p[p]; const PartP *o = &d.p[p];
             q->gen = o->gen; q->len = o->len; q->density = o->density; q->rate = o->rate; q->salt = o->salt; q->muts = 0;
+            q->oseed = 0; q->ogen = q->omapx = q->omapy = 0; q->riff = p == P_PERC ? o->riff : q->riff;
         }
+        if (locks) { ng.swing = old.swing; ng.accent = old.accent; ng.breathe = old.breathe; }
     } else if (what == ROLL_SOUND) {
         for (int p = 0; p < NPARTS; p++) {
             PartP *q = &ng.p[p]; const PartP *o = &d.p[p];
             q->engine = o->engine; q->tone = o->tone; q->weight = o->weight; q->entropy = o->entropy;
+            q->riff |= RF_TRUE;                  /* (a new sound: truly in tune) */
         }
     } else {
         ng.room = d.room; ng.comp = d.comp; ng.pan = d.pan; ng.room_t = d.room_t; ng.comp_t = d.comp_t;
@@ -825,6 +894,7 @@ static void roll_some(int what)
             q->s_room = o->s_room; q->s_delay = o->s_delay; q->s_pan = o->s_pan; q->s_comp = o->s_comp;
         }
     }
+    for (int p = 0; p < NPARTS; p++) if (LOCKED(p)) groove_keep_part(&ng, &old, p);
     {   /* (for the tests: which sides of it came out changed: 1 the patterns, 2 the sounds, 4 the effects, 8 anything else) */
         int m = 0;
         if (base->seed != ng.seed || base->mapx != ng.mapx || base->mapy != ng.mapy || base->swing != ng.swing) m |= 1;
@@ -841,10 +911,12 @@ static void roll_some(int what)
             || base->activity != ng.activity || base->evolve != ng.evolve || base->drift != ng.drift) m |= 8;
         ui.roll_mask = (uint8_t)m;
     }
+    lock_check(&old, &ng);
     groove_queue(&ng, PEND_ROLL, 255);
     static const char *const WHAT[3] = { "NEW PATTERNS", "NEW SOUNDS", "NEW EFFECTS" };
     pop(WHAT[what], set.playing ? "NEXT LOOP" : "", C_TXT);
-    if (what == ROLL_SOUND) pop_engines(&ng);
+    if (locks && what != ROLL_FX) pop_locked();
+    else if (what == ROLL_SOUND) pop_engines(&ng);
     else if (what == ROLL_FX) pop_types(ng.room_t, ng.delay_t, ng.pan_t, ng.comp_t);
     else {
         char sw[8]; int_text(ng.swing, sw); text_cat(ui.pop_3, "SWING "); text_cat(ui.pop_3, sw);
@@ -944,7 +1016,7 @@ static void select_part(int p)
 static void knob_turn(int k, int d)
 {
     const Knob *kn = knob_of(ui.page, k); uint8_t *p = knob_ptr(ui.page, k); uint8_t was = p ? *p : 0;
-    int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : kn->kind == K_SYNC && CLK_THRU ? NSYNC : kn->kind == K_REPTO ? *p & 1 : kn->kind == K_GLTO ? *p >> 1 & 1 : kn->kind == K_SKTO ? *p >> 2 & 1 : *p, lo = 0, hi = 100, step = 2, wrap = 0;
+    int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_RIFF ? *p & 3 : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : kn->kind == K_SYNC && CLK_THRU ? NSYNC : kn->kind == K_REPTO ? *p & 1 : kn->kind == K_GLTO ? *p >> 1 & 1 : kn->kind == K_SKTO ? *p >> 2 & 1 : *p, lo = 0, hi = 100, step = 2, wrap = 0;
     if (kn->kind == K_NONE) return;
     if (kn->kind >= K_BT) {                      /* (Bluetooth: BT MIDI, kept; DEVICE the one found to connect to;
                                                   * CONNECT it, or let it go) */
@@ -975,6 +1047,7 @@ static void knob_turn(int k, int d)
     case K_LEN: lo = MINLEN; hi = MAXLEN; step = 1; break;
     case K_RATE: hi = NUM_RATES - 1; step = 1; break;
     case K_GENRE: hi = NUM_GENRES - 1; step = 1; break;
+    case K_RIFF: hi = NUM_RIFFS - 1; step = 1; break;
     case K_DEALT: hi = 1; step = 1; break;
     case K_BITS: lo = 1; hi = 12; step = 1; break;
     case K_CRATE: hi = NCRUSH_HZ - 1; step = 1; break;
@@ -1005,6 +1078,7 @@ static void knob_turn(int k, int d)
     else if (kn->kind == K_REPTO) *p = (uint8_t)((*p & 6u) | (unsigned)v);          /* (REPEATS, GLITCH and SKIP share a byte) */
     else if (kn->kind == K_GLTO) *p = (uint8_t)((*p & 5u) | (unsigned)v << 1);
     else if (kn->kind == K_SKTO) *p = (uint8_t)((*p & 3u) | (unsigned)v << 2);
+    else if (kn->kind == K_RIFF) *p = (uint8_t)(RF_TRUE | (unsigned)v);          /* (turned: truly in tune, as new grooves are) */
     else if (kn->kind == K_RATE) *p = RATE_ORD[v];
     else if (kn->kind == K_ENGINE) *p = ENG_ORD[v];
     else if (kn->kind == K_SYNC) {               /* THRU: IN, with bt_on's bit 2 */
@@ -1013,12 +1087,15 @@ static void knob_turn(int k, int d)
     }
     else *p = (uint8_t)v;
     if (kn->kind == K_ENGINE) groove_part_engine(&set.cur, ui.sel);   /* (a new engine: its colours dealt to suit) */
+    if (kn->kind == K_GENRE && v != was) groove_stamp(&set.cur, was);   /* (v2.0: the groove playing keeps the personality it was
+                                                  * dealt in; the new one from the next REC) */
     if (kn->kind == K_GENRE && v != was && !set.playing)   /* (stopped: a personality's own tempo when you choose it;
                                                   * playing, the tempo stays as it is) */
         set.cur.tempo = (uint8_t)(GT[v % NUM_GENRES] - 40);
     if (eng.pend_on && kn->where != 2) {         /* (a groove waiting for the loop's end: the knob turned in it too) */
         uint8_t *q = kn->where == 1 ? (uint8_t *)&eng.pend.p[ui.sel] + kn->off : (uint8_t *)&eng.pend + kn->off;
-        *q = *p;
+        int pg = *q; *q = *p;
+        if (kn->kind == K_GENRE && pg != *q) groove_stamp(&eng.pend, pg);
         if (kn->kind == K_ENGINE) groove_part_engine(&eng.pend, ui.sel);
     }
     if (kn->where == 2) { autosave_at = plat_ms() + AUTOSAVE_MS; settings_apply(); }
@@ -1273,6 +1350,13 @@ static void input(void)
                 pop(eng.mute[p] ? "MUTED" : "PLAYING", PART_NAME[p], PART_C[p]); ui.pop_until = plat_ms() + 700u;
             }
         }
+        for (int p = 0; p < NPARTS; p++) {       /* (v2.0: the next four lock and unlock them) */
+            uint32_t b = 1u << WKM[NPARTS + p]; mk |= b;
+            if (home && (keys & b) && !(ui.mute_keys & b) && !(ui.keys & b)) {
+                locks ^= (uint8_t)(1u << p); ui.mute_keys |= b; ui.home_used = 1;
+                pop(LOCKED(p) ? "LOCKED" : "UNLOCKED", PART_NAME[p], PART_C[p]); ui.pop_until = plat_ms() + 700u;
+            }
+        }
         ui.mute_keys &= keys;                    /* (let go: the key the punch-in's again) */
         uint32_t keep = (home ? mk : 0u) | ui.mute_keys;   /* (those keys as the punch-ins last saw them) */
         keys = (keys & ~keep) | (ui.keys & keep);
@@ -1301,6 +1385,7 @@ static void input(void)
         if (btn >> B_HOME & 1u) {                /* (HOME held: the four mute keys lit for the parts playing) */
             static const uint8_t WKM[16] = PLAT_WHITE_KEYS;
             for (int p = 0; p < NPARTS; p++) klit = eng.mute[p] ? klit & ~(1u << WKM[p]) : klit | 1u << WKM[p];
+            for (int p = 0; p < NPARTS; p++) klit = LOCKED(p) ? klit | 1u << WKM[NPARTS + p] : klit & ~(1u << WKM[NPARTS + p]);   /* (and the locks) */
         }
         plat_lights(lit, klit, used | LED_PLAY_GREEN, 0x7FFFFFFu, 1);
     }
@@ -1538,7 +1623,8 @@ static void draw_header(void)
         char t[16]; int_text(shown_bpm(), t); text_cat(t, eng.ext_bpm > 20.0f ? " BPM IN" : " BPM");
         cv_text(4, 17, &FONT_XS, t, C_SUB);
         int x = 4 + text_w(&FONT_XS, t) + 10;
-        for (int p = 0; p < NPARTS; p++) { cv_rect(x, 19, 6, 6, dim(PART_C[p], 0.3f + 0.7f * eng.meter[p])); x += 10; }
+        for (int p = 0; p < NPARTS; p++) { cv_rect(x, 19, 6, 6, dim(PART_C[p], 0.3f + 0.7f * eng.meter[p])); if (LOCKED(p)) cv_rect(x, 26, 6, 1, C_WHITE); x += 10; }   /* (a
+                                                  * line under it: locked) */
     }
     beat_shown = beat_state(); beat_rect(BEAT_X, BEAT_Y, beat_shown);
     cv_rect(0, HEAD_H - 1, 240, 1, C_RULE);
@@ -1553,6 +1639,11 @@ static void draw_levels(int y0)
         const char *nm = PART_NAME[p];
         if (hot) cv_rect(60 * p + 1, y0 + 1, 58, PANEL_H - 1, RGB(20, 20, 26));
         cv_text(cx - text_w(&FONT_B, nm) / 2, y0 + 6, &FONT_B, nm, PART_C[p]);
+        if (LOCKED(p)) {                         /* (a padlock beside its level) */
+            int lx = cx + 17, ly = top + 3;
+            cv_rect(lx, ly + 5, 9, 7, C_WHITE); cv_rect(lx + 1, ly + 1, 1, 4, C_WHITE); cv_rect(lx + 7, ly + 1, 1, 4, C_WHITE); cv_rect(lx + 2, ly, 5, 1, C_WHITE);
+            cv_rect(lx + 4, ly + 7, 1, 3, C_BLACK);
+        }
         cv_rect(cx - 9, top, 18, h, C_WELL);
         int m = (int)(eng.meter[p] * (float)h);
         cv_rect(cx - 7, top + h - m, 14, m, dim(PART_C[p], 0.65f));
@@ -1831,6 +1922,12 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "rep_to")) *got = set.rep_to;
     else if (!strcmp(what, "rollmask")) *got = ui.roll_mask;
     else if (!strcmp(what, "glitch_nk")) *got = eng.glitch_nk;
+    else if (!strncmp(what, "lock", 4) && what[4] >= '0' && what[4] <= '3') *got = (int)LOCKED(what[4] - '0');
+    else if (!strcmp(what, "locks")) *got = locks;
+    else if (!strcmp(what, "lock_ok")) *got = lock_ok;
+    else if (!strcmp(what, "lock_new")) *got = lock_new;
+    else if (!strncmp(what, "parth", 5) && what[5] >= '0' && what[5] <= '3') *got = (int)(part_hash(&set.cur, what[5] - '0') & 0xFFFFu);
+    else if (!strcmp(what, "riff")) *got = RIFF_KIND(&set.cur.p[P_PERC]);
     else if (!strncmp(what, "mute", 4) && what[4] >= '0' && what[4] <= '3') *got = eng.mute[what[4] - '0'];
     else if (!strcmp(what, "setver")) *got = set.ver;
     else if (!strcmp(what, "pend")) *got = eng.pend_on;

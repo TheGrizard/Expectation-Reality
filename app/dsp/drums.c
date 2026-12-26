@@ -74,6 +74,12 @@ const float ENGINE_TUNE[NUM_ENGINES][4] = {
     { 1, -1.88f, -2.58f, 3.13f },   /* FRAG */
     { 1, 2.48f, -4.22f, 0.00f },   /* COIL */
     { 0, 0.00f, 0.00f, 0.00f },   /* TIN (each hit its own pitch: no note) */
+    { 1, -24.50f, -3.87f, 5.96f },   /* TORN (v2.0) */
+    { 1, -2.76f, -2.78f, 2.88f },   /* MODEM */
+    { 1, 8.30f, -2.13f, 0.00f },   /* THROAT */
+    { 1, 28.35f, -2.10f, 0.00f },   /* DRIP (worked out, as MARBLE: above the measuring tool's range) */
+    { 1, 36.10f, -4.98f, 0.00f },   /* MARBLE */
+    { 0, 0.00f, 0.00f, 0.00f },   /* KEYS (a jangle: no note) */
 };
 _Static_assert(sizeof ENGINE_TUNE / sizeof ENGINE_TUNE[0] == NUM_ENGINES, "a tuning for every engine");
 
@@ -85,10 +91,11 @@ const char *const ENGINE_NAME[NUM_ENGINES] = { "MEMBRANE", "BOX", "FM KICK", "WI
                                                "MICRO", "GATE", "BLIP", "PIXEL", "DEEP", "DUB", "SQUASH",
                                               "CRUNCH", "CLONK", "TICK",
                                               "DISTORT", "KNOCK", "AMEN", "TIGHT", "SHARD", "LOG", "STATIC", "SIZZLE",
-                                              "RUBBER", "FRAG", "COIL", "TIN" };
+                                              "RUBBER", "FRAG", "COIL", "TIN",
+                                              "TORN", "MODEM", "THROAT", "DRIP", "MARBLE", "KEYS" };
 const uint8_t ENGINE_PART[NUM_ENGINES] = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0, 1, 3, 3, 2, 1,
                                            0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3,
-                                           0, 1, 1, 3, 0, 0, 1, 2, 3, 0, 0, 0, 1, 2, 3, 0, 0, 1, 1, 2, 2, 3, 3, 0, 1, 2, 3 };
+                                           0, 1, 1, 3, 0, 0, 1, 2, 3, 0, 0, 0, 1, 2, 3, 0, 0, 1, 1, 2, 2, 3, 3, 0, 1, 2, 3, 0, 1, 2, 2, 2, 3 };
 
 /* each engine's level at a firm hit, mid settings: measured (tools/render calibrate), so the four parts sit together */
 static const float GAIN[NUM_ENGINES] = { 0.42f, 2.7f, 0.7f, 0.96f, 0.85f, 2.3f, 0.93f, 0.45f, 1.12f, 0.88f, 0.65f, 1.15f, 0.6f, 1.6f, 2.2f, 1.4f, 1.1f, 0.97f,
@@ -97,7 +104,8 @@ static const float GAIN[NUM_ENGINES] = { 0.42f, 2.7f, 0.7f, 0.96f, 0.85f, 2.3f, 
                                          0.544f, 0.322f, 0.878f, 0.702f, 0.518f, 0.510f, 0.487f,
                                          0.349f, 0.747f, 0.434f,   /* (v1.16: CRUNCH, CLONK, TICK, render calibrate) */
                                          0.490f, 0.665f, 0.324f, 0.432f, 1.473f, 0.445f, 1.503f, 0.775f,
-                                         0.631f, 0.708f, 0.414f, 1.832f };   /* (v1.17, LP5's: RUBBER, FRAG, COIL, TIN, render
+                                         0.631f, 0.708f, 0.414f, 1.832f, 0.623f, 0.367f, 4.784f, 0.508f, 0.450f, 0.579f };   /* (v2.0's last six: render calibrate's, MARBLE's taps
+                                                  * 2 dB under it: all peak) */   /* (v1.17, LP5's: RUBBER, FRAG, COIL, TIN, render
                                                   * calibrate) */   /* (v1.17: DISTORT ...
                                                   * SIZZLE, render calibrate) */   /* (the twenty newer: render calibrate,
                                                   * each to its part's median; BRUSH and SHAKER, which swell, by their peak) */
@@ -332,16 +340,26 @@ static void __attribute__((noinline)) start_new(Hit *h, const HitP *p, Rng r, in
         float base = px ? clampf((3600.0f + 4200.0f * pb) * pit, 1500.0f, 14000.0f) : hz * (1.6f - 0.6f * pw);
         static const float RT[8] = { 1.0f, 2.0f, 1.5f, 0.5f, 3.0f, 1.3348f, 0.75f, 4.0f };   /* (the grains' intervals) */
         int n = 1 + (e > 0.25f ? (int)((e - 0.25f) * (px ? 7.0f : 6.0f)) : 0); if (n > 6) n = 6;
-        float len = (px ? 0.005f + 0.03f * w : 0.008f + 0.05f * w) * d * SR, t = 0;
+        if (p->tune && !px && n > 4) n = 4;
+        float len = (px ? 0.005f + 0.03f * w : 0.008f + 0.05f * w) * d * SR, t = 0, was = 0, now = 0;
         for (int i = 0; i < n; i++) {
             float li = clampf(len * (i ? 0.35f + 0.5f * rng_f(&r) : 1.0f), 96.0f, 30000.0f);
-            h->g_at[i] = (uint16_t)clampf(t, 0.0f, 60000.0f); h->g_len[i] = (uint16_t)li;
+            h->g_at[i] = (uint16_t)clampf(t, 0.0f, 60000.0f);
             h->g_amp[i] = i ? 0.45f + 0.45f * rng_f(&r) : 1.0f;
             h->g_fc[i] = clampf(base * (i ? RT[rng_int(&r, 8)] * (1.0f + (e > 0.6f ? 0.08f * rng_bi(&r) : 0.0f)) : 1.0f), 30.0f, 16000.0f);
+            if (p->tune && i) { float q = h->g_fc[i] / base; h->g_fc[i] = base * (q < 1.42f ? 1.0f : q < 2.83f ? 2.0f : 4.0f); }   /* (octaves) */
+            if (p->tune && !px) {   /* (long enough to have a note, and as loud as it was) */
+                float c = (i ? 6.0f : 8.0f) * SR / h->g_fc[i], a2 = h->g_amp[i] * h->g_amp[i];
+                was += li * a2; if (li < c) li = c;
+                now += li * a2;
+            }
+            h->g_len[i] = (uint16_t)li;
             t += li + (0.001f + 0.012f * e * rng_f(&r)) * SR;   /* (one after another: never two at once) */
         }
+        if (now > was) h->vel *= fm_maxf(fm_sqrtf(was / now), 0.3f);
         h->g_n = (uint8_t)n; h->g_cur = 255;
-        h->idx = e > 0.5f ? (e - 0.5f) * 7.0f : 0.0f; h->df[1] = 1.41f + 2.3f * rng_f(&r);   /* (FM: roughened) */
+        h->idx = e > 0.5f ? (e - 0.5f) * (p->tune ? 4.0f : 7.0f) : 0.0f; h->df[1] = 1.41f + 2.3f * rng_f(&r);   /* (FM: roughened) */
+        if (p->tune && !px) h->df[1] = h->df[1] < 2.5f ? 2.0f : 3.0f;
         h->hk = e > 0.75f ? clampf(1.0f - (e - 0.75f) * 2.8f, 0.2f, 1.0f) : 0.0f;   /* (decimated) */
         svf_set(&h->f2, px ? clampf(1800.0f * pit, 400.0f, 6000.0f) : clampf(hz * 0.5f, 25.0f, 400.0f), 0.7f);
         break; }
@@ -361,6 +379,7 @@ static void __attribute__((noinline)) start_new(Hit *h, const HitP *p, Rng r, in
         static const float RR[5] = { 2.76f, 3.17f, 1.414f, 2.41f, 3.5f };
         h->f0 = hz * (1.0f + 0.35f * (1.0f - pw)); h->f = h->f0 * 1.5f; h->fk = dk(0.002f);
         h->df[1] = RR[rng_int(&r, 5)] * (1.0f + 0.04f * e * rng_bi(&r));
+        if (p->tune) h->df[1] = h->df[1] < 2.0f ? 2.0f : h->df[1] < 3.0f ? 3.0f : 4.0f;   /* (whole overtones: in tune) */
         h->a[0] = 1.0f; h->ak[0] = dk((0.025f + 0.09f * w) * d);
         h->a[1] = 0.25f + 0.5f * e; h->ak[1] = dk((0.012f + 0.04f * w) * d);
         h->fb = e;                                /* (the ring modulation) */
@@ -431,10 +450,10 @@ static void __attribute__((noinline)) start_new(Hit *h, const HitP *p, Rng r, in
         h->ek = 1.0f; h->env = 1.0f; h->clen = (int)(span * 1.7f) + 400;
         break; }
     case D_LOG:
-        h->f0 = hz * (0.95f + 0.25f * (1.0f - pw)); h->f = h->f0 * 1.8f; h->fk = dk(0.015f);
+        h->f0 = hz * (0.95f + 0.25f * (1.0f - pw)); h->f = h->f0 * 1.8f; h->fk = dk(p->tune ? 0.0035f : 0.015f);
         h->ek = dk((0.08f + 0.18f * w) * d);
         h->a[1] = 0.18f + 0.3f * e;                /* (its second harmonic, or metal past the middle) */
-        h->df[1] = e > 0.6f ? 2.0f + (e - 0.6f) * 2.2f : 2.0f;
+        h->df[1] = e > 0.6f ? (p->tune ? 3.0f : 2.0f + (e - 0.6f) * 2.2f) : 2.0f;
         h->nenv = 0.4f + 0.8f * e; h->nk = dk(0.0015f); svf_set(&h->f1, clampf(h->f0 * 6.0f, 400.0f, 12000.0f), 1.2f);
         break;
     case D_STATIC:
@@ -482,12 +501,12 @@ static void __attribute__((noinline)) start_new(Hit *h, const HitP *p, Rng r, in
         h->ek = 1.0f;
         break; }
     case D_COIL:
-        h->f0 = hz * (0.9f + 0.25f * (1.0f - pw)); h->f = h->f0 * (3.2f + 1.5f * e); h->fk = dk(0.0025f + 0.002f * e);   /* (the chirp: fast) */
+        h->f0 = hz * (0.9f + 0.25f * (1.0f - pw)); h->f = h->f0 * (3.2f + 1.5f * e); h->fk = dk(p->tune ? 0.0018f : 0.0025f + 0.002f * e);   /* (the chirp: fast) */
         h->df[1] = 2.76f; h->a[1] = 0.35f + 0.2f * b; h->ak[1] = dk((0.012f + 0.03f * w) * d);
         h->ek = dk((0.06f + 0.16f * w) * d);
         h->df[2] = (22.0f + 30.0f * e) / SR;       /* (the spring's wobble) */
-        h->idx = 0.015f + 0.06f * e; h->ik = dk(0.05f + 0.06f * w);
-        h->fb = e > 0.6f ? (e - 0.6f) * 1.6f : 0.0f;   /* (ring-modulated past the middle) */
+        h->idx = (0.015f + 0.06f * e) * (p->tune ? 0.3f : 1.0f); h->ik = dk(0.05f + 0.06f * w);
+        h->fb = e > 0.6f ? (e - 0.6f) * (p->tune ? 0.6f : 1.6f) : 0.0f;   /* (ring-modulated past the middle) */
         h->nenv = 0.4f + 0.5f * b; h->nk = dk(0.001f); svf_set(&h->f1, clampf(h->f0 * 5.0f, 500.0f, 9000.0f), 1.6f);
         break;
     case D_TIN: {
@@ -501,13 +520,73 @@ static void __attribute__((noinline)) start_new(Hit *h, const HitP *p, Rng r, in
         svf_set(&h->f1, clampf(fc * 0.7f, 400.0f, 4000.0f), 0.7f); svf_set(&h->f2, clampf((4500.0f + 3000.0f * b) * pit, 2000.0f, 11000.0f), 0.7f);
         h->hk = e > 0.75f ? clampf(1.0f - (e - 0.75f) * 2.5f, 0.3f, 1.0f) : 0.0f;
         break; }
+    /* ---------------- v2.0 ---------------- */
+    case D_TORN:                                  /* (the sine drives the cone; past hv it hits the rip) */
+        h->f0 = (47.0f + 20.0f * pb) * (1.1f - 0.22f * pw) * pit; h->f = h->f0 * (3.6f + 1.4f * pb); h->fk = dk(0.005f + 0.004f * pw);
+        h->ek = dk((0.10f + 0.20f * w) * d);
+        h->hv = 0.46f - 0.3f * e;                 /* (how far it swings before it tears) */
+        h->idx = 1.5f + 2.6f * e; h->fb = 0.75f + 0.5f * e;   /* (the rattle's level; how hard the cone stops) */
+        h->nenv = 0.45f + 0.4f * b; h->nk = dk(0.0014f);
+        svf_set(&h->f1, clampf((750.0f + 700.0f * b + 900.0f * e) * pit, 250.0f, 6000.0f), 1.1f); svf_set(&h->f2, clampf(2400.0f * pit, 400.0f, 7000.0f), 0.8f);
+        break;
+    case D_MODEM: {
+        h->f0 = (188.0f + 34.0f * pb) * (1.08f - 0.16f * pw) * pit; h->f = h->f0 * 1.8f; h->fk = dk(0.003f);
+        h->a[0] = 0.85f; h->ak[0] = dk((0.022f + 0.03f * w) * d);
+        h->df[1] = 8.0f; h->df[2] = e < 0.5f ? 12.0f : 16.0f;   /* (the two tones: octaves and fifths over the body's note, wider with
+                                                  * ENTROPY: always in key) */
+        h->clen = (int)((0.022f + 0.075f * w) * d * SR); if (h->clen < 500) h->clen = 500;   /* (cut here) */
+        h->cpos = (int)(SR / (380.0f + 900.0f * e)); h->hv = h->df[1]; h->hold = (float)h->cpos;   /* (a bit's length) */
+        h->idx = 1.6f + 2.4f * e; h->nenv = 0.7f; h->nk = dk(0.004f + 0.006f * w); h->ek = 1.0f; h->bend = 0;
+        svf_set(&h->f1, clampf((3200.0f + 2500.0f * b) * pit, 900.0f, 11000.0f), 0.7f); svf_set(&h->f2, clampf((3600.0f + 4200.0f * b) * pit, 1200.0f, 12000.0f), 0.7f);
+        break; }
+    case D_THROAT: {                              /* (a buzzing throat through a mouth's two resonances) */
+        static const float V[5][2] = { { 330.0f, 780.0f }, { 500.0f, 960.0f }, { 720.0f, 1220.0f }, { 520.0f, 1850.0f }, { 310.0f, 2300.0f } };   /* (oo oh ah eh ee) */
+        float v = clampf(e * 1.18f, 0.0f, 0.999f) * 4.0f; int k = (int)v; float t = v - (float)k, sz = (1.06f - 0.14f * pw) * fm_exp2f((p->note - 48.0f) / 48.0f);
+        h->f0 = hz * 1.5f * (1.06f - 0.12f * pw); h->f = h->f0 * 1.45f; h->fk = dk(0.0035f);
+        h->ek = dk((0.035f + 0.085f * w) * d); h->bend = 0;
+        svf_set(&h->f1, clampf((V[k][0] + (V[k + 1][0] - V[k][0]) * t) * sz, 150.0f, 3000.0f), 6.0f);
+        svf_set(&h->f2, clampf((V[k][1] + (V[k + 1][1] - V[k][1]) * t) * sz, 300.0f, 6000.0f), 8.0f);
+        h->idx = e > 0.8f ? (e - 0.8f) * 3.5f : 0.0f;   /* (the growl: half its pitch creeping in) */
+        h->df[2] = 9.0f * clampf(392.0f / h->f0, 0.4f, 6.0f);   /* (the pulse's edge as strong at any pitch: a low one no quieter) */
+        h->nenv = 0.10f + 0.14f * b; h->nk = dk(0.012f); op_set(&h->o1, 60.0f);
+        break; }
+    case D_DRIP: {
+        h->f0 = hz * 5.0f * (1.05f - 0.12f * pw); h->bend = 1.0f; h->bk = dk(0.0028f + 0.0014f * pw);   /* (rising onto its note, quickly) */
+        h->f = h->f0; h->fk = 0; h->hv = 0.52f;
+        h->a[0] = 1.0f; h->ak[0] = dk((0.014f + 0.042f * w) * d); h->ek = 1.0f; h->idx = 0;
+        h->clen = e > 0.15f ? (int)(SR * (0.030f + 0.035f * rng_f(&r)) * (0.6f + 0.6f * d)) : 0;   /* (the second drop, then a third) */
+        h->cpos = 0; h->fb = clamp01((e - 0.1f) * 1.25f);
+        h->nenv = 0.35f + 0.4f * b; h->nk = dk(0.0009f); svf_set(&h->f1, clampf(h->f0 * 4.0f, 900.0f, 9000.0f), 1.2f);
+        break; }
+    case D_MARBLE: {
+        int n = 3 + (int)(e * 5.0f); if (n > 8) n = 8;
+        float gap = (0.036f + 0.022f * w) * (0.65f + 0.45f * clampf(d, 0.2f, 1.6f)) * SR, at = 0, am = 1.0f, k = 0.70f + 0.05f * rng_f(&r);
+        for (int i = 0; i < n; i++) { h->g_at[i] = (uint16_t)at; h->g_amp[i] = am; at += gap; gap *= k; if (gap < 260.0f) gap = 260.0f; am *= 0.78f; }
+        h->g_n = (uint8_t)n; h->g_cur = 0; h->clen = (int)at;
+        h->f0 = h->f = hz * (8.0f - 2.0f * pw); h->fk = 0;
+        h->df[1] = 3.0f; h->a[0] = 0; h->ak[0] = dk((0.007f + 0.016f * w) * clampf(d, 0.4f, 1.6f)); h->a[1] = 0; h->ak[1] = dk(0.003f + 0.005f * w);
+        h->bend = 0; h->hv = 0; h->ek = 1.0f; h->idx = 0.5f + 0.5f * b + 0.5f * e;
+        h->nenv = 0; h->nk = dk(0.0008f); svf_set(&h->f1, clampf((2200.0f + 2000.0f * b) * pit, 700.0f, 9000.0f), 1.2f);
+        break; }
+    case D_KEYS: {
+        int n = 4 + (int)(e * 5.0f); if (n > 9) n = 9;
+        float span = (0.022f + 0.05f * e + 0.014f * w) * (0.7f + 0.4f * clampf(d, 0.2f, 1.6f)) * SR;
+        for (int i = 0; i < n; i++) {             /* (each its own metal, its own moment, the first on the beat) */
+            float u = (float)i / (float)n; h->g_at[i] = (uint16_t)(i ? span * (u + 0.7f * rng_f(&r) / (float)n) : 0.0f);
+            h->g_amp[i] = i ? 0.35f + 0.6f * rng_f(&r) : 1.0f; h->g_fc[i] = clampf((2300.0f + 4200.0f * rng_f(&r)) * (0.8f + 0.4f * pb) * pit, 700.0f, 11000.0f) / SR;
+        }
+        h->g_n = (uint8_t)n; h->g_cur = 0; h->clen = (int)h->g_at[n - 1];
+        for (int i = 0; i < 4; i++) { h->a[i] = 0; h->df[i] = h->g_fc[i % n]; h->line.comb[i] = 0; h->ak[i] = dk((0.007f + 0.02f * w) * d * (0.7f + 0.6f * rng_f(&r))); }
+        h->ek = 1.0f; h->nenv = 0.5f; h->nk = dk((0.006f + 0.012f * w) * d);   /* (the dust) */
+        svf_set(&h->f1, clampf((4200.0f + 2000.0f * b) * pit, 1500.0f, 11000.0f), 0.8f); svf_set(&h->f2, clampf((5200.0f + 4200.0f * b) * pit, 2000.0f, 13000.0f), 0.7f);
+        break; }
     /* ---------------- v1.13: the deep kicks (held, then let go) ---------------- */
     case D_DEEP: case D_DUB: case D_SQUASH: {
         int dub = eng == D_DUB, sq = eng == D_SQUASH;
         h->f0 = (dub ? 62.0f + 14.0f * pb : 44.0f + 12.0f * pb) * (1.08f - 0.18f * pw) * pit;   /* (G1-A1; DUB C#2-D#2) */
         h->f = h->f0 * (sq ? 4.5f + 1.5f * pb : dub ? 2.8f + 1.0f * pb : 3.6f + 2.0f * pb);   /* (the drop's start) */
         h->fk = dk(sq ? 0.0045f + 0.003f * pw : dub ? 0.009f + 0.006f * pw : 0.006f + 0.004f * pw);
-        h->bend = dub ? 0.45f + 0.2f * pw : 0.35f + 0.2f * pw; h->bk = dk(dub ? 0.05f : 0.045f);   /* (the slower settle onto the note) */
+        h->bend = dub ? 0.45f + 0.2f * pw : 0.35f + 0.2f * pw; h->bk = dk(p->tune ? 0.024f : dub ? 0.05f : 0.045f);   /* (the slower settle onto the note; truly in tune, there by 70 ms) */
         h->nenv = sq ? 0.3f + 0.4f * b : 0.5f + 0.4f * b; h->nk = dk(0.0015f);   /* (a soft beater; SQUASH's harder) */
         svf_set(&h->f1, clampf((sq ? 2600.0f : 2300.0f) * pit, 300.0f, 6000.0f), 0.7f);
         h->a[0] = (dub ? 0.28f : sq ? 0.22f : 0.04f) + (dub ? 0.4f : 0.3f) * e;   /* (its second harmonic: warmth) */
@@ -630,13 +709,14 @@ void hit_start(Hit *h, const HitP *p)
         h->f = hz * (1.0f + sw);
         h->fk = dk(0.0012f + 0.004f * (1.0f - e));   /* (a snap of a fall, not a sweep) */
         h->df[1] = e < 0.3f ? 2.0f : 1.41f + e * 2.3f * rng_f(&r);
+        if (p->tune) { h->fk = dk(0.0015f); h->df[1] = e < 0.3f ? 2.0f : (float)(1 + (int)(h->df[1] * 1.3f)); }   /* (whole ratios: its overtones its own) */
         h->idx = 1.0f + 3.0f * w + 1.5f * b; h->ik = dk(0.03f + 0.15f * w);
         h->fb = e * 0.2f;
         h->ek = dk((0.02f + 0.09f * w) * d);
         h->hk = e > 0.6f ? 1.0f - (e - 0.6f) * 2.0f : 1.0f; if (h->hk < 0.12f) h->hk = 0.12f;   /* (decimated past 0.6) */
         break; }
     case D_STRING: {
-        float f = hz, dull = 1.0f; while (f < SR / (float)(KS_LEN - 4)) { f *= 2.0f; if (p->shift < 0) dull *= 0.5f; }   /* (too low for its line: an octave up; on a lower part's lane made duller to sit low) */
+        float f = p->tune ? hz * 2.0f : hz, dull = 1.0f; while (f < SR / (float)(KS_LEN - 4)) { f *= 2.0f; if (p->shift < 0) dull *= 0.5f; }   /* (too low for its line: an octave up; on a lower part's lane made duller to sit low) */
         h->f = SR / f; h->ks_len = h->f / (1.0f + 0.12f * e);   /* slack: struck sharp, settling onto its note in ~6 ms */
         h->fk = 1.0f - dk(0.006f);
         float T = (0.035f + 0.18f * w) * d;
@@ -890,8 +970,8 @@ void hit_start(Hit *h, const HitP *p)
     case D_BLOCK: {
         float f = hz * (1.0f + 0.45f * (1.0f - pw));
         int tongue = e > 0.45f && rng_f(&r) < 0.5f;   /* (a slit drum: the other tongue, a fourth or fifth up) */
-        if (tongue) f *= rng_f(&r) < 0.5f ? 1.335f : 1.498f;
-        float rat = lerpf(2.92f, 1.52f, clamp01(e * 1.3f));   /* (block to slit drum) */
+        if (tongue) { float t2 = rng_f(&r) < 0.5f ? 1.335f : 1.498f; f *= p->tune ? 1.0f : t2; }
+        float rat = p->tune ? (e < 0.4f ? 3.0f : 2.0f) : lerpf(2.92f, 1.52f, clamp01(e * 1.3f));   /* (block to slit drum) */
         h->df[0] = f / SR; h->df[1] = f * rat / SR; h->df[2] = f * rat * 1.9f / SR;
         h->a[0] = 1.0f; h->a[1] = 0.55f - 0.25f * e; h->a[2] = 0.2f * (1.0f - e);
         h->ak[0] = dk((0.022f + 0.07f * w + 0.12f * e) * d); h->ak[1] = dk((0.015f + 0.035f * w + 0.06f * e) * d); h->ak[2] = dk(0.01f);
@@ -910,7 +990,7 @@ void hit_start(Hit *h, const HitP *p)
             h->ak[k] = dk((0.02f + 0.08f * e + 0.06f * w) * d / (1.0f + 0.3f * (float)k));
         }
         h->a[0] = 1.0f;
-        h->bend = w * 0.18f; h->bk = dk(0.05f + 0.05f * w);   /* (the bass drum's dip) */
+        h->bend = w * 0.18f; h->bk = dk(p->tune ? 0.012f : 0.05f + 0.05f * w);   /* (the bass drum's dip) */
         h->nenv = 0.5f * (1.0f - e); h->nk = dk(0.003f);   /* (a damped slap at 0) */
         svf_set(&h->f1, clampf(f * 6.0f, 200.0f, 5000.0f), 1.0f);
         h->env = 1.0f; h->ek = dk((0.06f + 0.14f * w + 0.12f * e) * d);
@@ -919,7 +999,7 @@ void hit_start(Hit *h, const HitP *p)
         float f = hz * (1.45f - 0.6f * pw);
         float slap = clamp01((e - 0.35f) / 0.5f);
         h->df[0] = f / SR; h->df[1] = f * 1.51f / SR; h->df[2] = f * 1.99f / SR;
-        h->a[0] = 1.0f - 0.6f * slap; h->a[1] = 0.35f + 0.3f * slap; h->a[2] = 0.15f + 0.4f * slap;
+        h->a[0] = 1.0f - (p->tune ? 0.0f : 0.6f) * slap; h->a[1] = 0.35f + (p->tune ? 0.0f : 0.3f) * slap; h->a[2] = 0.15f + 0.4f * slap;
         float mute = e < 0.35f ? e / 0.35f : 1.0f - slap;   /* (open at 0, muted in the middle) */
         float L = (0.06f + 0.14f * w) * (1.0f - 0.65f * mute) * (1.0f - 0.5f * slap) * d;
         h->ak[0] = dk(L); h->ak[1] = dk(L * 0.6f); h->ak[2] = dk(L * 0.4f);
@@ -943,7 +1023,7 @@ void hit_start(Hit *h, const HitP *p)
         h->df[0] = f / SR; h->df[1] = f * 2.76f / SR; h->df[2] = f * 5.4f / SR;
         h->a[0] = 1.0f; h->a[1] = 0.45f; h->a[2] = 0.25f;
         h->ak[0] = dk((0.05f + 0.16f * w) * d); h->ak[1] = dk(0.04f + 0.08f * w); h->ak[2] = dk(0.02f + 0.03f * w);
-        h->bend = e * 0.06f; h->bk = dk(0.06f + 0.1f * e);   /* (water: the wobble, dying) */
+        h->bend = e * (p->tune ? 0.02f : 0.06f); h->bk = dk(0.06f + 0.1f * e);   /* (water: the wobble, dying) */
         h->df[4] = (9.0f + 14.0f * e) / SR;
         h->nenv = 0.1f + 0.5f * w; h->nk = dk((0.03f + 0.1f * w) * d);   /* (breath in a big one) */
         svf_set(&h->f1, clampf(f, 60.0f, 4000.0f), 6.0f);
@@ -999,6 +1079,7 @@ void hit_start(Hit *h, const HitP *p)
         break;
     default: start_new(h, p, r, eng, w, e, b, d, pit, hz, pw, pb); break;
     }
+    if (p->tune) { float mx = dk(0.015f); if (h->fk > mx) h->fk = mx; }   /* (v2.0, truly in tune: a fall lands on its note within 70 ms) */
 }
 
 /* (v1.17) the per-sample work after an engine's body: its front, the declick, a fade-out; and the end of a block. Shared by the
@@ -1065,6 +1146,11 @@ static int __attribute__((noinline)) render_end(Hit *h)
     case D_RUBBER: case D_COIL: lvl = h->env + h->nenv; break;
     case D_FRAG: lvl = h->a[0] + h->nenv + ((int)h->n < h->clen ? 1.0f : 0.0f); break;
     case D_TIN: lvl = h->env * (h->nenv + 0.2f); break;
+    case D_TORN: case D_THROAT: lvl = h->env; break;
+    case D_MODEM: lvl = h->a[0] + h->nenv + ((int)h->n < h->clen ? 1.0f : h->bend); break;
+    case D_DRIP: lvl = h->a[0] + h->idx + (h->cpos < 2 && (int)h->n <= h->clen * (h->cpos + 1) ? 1.0f : 0.0f); break;
+    case D_MARBLE: lvl = h->bend + h->hv + (h->g_cur < h->g_n ? 1.0f : 0.0f); break;
+    case D_KEYS: lvl = h->a[0] + h->a[1] + h->a[2] + h->a[3] + h->nenv + (h->g_cur < h->g_n ? 1.0f : 0.0f); break;
     default: break;
     }
     lvl *= h->vr;                                 /* (how loud it is against a full hit: a ghost note's tail ends sooner) */
@@ -1255,6 +1341,67 @@ static int __attribute__((noinline)) render_new(Hit *h, float *out, int n)   /* 
             y = svf_hp(&h->f2, bpn(&h->f1, y * 0.3f)) * 2.0f;
             if ((int)h->n >= h->clen) h->ek = dk(0.006f);   /* (choked: cut short, never clicked) */
             s = y * h->env; fade(&h->env, h->ek);
+            break; }
+        case D_TORN: {
+            glide(h);
+            h->ph[0] += h->f / SR; if (h->ph[0] > 1024.0f) h->ph[0] -= 1024.0f;
+            float y = sine_c(h->ph[0]) * h->env, t = fm_fabsf(y) - h->hv, nn = nz(&h->ns);
+            if (t < 0) t = 0;
+            h->bend += (t - h->bend) * 0.12f;     /* (the rip: open only while the cone's out past it, twice a cycle) */
+            float st = y > h->hv ? h->hv + (y - h->hv) / (1.0f + (y - h->hv) * 2.4f * h->fb) : y;   /* (one side stopping short) */
+            s = st + bpn(&h->f1, nn * h->bend * h->idx);
+            if (h->nenv > 0.0005f) s += bpn(&h->f2, nn) * h->nenv * 0.5f;   /* (the beater: gone in a few ms) */
+            fade(&h->env, h->ek); fade(&h->nenv, h->nk);
+            break; }
+        case D_MODEM: {
+            glide(h);
+            h->ph[0] += h->f / SR; if (h->ph[0] > 1024.0f) h->ph[0] -= 1024.0f;
+            float nn = nz(&h->ns);
+            h->hold -= 1.0f; if (h->hold <= 0) { h->hold += (float)h->cpos; h->hv = nn > 0 ? h->df[1] : h->df[2]; }   /* (the next bit) */
+            h->ph[1] += h->f0 * h->hv / SR; if (h->ph[1] > 1024.0f) h->ph[1] -= 1024.0f;
+            float on = (int)h->n < h->clen ? 1.0f : 0.0f; h->bend += (on - h->bend) * (on > 0 ? 0.05f : 0.018f);   /* (cut dead: 1.5 ms) */
+            float y = svf_lp(&h->f2, soft_clip(sine_c(h->ph[1]) * h->idx)) * h->bend * 0.7f;
+            s = y + sine_c(h->ph[0]) * h->a[0] + bpn(&h->f1, nn) * h->nenv;
+            fade(&h->a[0], h->ak[0]); fade(&h->nenv, h->nk);
+            break; }
+        case D_THROAT: {
+            glide(h);
+            float st = h->f / SR; h->ph[0] += st; if (h->ph[0] >= 1.0f) { h->ph[0] -= 1.0f; h->hv = 1.0f - h->hv; }
+            float u = h->ph[0], g = u < 0.55f ? u * u * (0.55f - u) * 24.0f : 0.0f;   /* (the throat's pulse: opening, shut quickly) */
+            g *= 1.0f - h->idx * h->hv;           /* (the growl: every other one weaker) */
+            float br = nz(&h->ns) * (h->nenv + 0.10f * g), xs = (g - h->fb) * h->df[2] + br; h->fb = g;   /* (its edge: the pulse's slope, so the mouth's
+                                                  * resonances carry it, not the throat) */
+            h->bend += (1.0f - h->bend) * 0.012f;   /* (its onset: a couple of ms) */
+            s = (bpn(&h->f1, xs) + bpn(&h->f2, xs) * 0.9f + op_hp(&h->o1, g) * 0.12f) * h->env * h->bend;
+            fade(&h->env, h->ek); fade(&h->nenv, h->nk);
+            break; }
+        case D_DRIP: {
+            if (h->clen > 0 && h->cpos < 2 && (int)h->n == h->clen * (h->cpos + 1)) {   /* (the next drop) */
+                h->cpos++; h->a[0] = (h->cpos == 1 ? 0.75f : 0.5f) * h->fb; h->bend = 1.0f; if (h->cpos == 1) h->f0 *= 2.0f;   /* (an octave up: on the scale wherever it falls) */
+                if (h->e < 0.6f) h->cpos = 2;     /* (a third only turned well up) */
+            }
+            h->ph[0] += h->f0 * (1.0f - h->hv * h->bend) / SR; if (h->ph[0] > 1024.0f) h->ph[0] -= 1024.0f;
+            h->idx += (h->a[0] - h->idx) * 0.03f;   /* (each drop's edge eased, under a ms) */
+            s = sine_c(h->ph[0]) * h->idx + bpn(&h->f1, nz(&h->ns)) * h->nenv * 0.35f;
+            fade(&h->a[0], h->ak[0]); fade(&h->bend, h->bk); fade(&h->nenv, h->nk);
+            break; }
+        case D_MARBLE: {
+            if (h->g_cur < h->g_n && (int)h->n >= (int)h->g_at[h->g_cur]) { float am = h->g_amp[h->g_cur++]; h->a[0] = am; h->a[1] = am * h->idx; h->nenv = am * 0.6f; }
+            h->ph[0] += h->f0 / SR; if (h->ph[0] > 1024.0f) h->ph[0] -= 1024.0f;
+            h->ph[1] += h->f0 * h->df[1] / SR; if (h->ph[1] > 1024.0f) h->ph[1] -= 1024.0f;
+            h->bend += (h->a[0] - h->bend) * 0.09f; h->hv += (h->a[1] - h->hv) * 0.09f;   /* (each tap's edge eased) */
+            s = sine_c(h->ph[0]) * h->bend + sine_c(h->ph[1]) * h->hv * 0.6f + bpn(&h->f1, nz(&h->ns)) * h->nenv * 0.4f;
+            fade(&h->a[0], h->ak[0]); fade(&h->a[1], h->ak[1]); fade(&h->nenv, h->nk);
+            break; }
+        case D_KEYS: {
+            if (h->g_cur < h->g_n && (int)h->n >= (int)h->g_at[h->g_cur]) { int k = h->g_cur & 3; h->a[k] = h->g_amp[h->g_cur]; h->df[k] = h->g_fc[h->g_cur]; h->g_cur++; }
+            float y = 0;
+            for (int k = 0; k < 4; k++) {
+                h->ph[k] += h->df[k]; if (h->ph[k] >= 1.0f) h->ph[k] -= 1.0f;
+                h->line.comb[k] += (h->a[k] - h->line.comb[k]) * 0.1f; y += sine_c(h->ph[k]) * h->line.comb[k]; fade(&h->a[k], h->ak[k]);
+            }
+            s = svf_lp(&h->f2, y * 0.7f + bpn(&h->f1, nz(&h->ns)) * h->nenv);
+            fade(&h->nenv, h->nk);
             break; }
         case D_RUBBER: {
             glide(h); h->bend += (1.0f - h->bend) * (1.0f - h->bk);   /* (bend rising 0 -> 1: the bounce back onto the note) */

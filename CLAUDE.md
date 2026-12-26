@@ -23,7 +23,7 @@ Generative at its core, with macros across the main features, as After Images ha
   a circuit-bent BENT (wild, every WEIGHT/ENTROPY setting its own), FOLEY (box and wood bangs, footsteps, drags: low,
   never metallic), an almost-vocal hat and impulse-click hats; and (v0.13, the owner's ask: five more a part, expressive across WEIGHT
   and ENTROPY, their bodies taking ENTROPY's whole range) PING, FOLD, TAPE, THUD, RUMBLE; RIM, SNAP, BRUSH, SYNTH,
-  SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.16, BRAINDANCE's Autechre family) CRUNCH, CLONK, TICK; and (v1.17) SPLICE's DISTORT, AMEN, SHARD, STATIC and everyone's KNOCK, TIGHT, LOG, SIZZLE; and (v1.17, the owner's Autechre LP5) RUBBER, FRAG, COIL, TIN (EL/GW/AEW 19 columns, NCOL: RUBBER the kick's 19th, the others' 17th); and (v1.7, for FUTURA and NEURO) PUNCH,
+  SPRING; BLOCK, TABLA, HAND, TINE, BOTTLE; SHAKER, FM HAT, AIR, CHIP, FOIL; and (v1.16, BRAINDANCE's Autechre family) CRUNCH, CLONK, TICK; and (v1.17) SPLICE's DISTORT, AMEN, SHARD, STATIC and everyone's KNOCK, TIGHT, LOG, SIZZLE; and (v1.17, the owner's Autechre LP5) RUBBER, FRAG, COIL, TIN (EL/GW/AEW 19 columns, NCOL: RUBBER the kick's 19th, the others' 17th); and (v2.0) TORN, MODEM, THROAT, DRIP, MARBLE, KEYS (NCOL 20); and (v1.7, for FUTURA and NEURO) PUNCH,
   BREAK, NEURO, RIDE, and (v1.10, IMPLODE's) BOOM, and (v1.11, BRAINDANCE's) MICRO, GATE, BLIP, PIXEL, and (v1.13, FLOORS') DEEP, DUB, SQUASH (PUNCH's attack character kept to its first moments: no hiss riding the kick; RIDE, v1.8: its
   own pitch, short). The kick (v1.8, the owner's, every personality): dealt ENTROPY 25 at most (past it the attack's
   noise snap rides the whole kick) and WEIGHT 40 at most, folded into 10-25 and 20-40; FLOW, the black keys and
@@ -138,6 +138,25 @@ Generative at its core, with macros across the main features, as After Images ha
   splits them (drums.c render_new / start_new: PUNCH and every engine after it; sample_tail and render_end shared):
   every engine's sweep and three grooves bit-identical, CPU 0.1% lower; the largest function now engine_block_mix,
   31.5 KB. Keep every function well under ~40 KB on x86 -O2 (nm -S --size-sort) before a release: no local device compiler.
+- v2.0 (the owner: "call it v2.0"; 71 engines):
+  - LOCK: HOME held + white keys 5-8, app.c `locks` (a bit a part, not saved, cleared at power-on): REC (and SEQ, SEL, FX, ENV +
+    REC, a new personality) keeps a locked part exactly, KEY, SCALE, SWING, accent and breathe too, no carried part; all four:
+    nothing dealt. A part keeps its origin: PartP's oseed, ogen, omapx/y (part_seed, part_genre, groove_keep_part; groove_stamp when
+    PERSONALITY is turned, so the groove playing keeps its own rules). app/tests/lock.txt (expect lock_ok, lock_new).
+  - PERC RIFF (PERSONALITY's K4; PartP.riff bits 0-1 OFF, TIGHT, WALK, LEAP): riff_write, from the seed, 3-5 notes over the perc's hits,
+    every other time another end; riff_degree: five steady notes a scale, never a semitone off the kick's; root G2 at the
+    lowest (PITCH takes it down). Dealt BRAINDANCE 50%, Autechre 70, FLOORS 35, CLOUDS 55, IMPLODE 35, FUTURA 30, NEURO 30, SPLICE 40.
+  - In scale (the owner, of the first demos: "It needs to be in scale"): PartP.riff's RF_TRUE, every part of a groove dealt since
+    v2.0 (0 in older saves: they play sample-identical to v1.19): engine.c true_note, each engine's own note exactly from drums.c's
+    formula ((a + b bright)(c - d WEIGHT) Hz) in place of ENGINE_TUNE's straight line (up to most of a semitone off: DEEP, DUB,
+    SQUASH, TAPE, FOLD, NEURO's snare); HitP.tune: falls capped at 15 ms (DEEP, DUB, SQUASH's settle 24 ms), whole overtones and
+    octave grains in the perc (BLIP's grains 6-8 cycles at least, its level held). A new tonal engine needs its row in
+    true_note. Measured on 270 dealt grooves: kicks 59% -> 97% within a third of a semitone (cycles timed, 60 ms on), tonal perc
+    97% (damped sinusoids fitted, matrix pencil: a plain spectrum can't read notes this low and short; rolls left out).
+  - Settings v7 (parts 28 bytes, 20 before): versions 1-6 brought forward together (GrooveV6, groove_from_v6).
+  - Levels: an engine with a big GAIN (THROAT) has to be levelled with it in place, `render levels` then `calibrate`, repeated until
+    steady (the front's level goes by GAIN). CPU as v1.19 (dealt grooves worst 66-68% on two cores; every heaviest engine
+    forced at once 82%). Engine pool 88 B left.
 - The LFO page keeps After Images' MOTION settings by name (LINK, WARP, FLOW, CHAOS), read for drums: LINK the
   parts (and After Images) answering each other, WARP swing and push/drag, FLOW slow drift of the sounds, CHAOS
   ratchets, skips and displacement (v1.8: FLOW also breathes the snare's, perc's and hats' reverb and delay sends, x(1 ± 0.5

@@ -39,7 +39,18 @@ typedef struct {
                                                    * compressor, pumping under the kick; DUCK's byte before v0.3) */
     uint16_t salt;                                /* the part's own share of the seed (a part dealt anew alone) */
     uint16_t muts;                                /* how many times EVOLVE has rewritten its pattern (SAVE keeps it) */
+    /* v2.0 (settings v7): where the part came from, when that isn't the groove it's in: a part LOCKed while REC dealt the
+     * rest, or one still playing after PERSONALITY was turned. ogen: 0 the groove's own, else that personality + 1; its
+     * seed and the groove map's place then. So its hits stay exactly as they were, saved grooves included */
+    uint32_t oseed;
+    uint8_t ogen, omapx, omapy;
+    uint8_t riff;                                 /* bits 0-1 the perc's RIFF: OFF (mostly one note), TIGHT, WALK, LEAP; RF_TRUE, any
+                                                   * part: its notes truly in tune (every groove dealt since v2.0; 0 in older
+                                                   * ones: as they played) */
 } PartP;
+enum { RF_OFF, RF_TIGHT, RF_WALK, RF_LEAP, NUM_RIFFS, RF_TRUE = 4 };
+#define RIFF_KIND(q) ((q)->riff & 3)
+extern const char *const RIFF_NAME[NUM_RIFFS];
 
 typedef struct {
     uint32_t seed;
@@ -76,9 +87,13 @@ void groove_roll_mix(Groove *g, uint32_t seed);              /* ENV held + REC: 
 void groove_roll_motion(Groove *g, uint32_t seed);           /* LFO held + REC: a new MOTION */
 void groove_roll_part(Groove *g, int part, uint32_t seed);   /* that part anew (SEL held + REC's before v1.5) */
 void groove_part_engine(Groove *g, int part);                /* its engine changed: its colours dealt to suit */
+void groove_keep_part(Groove *g, const Groove *from, int p);   /* (v2.0) part p of g exactly as it is in from */
+void groove_stamp(Groove *g, int was);                       /* (v2.0) PERSONALITY turned (it was was): the parts playing keep theirs */
+static inline uint32_t part_seed(const Groove *g, int p) { return g->p[p].ogen ? g->p[p].oseed : g->seed; }
+static inline int part_genre(const Groove *g, int p) { int k = g->p[p].ogen ? g->p[p].ogen - 1 : g->genre; return k < NUM_GENRES ? k : 0; }
 void groove_name(uint32_t seed, char *out);                  /* two words: STATIC LATTICE */
 int groove_ae(const Groove *g);
-int groove_cut(const Groove *g, uint32_t pos);   /* (v1.17) SPLICE's cuts: 1 where the whole kit falls silent, pos the sixteenth
+int groove_cut(const Groove *g, int part, uint32_t pos);   /* (v1.17) SPLICE's cuts: 1 where the whole kit falls silent, pos the sixteenth
                                                   * of the groove's 32 */   /* (v1.16) BRAINDANCE's Autechre family: four grooves in five, from the seed */
 int ae_lp5(const Groove *g);                 /* (v1.17) half BRAINDANCE's Autechre family: LP5's */
 int splice_elastic(const Groove *g);             /* (v1.17) SPLICE's elastic grooves, one in two: hits pushed off the grid */
@@ -95,6 +110,7 @@ typedef struct {
 } Step;
 typedef struct { Step s[MAXLEN]; uint8_t len, rate; uint16_t reg; } Pattern;
 
+int riff_degree(int scale, int i);
 void pattern_make(Pattern *pt, const Groove *g, int part);   /* from the groove (its mutations replayed) */
 void pattern_mutate(Pattern *pt, const Groove *g, int part, uint32_t i);   /* the i-th rewrite (the same every time) */
 

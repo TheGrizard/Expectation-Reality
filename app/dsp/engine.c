@@ -23,10 +23,11 @@ static inline float glide_k(float sec) { return 1.0f - fm_expf(-1.0f / (sec * SR
 static uint32_t sig_of(const Groove *g, int p)
 {
     const PartP *q = &g->p[p];
-    uint32_t h = g->seed * 2654435761u;
+    uint32_t h = part_seed(g, p) * 2654435761u;
     h ^= (uint32_t)q->salt * 0x85EBCA6Bu; h ^= (uint32_t)q->gen << 3 ^ (uint32_t)q->len << 7 ^ (uint32_t)q->rate << 13;
     h ^= (uint32_t)q->muts * 0xC2B2AE35u;
-    if (q->gen == G_MAP) h ^= (uint32_t)g->mapx << 17 ^ (uint32_t)g->mapy << 24;
+    if (q->gen == G_MAP) h ^= (uint32_t)(q->ogen ? q->omapx : g->mapx) << 17 ^ (uint32_t)(q->ogen ? q->omapy : g->mapy) << 24;
+    h ^= (uint32_t)q->riff * 0x9E3779B1u ^ (uint32_t)part_genre(g, p) * 0x51F15E5Du;   /* (v2.0) */
     return h | 1u;
 }
 
@@ -126,7 +127,7 @@ static float part_note(const Engine *e, int p, float pitch)
     const Groove *g = e->g;
     if (p != P_PERC) return 60.0f + (float)g->p[p].pitch + pitch;
     const Scale *sc = &SCALES[g->scale % NUM_SCALES];
-    int deg = (int)pitch, n = sc->n, o = deg >= 0 ? deg / n : -((-deg + n - 1) / n), k = deg - o * n;
+    int deg = RIFF_KIND(&g->p[p]) ? riff_degree(g->scale % NUM_SCALES, (int)pitch) : (int)pitch, n = sc->n, o = deg >= 0 ? deg / n : -((-deg + n - 1) / n), k = deg - o * n;
     int root = g->follow && e->ai_ground >= 0 ? e->ai_ground % 12 : g->key;   /* (in After Images' key, as its GROUND has it) */
     return 36.0f + (float)root + (float)(sc->st[k] + 12 * o) + (float)g->p[p].pitch;   /* (low: C2 to B2, just above the kick) */
 }
@@ -154,20 +155,49 @@ static int tune_root(const Engine *e) { const Groove *g = e->g; return g->follow
  * register shift (pre: 60 + PITCH, the perc its scale note + PITCH), then in key: what it lands on. The note is chosen
  * from the part's WEIGHT as set (so a hit's velocity or FLOW never flips it to the next note or octave), each hit's own
  * drift corrected onto it */
+/* (v2.0) each engine's own note exactly, for the parts truly in tune (RF_TRUE: dealt since v2.0): (a + b x brightness) x
+ * (c - d x WEIGHT) Hz at note 60, drums.c's own figures (ENGINE_TUNE's straight line through that curve is up to most of
+ * a semitone off it). ofs: what's left as heard, from its fall onto the note. 0: not one of them */
+static int true_note(int eng, float w, float b, float *st)
+{
+#define HZ 261.6256f, 0.0f
+    static const struct { uint8_t eng; float a, b, c, d, ofs; } T[] = {
+        { D_MATERIAL, HZ, 1.0f, 0.0f, 0.0f }, { D_FMPERC, HZ, 1.0f, 0.0f, 0.02f }, { D_STRING, HZ, 2.0f, 0.0f, -0.2f }, { D_BLOCK, HZ, 1.45f, 0.45f, 0.0f },
+        { D_TABLA, HZ, 1.25f, 0.55f, 0.07f }, { D_CLONK, HZ, 1.35f, 0.35f, 0.0f }, { D_HAND, HZ, 1.45f, 0.6f, 0.0f }, { D_TINE, HZ, 1.6f, 0.6f, 0.0f },
+        { D_BOTTLE, HZ, 2.2f, 0.9f, 0.0f }, { D_BLIP, HZ, 1.6f, 0.6f, 0.0f }, { D_LOG, HZ, 1.2f, 0.25f, 0.0f }, { D_COIL, HZ, 1.15f, 0.25f, 0.0f },
+        { D_THROAT, HZ, 1.59f, 0.18f, 0.0f }, { D_DRIP, HZ, 5.25f, 0.6f, 0.0f }, { D_MARBLE, HZ, 8.0f, 2.0f, 0.0f },
+        { D_MEMBRANE, 38.0f, 22.0f, 1.25f, 0.45f, 0.0f }, { D_BOX, 45.0f, 30.0f, 1.2f, 0.4f, 0.0f }, { D_FMKICK, 40.0f, 20.0f, 1.2f, 0.35f, 0.0f },
+        { D_808, 42.0f, 16.0f, 1.15f, 0.3f, 0.0f }, { D_PING, 40.0f, 22.0f, 1.2f, 0.4f, 0.0f }, { D_FOLD, 42.0f, 18.0f, 1.15f, 0.35f, 0.0f },
+        { D_TAPE, 44.0f, 18.0f, 1.15f, 0.3f, 0.0f }, { D_THUD, 48.0f, 20.0f, 1.15f, 0.35f, 0.0f }, { D_RUMBLE, 40.0f, 16.0f, 1.15f, 0.3f, 0.0f },
+        { D_PUNCH, 47.0f, 13.0f, 1.1f, 0.22f, 0.0f }, { D_BOOM, 44.0f, 8.0f, 1.05f, 0.12f, 0.0f }, { D_MICRO, 46.0f, 12.0f, 1.08f, 0.2f, 0.0f },
+        { D_DEEP, 44.0f, 12.0f, 1.08f, 0.18f, 0.0f }, { D_DUB, 62.0f, 14.0f, 1.08f, 0.18f, 0.0f }, { D_SQUASH, 44.0f, 12.0f, 1.08f, 0.18f, 0.0f },
+        { D_DISTORT, 44.0f, 18.0f, 1.12f, 0.25f, 0.0f }, { D_KNOCK, 58.0f, 30.0f, 1.15f, 0.3f, 0.0f }, { D_RUBBER, 52.0f, 26.0f, 1.12f, 0.25f, 0.0f },
+        { D_TORN, 47.0f, 20.0f, 1.1f, 0.22f, 0.0f },
+        { D_WIRES, 165.0f, 90.0f, 1.0f, 0.0f, 0.0f }, { D_SYNTH, 175.0f, 70.0f, 1.12f, 0.25f, 0.0f }, { D_BREAK, 148.0f, 42.0f, 1.1f, 0.2f, 0.0f },
+        { D_NEURO, 152.0f, 40.0f, 1.08f, 0.18f, 0.0f }, { D_GATE, 172.0f, 38.0f, 1.08f, 0.16f, 0.0f }, { D_CRUNCH, 178.0f, 50.0f, 1.06f, 0.14f, 0.0f },
+        { D_AMEN, 182.0f, 40.0f, 1.05f, 0.12f, 0.0f }, { D_TIGHT, 205.0f, 50.0f, 1.1f, 0.2f, 0.0f }, { D_MODEM, 188.0f, 34.0f, 1.08f, 0.16f, 0.0f } };
+#undef HZ
+    for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++)
+        if (T[i].eng == eng) { *st = 12.0f * fm_log2f((T[i].a + T[i].b * b) * (T[i].c - T[i].d * w) * (1.0f / 261.6256f)) + T[i].ofs; return 1; }
+    return 0;
+}
 static float tuned(const Engine *e, int p, int eng, float note, float pw, float pb, float pre, float *act_out)
 {
     const float *t = ENGINE_TUNE[eng % NUM_ENGINES];
-    float act = note + t[1] + t[2] * pw + t[3] * (pb - 0.53f);
+    float act = note + t[1] + t[2] * pw + t[3] * (pb - 0.53f), ps;
+    int exact = (e->g->p[p].riff & RF_TRUE) && true_note(eng, pw, pb, &ps);
+    if (exact) act = note + ps;
     if (act_out) *act_out = act;
     if (t[0] < 0.5f) return act;
     float as = note + t[1] + t[2] * clamp01((float)e->g->p[p].weight * 0.01f);   /* (as set) */
+    if (exact && true_note(eng, clamp01((float)e->g->p[p].weight * 0.01f), 0.53f, &ps)) as = note + ps;
     int root = tune_root(e);
     if (p == P_KICK) {                            /* the root or the fifth (the owner's: so it's always deep; the fifth
                                                   * only when the scale has it), whichever is nearest 6 below the kick's
                                                   * own note (the kicks sounded high, like low toms; better 5-7 down;
                                                   * powerful but in CLOUDS, whose soft kicks keep their own register),
                                                   * B0 (31 Hz) at the lowest; then its PITCH, on the scale */
-        float ofs = pre - 60.0f, b0 = as - ofs - (e->g->genre == GENRE_AMBIENT ? 0.0f : 6.0f), best = 0, bd = 1e9f;
+        float ofs = pre - 60.0f, b0 = as - ofs - (part_genre(e->g, P_KICK) == GENRE_AMBIENT ? 0.0f : 6.0f), best = 0, bd = 1e9f;
         int fifth = snap_scale(e->g, root, (float)(root + 7)) == (float)(root + 7);
         for (int k = 0; k <= fifth; k++) {
             float r = b0 + wrap12((float)(root + 7 * k) - b0);
@@ -177,6 +207,13 @@ static float tuned(const Engine *e, int p, int eng, float note, float pw, float 
             }
         }
         return snap_scale(e->g, root, best + ofs);
+    }
+    if (p == P_PERC && (e->g->p[p].riff & RF_TRUE)) {   /* (v2.0: one octave for the whole tune, so a note never jumps out of
+                                                  * it; a riff's root G2 at the lowest: under it, notes this short aren't
+                                                  * heard as notes. PITCH takes it lower from there) */
+        float o = 12.0f * fm_floorf((as - pre) / 12.0f + 0.5f);
+        if (RIFF_KIND(&e->g->p[p])) while (36.0f + (float)root + o < 43.0f) o += 12.0f;
+        return snap_scale(e->g, root, pre) + o;
     }
     if (p == P_PERC) { float s = snap_scale(e->g, root, pre); return s + 12.0f * fm_floorf((as - s) / 12.0f + 0.5f); }   /* (its
                                                   * scale note, at the octave nearest the engine's own) */
@@ -205,7 +242,7 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     float mood = p == P_KICK ? 0.5f : 1.0f - (float)g->mood * 0.01f, spread = 1.0f - fm_fabsf(2.0f * mood - 1.0f);   /* (the kick
                                                   * out of MOOD's reach (v1.4, the owner's ask: it went weak turned up):
                                                   * always as at 50, its own place in the middle, the anchor) */
-    uint32_t hsh = (g->seed ^ (uint32_t)q->salt * 2654435761u) * 2246822519u;
+    uint32_t hsh = (part_seed(g, p) ^ (uint32_t)q->salt * 2654435761u) * 2246822519u;
     float own = (float)(hsh >> 8) * (1.0f / 16777216.0f) - 0.5f;   /* (the part's place, -0.5..0.5: fixed for the groove) */
     float c = clamp01(mood + own * spread * 1.1f + rng_bi(&e->rng) * 0.08f * spread);
     float craw = c;
@@ -217,14 +254,14 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     hp->weight = clamp01((float)q->weight * 0.01f + (c - 0.45f) * 0.3f + P->fw_v);
     hp->entropy = clamp01((float)q->entropy * 0.01f + P->fe_v + e->arr_ent[p]);   /* (DRIFT: a section's ENTROPY) */
     hp->bright = clamp01(0.88f - 0.7f * c + P->fb_v);
-    int surgical = g->genre != GENRE_AMBIENT && p >= P_SNARE;
+    int surgical = part_genre(g, p) != GENRE_AMBIENT && p >= P_SNARE;
                                                  /* (FLOORS' perc and hats, v1.6: clean and surgical, MOOD's heavy end
                                                   * lengthening them only a little, x1.15 at most; v1.7, FUTURA's and
                                                   * NEURO's snare, perc and hats too; v1.8, the owner's: every
                                                   * personality's but CLOUDS', which may be long and slow) */
     hp->decay = fm_exp2f(((float)q->decay - 50.0f) * 0.04f) * (p == P_KICK ? fm_exp2f(lerpf(-0.15f, 0.5f, craw)) : fm_exp2f(lerpf(-1.2f, surgical ? 0.2f : 1.3f, c)));   /* (x0.44 .. x2.5;
                                                     * the kick only x0.9 .. x1.4: never cut short at MOOD's bright end) */
-    if (g->genre == GENRE_SPLICE) hp->decay *= p == P_KICK ? 0.75f : 0.5f;   /* (v1.17, the owner's: SPLICE's sounds very short,
+    if (part_genre(g, p) == GENRE_SPLICE) hp->decay *= p == P_KICK ? 0.75f : 0.5f;   /* (v1.17, the owner's: SPLICE's sounds very short,
                                                   * staccato: with its shorter DECAY and WEIGHT, the snare, perc and hats
                                                   * about a third as long, the kick about 60%, still powerful) */
     hp->soft = clamp01((c - 0.55f) / 0.45f);
@@ -266,10 +303,11 @@ static void make_hit(Engine *e, int p, float vel, float pitch, int alt, HitP *hp
     hp->pw = clamp01(hp->weight - (c - 0.5f) * 0.3f); hp->pb = clamp01(hp->bright + (c - 0.5f) * 0.7f); hp->pref = 1;   /* (v1.8:
                                                   * MOOD's share taken out, for the pitches: MOOD moves the fullness, the
                                                   * length and the tone, never a note) */
+    hp->tune = (q->riff & RF_TRUE) != 0;
     {   float act, want = tuned(e, p, eng, hp->note, hp->pw, hp->pb, pre, &act);   /* (v1.15: the kit in key) */
         hp->note += want - act;
     }
-    hp->seed = rng_u32(&e->rng); hp->gseed = g->seed ^ (uint32_t)q->salt;
+    hp->seed = rng_u32(&e->rng); hp->gseed = part_seed(g, p) ^ (uint32_t)q->salt;
 }
 
 static float hit_pan(Engine *e, int p)
@@ -658,7 +696,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
     /* what plays: by rank within the part's own pattern, so every generator thins alike. Its core always (its strongest
      * hits, about two a bar, the perc one), then the next strongest coming in as ACTIVITY rises: at 100 about a third
      * of the rest of the pattern's hits (DENSITY a little more or less, After Images busier more) */
-    if (groove_cut(g, (t0 - e->loop0) / 24u)) return;   /* (v1.17, SPLICE's cuts: the whole kit silent for a sixteenth or
+    if (groove_cut(g, p, (t0 - e->loop0) / 24u)) return;   /* (v1.17, SPLICE's cuts: the whole kit silent for a sixteenth or
                                                   * an eighth, the same place each loop) */
     int plays = 0;
     if (st->lvl > 0) {
@@ -672,7 +710,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
         static const float FRAC[NUM_GENRES][NPARTS] = { { 0.25f, 0.12f, 0.6f, 0.68f }, { 0.6f, 0.45f, 0.6f, 0.68f }, { 0.2f, 0.15f, 0.5f, 0.55f }, { 0.35f, 0.35f, 0.5f, 0.6f },
                                                         { 0.6f, 0.4f, 0.5f, 0.6f }, { 0.6f, 0.35f, 0.55f, 0.65f }, { 0.55f, 0.6f, 0.6f, 0.7f } };   /* (the kick's
                                                   * extras in reach; SPLICE's ghosts and clicks the busiest) */
-        int gn = g->genre < NUM_GENRES ? g->genre : 0;
+        int gn = part_genre(g, p);
         float spb16 = (float)BAR / (float)tps;   /* (its steps a bar) */
         int core_n = (int)((float)len * CORE[gn][p] / spb16 + 0.5f); if (core_n < 1) core_n = 1;
         int above = 0, hits = 0;
@@ -706,7 +744,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
         }
     }
     if (p == P_KICK && ls == 0 && E < 0.9f && st->lvl >= 250) plays = 1;   /* (the one: always, till EVOLVE is right up) */
-    int floor_k = p == P_KICK && g->genre == GENRE_TECHNO && st->lvl >= 250 && !infill;   /* (TECHNO: the four on the floor) */
+    int floor_k = p == P_KICK && part_genre(g, p) == GENRE_TECHNO && st->lvl >= 250 && !infill;   /* (TECHNO: the four on the floor) */
     if (floor_k) plays = 1;
     float vel = (float)st->vel / 127.0f, pitch = (float)st->pitch, off = 0;
     if (fill_new) vel = p == P_HATS ? 0.32f + 0.2f * rng_f(&e->rng) : 0.45f + 0.15f * rng_f(&e->rng);   /* (a fill's own: lighter
@@ -752,7 +790,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
         if (plays && st->lvl == 0) vel = fm_maxf((float)pt->s[0].vel / 127.0f, 0.75f);
     }
     /* CHAOS: rolls, gaps and hits pushed off the grid, at random */
-    if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.25f)) { if (ratch <= 1) { int rr = 2 + rng_int(&e->rng, 3); ratch = g->genre == GENRE_TECHNO ? 2 : rr; } }   /* (FLOORS,
+    if (plays && p != P_KICK && rng_chance(&e->rng, C * 0.25f)) { if (ratch <= 1) { int rr = 2 + rng_int(&e->rng, 3); ratch = part_genre(g, p) == GENRE_TECHNO ? 2 : rr; } }   /* (FLOORS,
                                                   * v1.12: CHAOS's rolls a quick flam of two at most, clean techno; the
                                                   * draw kept, so the rest plays as it did) */
     if (plays && (p == P_PERC || p == P_HATS) && e->arr_roll > 0 && ratch <= 1 && rng_chance(&e->rng, e->arr_roll * (p == P_HATS ? 0.3f : 0.15f))) {
@@ -791,7 +829,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
         /* the kick held firm, whatever ACTIVITY, LINK or a ghost adds: a few more hits a bar as ACTIVITY rises (2 to 4
          * in 16 sixteenths, beside the ones written strong), and no two on neighbouring sixteenths unless the pattern wrote both strong */
         if (bar != e->kick_bar) { e->kick_bar = bar; e->kick_in_bar = 0; }
-        int cap = (g->genre == GENRE_TECHNO ? 4 : g->genre == GENRE_AMBIENT ? 1 : 2) + (int)(A * 2.0f + 0.5f), strong = st->lvl >= 200;
+        int cap = (part_genre(g, p) == GENRE_TECHNO ? 4 : part_genre(g, p) == GENRE_AMBIENT ? 1 : 2) + (int)(A * 2.0f + 0.5f), strong = st->lvl >= 200;
         if (!strong && (e->kick_in_bar >= cap || (e->kick_n && t0 - e->kick_last <= 24u && t0 != e->kick_last))) return;
         e->kick_in_bar++; e->kick_last = t0;
         e->kick_ticks[e->kick_n++ & 7] = t0;

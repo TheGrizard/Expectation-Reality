@@ -1,0 +1,171 @@
+# SPDX-License-Identifier: MPL-2.0
+# LOCK (HOME held + the fifth to eighth white keys): the locked parts exactly as they were through REC, a new
+# personality, SEQ, SEL, FX and ENV held + REC, saving and a power cycle; the others new; all four locked, nothing dealt
+wait 3000
+press HOME
+wait 100
+key w4 down 100
+wait 100
+expect lock0 1
+expect pu_want 0
+shot lock_held.png
+key w4 up
+release HOME
+wait 1200
+shot lock_home.png
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+# another personality: the locked kick as it was, now and after
+tap GLO
+wait 50
+tap GLO
+wait 50
+shot personality.png
+turn K1 1
+wait 100
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+turn K1 1
+wait 100
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+turn K1 1
+wait 100
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+turn K1 1
+wait 100
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+turn K1 1
+wait 100
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+turn K1 1
+wait 100
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+# one side of it only
+press SEQ
+wait 50
+tap REC
+wait 50
+release SEQ
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+press SEL
+wait 50
+tap REC
+wait 50
+release SEL
+wait 100
+expect lock_ok 1
+expect lock_new 3
+wait 9000
+press FX
+wait 50
+tap REC
+wait 50
+release FX
+wait 100
+expect lock_ok 1
+wait 9000
+# the perc too, then saved, the power off and on: the locks gone, the groove as saved
+press HOME
+wait 100
+key w6 down 100
+wait 100
+key w6 up
+release HOME
+wait 100
+expect lock2 1
+tap REC
+wait 100
+expect lock_ok 1
+expect lock_new 2
+wait 9000
+tap SAVE
+wait 500
+power
+wait 3000
+expect lock0 0
+expect lock2 0
+# all four
+press HOME
+wait 50
+key w4 down 100
+wait 60
+key w4 up
+wait 60
+key w5 down 100
+wait 60
+key w5 up
+wait 60
+key w6 down 100
+wait 60
+key w6 up
+wait 60
+key w7 down 100
+wait 60
+key w7 up
+wait 60
+release HOME
+wait 100
+expect locks 15
+expect pend 0
+tap REC
+wait 100
+expect pend 0
+shot all_locked.png
+wait 1500
+turn K1 -1
+wait 200
+shot levels_locked.png

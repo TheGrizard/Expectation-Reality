@@ -134,6 +134,17 @@ enum {
                   * dying away; ENTROPY: the wobble deeper and faster, ring-modulated; WEIGHT: longer, lower */
     D_TIN,       /* HATS: a dark, tinny tick: noise through a short resonant comb in the upper mids (each hit its own
                   * pitch), very short; ENTROPY: ringing harder, then crushed; WEIGHT: longer */
+    /* v2.0: six more, the owner's yes */
+    D_TORN,      /* KICK: a heavy sub through a torn speaker cone: the rip rattling as the cone swings; ENTROPY: torn further, the
+                  * rattle brighter; WEIGHT: longer, lower */
+    D_MODEM,     /* SNARE: a burst of two-tone data over a short body, cut dead; ENTROPY: faster data, wider tones; WEIGHT:
+                  * a longer burst */
+    D_THROAT,    /* PERC: a short low grunt, almost a voice; ENTROPY: its vowel, oo to ee, then a growl; WEIGHT: longer, lower */
+    D_DRIP,      /* PERC: a water drop: a tiny quick blip upwards; ENTROPY: a second drop after it, higher; WEIGHT: longer */
+    D_MARBLE,    /* PERC: a dropped ball bearing: a few taps bunching up inside one hit; ENTROPY: more of them, harder; WEIGHT: on
+                  * something bigger, lower and longer */
+    D_KEYS,      /* HATS: keys or shell casings jangled: a handful of tiny dusty pings; ENTROPY: more, scattered wider; WEIGHT:
+                  * ringing longer */
     NUM_ENGINES
 };
 extern const char *const ENGINE_NAME[NUM_ENGINES];
@@ -154,6 +165,8 @@ typedef struct {
     float soft;                          /* MOOD's soft side: 0 a hard front, 1 a soft one (the attack eased, the exciter lower) */
     float pw, pb; uint8_t pref;          /* (v1.8) WEIGHT and brightness as MOOD's middle would have them: what every pitch
                                           * follows, so MOOD never moves one (the owner's ask); pref 0 (the tools): as weight, bright */
+    uint8_t tune;                        /* (v2.0) 1: truly in tune, every groove dealt since: its falls onto the note quick,
+                                          * no tongue, grain or overtone loud enough to hear as another note off the scale */
     uint32_t seed;                       /* the hit's own (ENTROPY's randomness), and the groove's (METAL's ratios) */
     uint32_t gseed;
 } HitP;

@@ -38,6 +38,7 @@ repeat; past it, it flows freely and rewrites itself.
 | K1 to K4 at home | the four parts' levels: KICK, SNARE, PERC, HATS |
 | HOME held + K1 to K4 | MOOD, ACTIVITY, EVOLVE, DRIFT |
 | HOME held + the bottom four white keys | mute and unmute KICK, SNARE, PERC, HATS (lit while playing) |
+| HOME held + the next four white keys | lock and unlock KICK, SNARE, PERC, HATS: a locked part stays exactly as it is while REC deals the rest (lit while locked) |
 | HOME tapped at home | the FM-1's health: CPU, drops, saving |
 | HOME elsewhere | back home |
 | REC | a new groove at the end of the loop playing (a new key too; one part's sound carried over, nudged a little so the new loop sounds new; the tempo stays as it is) |
@@ -64,6 +65,18 @@ repeat; past it, it flows freely and rewrites itself.
 | ARP, twice, three, four times | MIDI, CHANNELS, USB AUDIO, BLUETOOTH |
 | white keys | punch-in effects (section 13) |
 | black keys | randomisers (section 13) |
+
+**Locking a part.** Found a kick you love? Hold **HOME** and press the fifth white key from the bottom: the kick is
+locked (the sixth is the snare, the seventh the perc, the eighth the hats; press again to unlock). REC now deals
+everything else anew round it, as often as you like, and the locked part stays exactly as it is: its sound, its pattern
+and its mix. While anything is locked the KEY, SCALE and SWING stay too, so what's new fits what's kept, and no other
+part is carried over. It holds through a new PERSONALITY and through SEQ, SEL, FX or ENV held + REC. Lock as many as you
+like; with all four locked there's nothing left to deal, and REC says so. The keys light while HOME is held, a padlock
+shows beside a locked part's level at home, and a white line under its light on the other pages. Recalling a saved groove,
+or going back through history, brings that groove back whole, whatever is locked. Locks last until you unlock or switch
+off.
+
+![A part locked](img/lock.png)
 
 **Rolling one side of the groove.** Hold **SEQ**, **SEL**, **FX**, **ENV** or **LFO** and press REC to deal just that
 side of it anew, dealt as your PERSONALITY's REC would, everything else kept. SEQ, SEL and FX come in at the end of the
@@ -95,7 +108,8 @@ settings: switching doesn't mix them up.
 2. **Press REC.** A new groove: new sounds, new patterns and colours, at the same tempo, coming in at the end of the
    loop playing (on its bar line, so it stays in time). One part keeps its sound from
    the groove before (its SOUND and MIX settings, with a new pattern), so a run of grooves flows like a set: the
-   popup says which. Press it a few times.
+   popup says which. Press it a few times. To keep a part you like, lock it (HOME held + the fifth to eighth white
+   keys: section 1).
 3. **Hold HOME and turn K3 (EVOLVE).** At 0 the groove loops exactly. Turn it up and the groove's hidden details come
    in one by one: ratchets, ghost notes, nudges, conditions. Past about 70 it starts rewriting itself.
 4. **Hold a white key.** The fifth white key from the bottom repeats the last eighth; the ninth and tenth pitch it
@@ -253,7 +267,7 @@ part in semitones from where KEY and SCALE put it, landing on a note of the scal
 
 ## 8. The sounds
 
-Thirty-eight engines, nine or ten for each part, every one shaped by WEIGHT and ENTROPY (and made harder or softer,
+Seventy-one engines, seventeen to nineteen for each part, every one shaped by WEIGHT and ENTROPY (and made harder or softer,
 brighter or darker by MOOD). On the ENGINE knob they come grouped by part: the kicks, the snares, the perc, the hats. Any engine can be chosen for any part, and plays in that part's register: a snare's or a hat's engine on the kick
 drops to a kick's depth (STRING only to about 86 Hz, made duller there). REC deals from each part's own:
 
@@ -324,13 +338,21 @@ drops to a kick's depth (STRING only to about 86 Hz, made duller there). REC dea
 | PERC | COIL | a struck coil: a tone chirping down fast onto its note, an out-of-tune partial, a spring's wobble dying away (*LP5*'s) | the wobble deeper and faster, ring-modulated |
 | HATS | TIN | a dark, tinny tick: noise through a short ringing comb in the upper mids, each hit its own pitch, very short (*LP5*'s) | ringing harder, then crushed |
 | HATS | SIZZLE | an open hat choked short: six metallic squares, a long sizzle cut off at its end | brighter, ring-modulated |
+| KICK | TORN | a torn speaker cone: a deep sine that rips and rattles when it swings too far | tears sooner, rattles harder |
+| SNARE | MODEM | a data burst: a short body under two tones switching like a modem's, cut off dead | faster, wider data |
+| PERC | THROAT | a buzzing throat through a mouth, on its note | the vowel moving: oo, oh, ah, eh, ee, then a growl |
+| PERC | DRIP | a water drop: a tiny, quick blip rising onto its note | a second drop after it, an octave up |
+| PERC | MARBLE | a marble dropped: a few taps bunching up inside one hit, on its note | more bounces, harder |
+| HATS | KEYS | a bunch of keys shaken: a handful of tiny, dusty metal pings | more of them, scattered wider |
 
-WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The forty-seven newest take ENTROPY's whole
+WEIGHT, for every engine, is fullness and length: bigger, lower, longer. The fifty-three newest take ENTROPY's whole
 range into their sound as well as their attack. PUNCH, BREAK, NEURO and RIDE are dealt by FUTURA and NEURO, BOOM by
-IMPLODE, MICRO, GATE, BLIP and PIXEL by BRAINDANCE, DEEP, DUB and SQUASH by FLOORS; any part can still
-play them, chosen by hand.
+IMPLODE, MICRO, GATE, BLIP and PIXEL by BRAINDANCE, DEEP, DUB and SQUASH by FLOORS; TORN by IMPLODE, FUTURA, NEURO,
+SPLICE and BRAINDANCE, MODEM mostly by SPLICE, DRIP and MARBLE mostly by CLOUDS, KEYS by CLOUDS and IMPLODE, THROAT by
+all of them; any part can still play them, chosen by hand.
 
-The perc plays low, in the octave just above the kick (C2 to B2, in the groove's key); the whole kit plays in key (section 12). Every engine is short and
+The perc plays low, in the octave just above the kick (C2 to B2, in the groove's key; a PERC RIFF, section 12, from G2
+up, where so short a note can still be heard as one); the whole kit plays in key (section 12). Every engine is short and
 staccato as dealt; REC deals WEIGHT mostly low, and DECAY short in every personality but CLOUDS (shortest in FUTURA
 and NEURO). MIX's DECAY makes them longer, and MOOD a little (in CLOUDS a lot). Open hats ring twice as long as a
 closed one (in CLOUDS four times).
@@ -549,6 +571,17 @@ next to dry, the grains and clicks echoing short), all under 50;
 BRAINDANCE, FUTURA and NEURO keep the reverb light. The kick is never sent to the reverb, delay or pan; DEALT gives it some compressor (most in
 FLOORS, IMPLODE, FUTURA and NEURO). Starts on DRY.
 
+**PERC RIFF** (the fourth knob, v2.0): the perc plays a short tune instead of mostly one note. **OFF**; **TIGHT**, the root,
+a note close above it and the fifth; **WALK**, up and down a note or two at a time; **LEAP**, wide jumps, up to the octave. Three to five notes, played over the perc's hits in order and round again, every other time ending
+somewhere else, like a question and its answer. Because the perc usually runs on an odd length, the tune turns against
+the bar. The notes are the scale's five steady ones (the root, third, fourth, fifth and seventh in a minor scale), so a riff
+never rubs a semitone against the kick, and a new KEY or SCALE takes the tune with it. It's fixed in the loop: the same every
+time round. REC deals one in some grooves (most in BRAINDANCE's Autechre grooves and CLOUDS, least in FUTURA and NEURO),
+only on engines with a note; turn the knob to add, change or drop one at once.
+
+**Turning PERSONALITY leaves the groove playing alone**: it only says what REC deals next. The groove you're hearing goes
+on by its own personality's rules (its patterns, its lengths, its tuning).
+
 **The tempo while it plays is yours.** Playing, choosing a personality, REC, a saved groove and history all keep the
 tempo as it is, so a set holds together. Stopped, choosing a personality sets its own tempo (BRAINDANCE 150, FLOORS
 130, CLOUDS 65, IMPLODE 80, FUTURA 138, NEURO 172, SPLICE 175 BPM), REC deals at the personality's tempo, and a saved groove comes back at its own. A saved groove keeps its personality. MOOD, EVOLVE, DRIFT, MOTION and every punch-in work just the same in each.
@@ -561,8 +594,13 @@ bassline or After Images (with FOLLOW on, After Images' key):
 - the **kick** on the key's root or its fifth (the fifth only when the scale has a plain one), deep: between B0 and
   F#1 or so (31-46 Hz) for most kicks, DUB and BOX a little higher; in CLOUDS its own softer, higher register;
 - the **snare's** body and the **tonal hats** (PIXEL) on the nearest note of the scale;
-- the **perc** on the scale's notes, as before, now exactly: each engine's own drift as WEIGHT changes is taken out;
-- the sounds with no note (the clap, brush, snap, BENT, the noisy hats, CLICK, FM HAT, FOLEY) as they are.
+- the **perc** on the scale's notes, each engine's own drift as WEIGHT changes taken out;
+- the sounds with no note (the clap, brush, snap, BENT, SHARD, the noisy hats, KEYS, CLICK, FM HAT, FOLEY) as they are.
+
+Since v2.0 this is exact in every groove REC deals: each engine's true note is worked out rather than estimated (some kicks,
+and the odd snare and tom, used to land up to a semitone off), the kicks settle onto their note within about 70 ms, and
+the perc's overtones stay in key as ENTROPY rises. Grooves saved before v2.0 play exactly as they did; SEL held + REC gives
+one new sounds, exactly in tune.
 
 Each part's PITCH (ENV) tweaks it from there in semitones, always landing on a note of the scale; the knob shows the
 note it lands on (+0 E1). A hit's velocity or FLOW never moves the note: it follows the part's WEIGHT as set.
@@ -626,6 +664,9 @@ while the part plays and dark while it's muted. A muted part's new hits aren't p
 square knocked out), and what's ringing fades out in a moment, so nothing clicks. HOME's levels show MUTE under a
 muted part. Mutes stay through REC and saved grooves, until you unmute or switch off. While HOME is held those four
 keys only mute: their punch-ins (HIGH-PASS, KILL KICK, FILL, GLITCH) come back when you let go of HOME and the key.
+
+**Locks.** With HOME held, the next four white keys lock and unlock the same four parts against REC (section 1). Their
+punch-ins (the repeats) come back when you let go.
 
 **Holds.** Hold **OCT-** as you press a key, or hold the key and tap OCT-, and it stays on to the end of the loop
 (the kick's pattern, at least a beat away); **OCT+** the same way and it stays on for good. Either order works, for

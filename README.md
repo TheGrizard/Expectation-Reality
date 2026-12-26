@@ -2,7 +2,7 @@
 
 **Generative percussion for the M-VAVE FM-1, a partner to [After Images](https://github.com/TheGrizard/After-Images).**
 Press REC and it writes a groove: four parts (KICK, SNARE, PERC, HATS), each a pattern on its own length driving one
-of forty-three synthesised drum engines. **Expectation** is the groove it deals, a loop that plays the same every time.
+of seventy-one synthesised drum engines. **Expectation** is the groove it deals, a loop that plays the same every time.
 Turn up EVOLVE and it becomes **reality**: to halfway the groove's step components come in one by one, weirder but still
 looping exactly; past halfway it flows freely and rewrites itself.
 
@@ -28,7 +28,10 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
   and SPLICE (breakcore and clicks'n'cuts at 175: a break chopped and rearranged, snare rushes, cuts of silence, grain clouds and crackle,
   every sound staccato, flurries and space after Richard Devine, half its grooves elastic, off the grid).
 - **In key.** KEY and SCALE tune the whole kit: the kick deep on the root or fifth, the snare and tonal hats on the
-  scale, the perc playing its notes; each part's PITCH tweaks it from there and shows the note.
+  scale, the perc playing its notes, every engine's true note worked out; each part's PITCH tweaks it from there and
+  shows the note. PERC RIFF gives the perc a short tune (TIGHT, WALK or LEAP) on the scale's steady notes, turning
+  against the bar on its own length.
+- **Lock what you love.** HOME held + the fifth to eighth white keys lock a part: REC deals everything else anew round it.
 - **Polymeters.** The kick and snare hold the bar; the perc and hats loop on odd lengths (5, 7, 11, 13 ...), drifting
   against it and meeting again.
 - **Generators.** A groove map that blends half-time, 2-step, electro and broken grooves; Euclidean rhythms; Turing
@@ -37,10 +40,10 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
   ghosts, open hats, pitches, accents. Each switches on at its own point on EVOLVE.
 - **A groove that breathes.** Velocities shaped by the bar's weight, a drifting accent cycle and a slow swell; WARP a
   humaniser; fills that change the groove a little, and a FILL key.
-- **Sixty-five drum engines**: kicks 808, MEMBRANE, BOX, FM KICK, PING, FOLD, TAPE, THUD, RUMBLE, PUNCH, BOOM, MICRO, DEEP, DUB, SQUASH, DISTORT, KNOCK, RUBBER; snares CLAP,
-  WIRES, GRAIN, CRACK, BENT (circuit-bent), RIM, SNAP, BRUSH, SYNTH, SPRING, BREAK, NEURO, GATE, CRUNCH, AMEN, TIGHT, FRAG; perc MATERIAL, FM PERC, STRING, FOLEY
-  (boxes, wood, footsteps, drags), BLOCK, TABLA, HAND, TINE, BOTTLE, BLIP, CLONK, SHARD, LOG, COIL; hats METAL, DUST, DIGITAL, VOX, CLICK, SHAKER,
-  FM HAT, AIR, CHIP, FOIL, RIDE, PIXEL, TICK, STATIC, SIZZLE, TIN. WEIGHT sets a hit's
+- **Seventy-one drum engines**: kicks 808, MEMBRANE, BOX, FM KICK, PING, FOLD, TAPE, THUD, RUMBLE, PUNCH, BOOM, MICRO, DEEP, DUB, SQUASH, DISTORT, KNOCK, RUBBER, TORN; snares CLAP,
+  WIRES, GRAIN, CRACK, BENT (circuit-bent), RIM, SNAP, BRUSH, SYNTH, SPRING, BREAK, NEURO, GATE, CRUNCH, AMEN, TIGHT, FRAG, MODEM; perc MATERIAL, FM PERC, STRING, FOLEY
+  (boxes, wood, footsteps, drags), BLOCK, TABLA, HAND, TINE, BOTTLE, BLIP, CLONK, SHARD, LOG, COIL, THROAT, DRIP, MARBLE; hats METAL, DUST, DIGITAL, VOX, CLICK, SHAKER,
+  FM HAT, AIR, CHIP, FOIL, RIDE, PIXEL, TICK, STATIC, SIZZLE, TIN, KEYS. WEIGHT sets a hit's
   fullness; ENTROPY its attack (a soft start, a click, a snap, a zap, a metal edge, a crushed stutter), carried
   through the whole hit; MOOD plays the kit heavy and long or bright and short.
 - **Punch-ins on the white keys** (high-pass, kill kick, a fill key, glitch, repeats, pitch down and up, swap (four
@@ -68,6 +71,7 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
 2. **Listen.** It starts playing. **K1 to K4** set the four parts' levels.
 3. **Press REC** for a new groove, coming in at the end of the loop (the tempo stays yours). Hold it for one in the same key;
    hold SEQ, SEL, FX, ENV or LFO and press REC for new patterns, sounds, effects, mix or motion only, the rest kept.
+   **Lock a part you love** (HOME held + the fifth to eighth white keys) and REC deals the rest round it.
 4. **Hold HOME and turn K1 to K4** for the macros: MOOD, ACTIVITY, EVOLVE and DRIFT (the arranger: builds, drops and
    breakdowns in blocks of 8 and 16 bars, reaching the hats first, then the perc, snare and kick).
 5. **Hold a white key** for a punch-in, **a black key** for a randomiser.

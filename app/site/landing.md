@@ -23,13 +23,15 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
   Autechre-style mechanised kick and snare (groups of threes and fives, bouncing rolls, Untilted's way of arranging; or
   LP5's flams, speeding rolls and 7/8) at 150.
 - **Step components:** ratchets, nudges, conditions, probabilities and ghosts, brought in by EVOLVE one at a time.
-- **Sixty-five drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
-  felt thumps, rumbles, a tight punch, a long 808 boom, a microsound kick, and deep, dub and squashed techno kicks, a gabber-edged one, a woody knock and a rubbery one; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's
-  snare, a spring, a breakbeat's snare, a neurofunk one, a gated one, a crunched one, a bright breakbeat one, a tight electro one and a fragmented one; wood and glass, strings, foley, wood blocks and slit drums, tabla, hand drums, tines, bottles, microsound blips, tuned clonks, grain clouds, electro toms and a struck coil;
+- **Seventy-one drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
+  felt thumps, rumbles, a tight punch, a long 808 boom, a microsound kick, and deep, dub and squashed techno kicks, a gabber-edged one, a woody knock, a rubbery one and a torn speaker; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's
+  snare, a spring, a breakbeat's snare, a neurofunk one, a gated one, a crunched one, a bright breakbeat one, a tight electro one, a fragmented one and a modem's burst; wood and glass, strings, foley, wood blocks and slit drums, tabla, hand drums, tines, bottles, microsound blips, tuned clonks, grain clouds, electro toms, a struck coil, a buzzing throat, water drops and a bouncing marble;
   metal clusters, crackle, digital noise, an almost-vocal hat, impulse clicks, shakers, FM hats, breath, 8-bit noise
-  crinkled foil, a ride, digital pips, dark tonal ticks, crackle, a choked open hat and a tinny tick. WEIGHT sets the fullness, ENTROPY the attack, MOOD heavy and long to bright
+  crinkled foil, a ride, digital pips, dark tonal ticks, crackle, a choked open hat, a tinny tick and a bunch of keys. WEIGHT sets the fullness, ENTROPY the attack, MOOD heavy and long to bright
   and short.
 - **Punch-ins on the keys:** filters, kill kick, a fill key, glitch, repeats held to the grid, pitch up and down, swap (four random engines, ENTROPY thrown every hit), reverse (the whole kit or one part), skip (a skipping CD), scramble (the bar rearranged), crush in five types (bits, step, error, fold, ring); on the beat, with a beat light to time them by; crush and reverse tuned on their own page; the repeats, glitch and skip with or without the kick.
+- **Lock what you love:** hold HOME and the next four white keys lock a part: REC deals everything else anew round it.
+- **Riffs:** PERC RIFF gives the perc a short tune in the scale, turning against the bar on its own length.
 - **Mutes:** hold HOME and the bottom four white keys mute and unmute the four parts.
 - **Randomisers on the black keys:** every hit of a part thrown somewhere new while you hold one.
 - **A kit bus:** a kick-sidechained tape compressor, a room that gates, reverses and freezes, a glitch delay, pans.

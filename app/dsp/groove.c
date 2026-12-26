@@ -53,10 +53,10 @@ static int splice_seven(const Groove *g) { return g->genre == GENRE_SPLICE && ((
 /* (v1.17, the owner's Richard Devine tracks: half of them elastic, their hits spread evenly between the grid's lines; the rest
  * locked to the 16ths) SPLICE's elastic grooves, one in two, from the seed */
 int splice_elastic(const Groove *g) { return g->genre == GENRE_SPLICE && ((g->seed * 0x165667B1u) >> 29) & 1u; }
-int groove_cut(const Groove *g, uint32_t pos)
+int groove_cut(const Groove *g, int part, uint32_t pos)
 {
-    if (g->genre != GENRE_SPLICE) return 0;
-    uint32_t h = g->seed * 0xC2B2AE3Du, n = 1u + (h >> 30 & 1u);
+    if (part_genre(g, part) != GENRE_SPLICE) return 0;
+    uint32_t h = part_seed(g, part) * 0xC2B2AE3Du, n = 1u + (h >> 30 & 1u);
     pos %= 32u;
     for (uint32_t k = 0; k < n; k++) {
         uint32_t u = (h >> (k * 9u + 3u)) & 511u, at = 1u + u % 31u, l = 1u + (u >> 5 & 1u);
@@ -87,7 +87,7 @@ static float map_level(int row, int step, float x, float y)
 }
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
-#define NCOL 19                                   /* (the engines' columns a part, v1.17: 16 before, then 18, then 19) */
+#define NCOL 20                                   /* (the engines' columns a part, v1.17: 16 before, then 18, then 19; v2.0: 20) */
 static int pick(Rng *r, const uint8_t *w, int n)   /* a weighted choice */
 {
     int t = 0; for (int i = 0; i < n; i++) t += w[i];
@@ -108,10 +108,12 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
         /* (v1.11: a thirteenth column, MICRO, GATE, BLIP and PIXEL; v1.13 three more for the kick, DEEP, DUB and SQUASH (the
          * other parts' three spare: weight 0); 0 where a personality didn't ask for them: what it deals is as it was) */
         static const uint8_t EL[NPARTS][NCOL] = {
-            { D_808, D_MEMBRANE, D_BOX, D_FMKICK, D_FMKICK, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO, D_DEEP, D_DUB, D_SQUASH, D_DISTORT, D_KNOCK, D_RUBBER },
-            { D_CLAP, D_CRACK, D_WIRES, D_GRAIN, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE, D_CRUNCH, D_AMEN, D_TIGHT, D_FRAG, D_GATE, D_GATE },
-            { D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BENT, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_HAND, D_HAND, D_BLIP, D_CLONK, D_SHARD, D_LOG, D_COIL, D_BLIP, D_BLIP },
-            { D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_RIDE, D_PIXEL, D_TICK, D_STATIC, D_SIZZLE, D_TIN, D_PIXEL, D_PIXEL } };   /* (v1.17:
+            { D_808, D_MEMBRANE, D_BOX, D_FMKICK, D_FMKICK, D_PING, D_FOLD, D_TAPE, D_THUD, D_RUMBLE, D_PUNCH, D_BOOM, D_MICRO, D_DEEP, D_DUB, D_SQUASH, D_DISTORT, D_KNOCK, D_RUBBER, D_TORN },
+            { D_CLAP, D_CRACK, D_WIRES, D_GRAIN, D_BENT, D_RIM, D_SNAP, D_BRUSH, D_SYNTH, D_SPRING, D_BREAK, D_NEURO, D_GATE, D_CRUNCH, D_AMEN, D_TIGHT, D_FRAG, D_MODEM, D_GATE, D_GATE },
+            { D_MATERIAL, D_FMPERC, D_STRING, D_FOLEY, D_BENT, D_BLOCK, D_TABLA, D_HAND, D_TINE, D_BOTTLE, D_HAND, D_HAND, D_BLIP, D_CLONK, D_SHARD, D_LOG, D_COIL, D_THROAT, D_DRIP, D_MARBLE },
+            { D_METAL, D_DUST, D_DIGITAL, D_VOX, D_CLICK, D_SHAKER, D_FMHAT, D_AIR, D_CHIP, D_FOIL, D_RIDE, D_RIDE, D_PIXEL, D_TICK, D_STATIC, D_SIZZLE, D_TIN, D_KEYS, D_PIXEL, D_PIXEL } };   /* (v2.0: TORN the
+                                                  * kick's twentieth, MODEM, THROAT and KEYS the others' eighteenth, DRIP
+                                                  * and MARBLE the perc's nineteenth and twentieth) (v1.17:
                                                   * nineteen columns: RUBBER the kick's nineteenth, FRAG, COIL and TIN the
                                                   * others' seventeenth (LP5's, the owner's Autechre); DISTORT and KNOCK the kick's seventeenth and
                                                   * eighteenth, AMEN, TIGHT, SHARD, LOG, STATIC and SIZZLE the others'
@@ -121,34 +123,34 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
         static const uint8_t AEW[NPARTS][NCOL] = {   /* (v1.16) BRAINDANCE's Autechre family: its own machines first, Untilted's
                                                   * crunch and clonk: PUNCH, MICRO, SQUASH, THUD, PING; CRUNCH, GATE, rims and
                                                   * bent snares; CLONK, FM blips, BLIP; TICK, digital, FM hats, PIXEL */
-            { 2, 2, 0, 2, 0, 3, 2, 2, 3, 2, 4, 0, 4, 1, 0, 4, 0, 1, 4 }, { 1, 2, 1, 2, 2, 3, 1, 0, 2, 1, 0, 1, 3, 10, 0, 1, 5, 0, 0 },
-            { 2, 4, 1, 0, 2, 2, 0, 0, 2, 1, 0, 0, 3, 10, 0, 1, 5, 0, 0 }, { 1, 1, 3, 1, 2, 0, 3, 0, 2, 1, 0, 0, 3, 10, 0, 0, 6, 0, 0 } };
+            { 2, 2, 0, 2, 0, 3, 2, 2, 3, 2, 4, 0, 4, 1, 0, 4, 0, 1, 4, 2 }, { 1, 2, 1, 2, 2, 3, 1, 0, 2, 1, 0, 1, 3, 10, 0, 1, 5, 3, 0, 0 },
+            { 2, 4, 1, 0, 2, 2, 0, 0, 2, 1, 0, 0, 3, 10, 0, 1, 5, 2, 3, 3 }, { 1, 1, 3, 1, 2, 0, 3, 0, 2, 1, 0, 0, 3, 10, 0, 0, 6, 2, 0, 0 } };
         static const uint8_t GW[NUM_GENRES][NPARTS][NCOL] = {   /* (v1.17: KNOCK, TIGHT, LOG and SIZZLE dealt
                                                   * everywhere but CLOUDS' snare and hats; SPLICE's four its own, BRAINDANCE
                                                   * now and then) */
-            { { 2, 0, 0, 1, 0, 2, 0, 0, 2, 0, 5, 1, 6, 0, 0, 0, 0, 2, 1 }, { 2, 3, 0, 2, 2, 2, 2, 0, 2, 0, 2, 4, 7, 0, 1, 2, 2, 0, 0 }, { 2, 4, 1, 1, 3, 2, 1, 0, 1, 0, 0, 0, 8, 0, 1, 2, 2, 0, 0 }, { 2, 1, 3, 1, 2, 0, 2, 0, 3, 2, 0, 0, 8, 0, 1, 1, 2, 0, 0 } },   /* BRAINDANCE
+            { { 2, 0, 0, 1, 0, 2, 0, 0, 2, 0, 5, 1, 6, 0, 0, 0, 0, 2, 1, 1 }, { 2, 3, 0, 2, 2, 2, 2, 0, 2, 0, 2, 4, 7, 0, 1, 2, 2, 2, 0, 0 }, { 2, 4, 1, 1, 3, 2, 1, 0, 1, 0, 0, 0, 8, 0, 1, 2, 2, 2, 2, 2 }, { 2, 1, 3, 1, 2, 0, 2, 0, 3, 2, 0, 0, 8, 0, 1, 1, 2, 2, 0, 0 } },   /* BRAINDANCE
                                                   * (v1.11, the owner's: surgical, punchy, microsound glitches): MICRO and
                                                   * PUNCH, now and then the 808, PING, THUD or a BOOM; GATE and NEURO, cracks,
                                                   * rims and snaps; BLIP, FM blips and bent perc; PIXEL, clicks, digital and
                                                   * chip hats */
-            { { 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 14, 4, 3, 0, 1, 0 }, { 7, 2, 1, 1, 1, 3, 1, 0, 4, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0 }, { 3, 3, 1, 1, 1, 3, 1, 1, 1, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0 }, { 4, 1, 2, 0, 1, 3, 4, 1, 1, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0 } },   /* FLOORS: the deep
+            { { 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 14, 4, 3, 0, 1, 0, 0 }, { 7, 2, 1, 1, 1, 3, 1, 0, 4, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0 }, { 3, 3, 1, 1, 1, 3, 1, 1, 1, 1, 0, 0, 0, 0, 0, 2, 0, 1, 0, 0 }, { 4, 1, 2, 0, 1, 3, 4, 1, 1, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0 } },   /* FLOORS: the deep
                                                   * kicks (v1.13, the owner's Wave Alchemy kicks: DEEP in about half the
                                                   * grooves, DUB, SQUASH; now and then PUNCH, RUMBLE or the 808), the clap and SYNTH, metal, FM HAT and the
                                                   * shaker (CLICK seldom: thinned and up front it spat) */
-            { { 6, 3, 1, 0, 0, 1, 0, 3, 4, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0 }, { 0, 1, 3, 4, 1, 1, 1, 5, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 3, 2, 1, 4, 0, 3, 3, 4, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0 }, { 0, 5, 0, 3, 2, 4, 0, 5, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },   /* CLOUDS: soft kicks,
+            { { 6, 3, 1, 0, 0, 1, 0, 3, 4, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0 }, { 0, 1, 3, 4, 1, 1, 1, 5, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 3, 2, 1, 4, 0, 3, 3, 4, 1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 5, 4 }, { 0, 5, 0, 3, 2, 4, 0, 5, 0, 1, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0 } },   /* CLOUDS: soft kicks,
                                                   * THUD and TAPE, brushes and grain, wood, foley and hand drums, dust,
                                                   * air and the shaker (v1.6: less piercing; rarely tines, bottles,
                                                   * clicks or foil, never metal, digital, FM hats or chips) */
-            { { 3, 0, 1, 0, 0, 1, 0, 3, 3, 0, 0, 20, 0, 0, 0, 0, 0, 1, 0 }, { 2, 5, 3, 1, 0, 5, 4, 3, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0 }, { 3, 1, 1, 4, 0, 3, 3, 4, 2, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0 }, { 3, 5, 0, 1, 1, 4, 1, 1, 2, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0 } },   /* IMPLODE: BOOM, the long 808
+            { { 3, 0, 1, 0, 0, 1, 0, 3, 3, 0, 0, 20, 0, 0, 0, 0, 0, 1, 0, 2 }, { 2, 5, 3, 1, 0, 5, 4, 3, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0 }, { 3, 1, 1, 4, 0, 3, 3, 4, 2, 1, 0, 0, 0, 0, 0, 2, 0, 3, 2, 1 }, { 3, 5, 0, 1, 1, 4, 1, 1, 2, 2, 0, 0, 0, 0, 0, 1, 0, 5, 0, 0 } },   /* IMPLODE: BOOM, the long 808
                                                   * sub (v1.10, the owner's cloud rap references), now and then TAPE, THUD
                                                   * or the 808; rims, snaps and brushes, hand drums, the shaker */
-            { { 3, 2, 0, 1, 0, 2, 0, 2, 1, 1, 8, 0, 0, 0, 0, 0, 0, 2, 0 }, { 3, 1, 2, 0, 0, 1, 1, 0, 2, 0, 9, 1, 0, 0, 0, 3, 0, 0, 0 }, { 1, 1, 0, 1, 1, 3, 2, 5, 0, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0 }, { 5, 1, 1, 0, 1, 4, 2, 0, 1, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0 } },   /* FUTURA:
+            { { 3, 2, 0, 1, 0, 2, 0, 2, 1, 1, 8, 0, 0, 0, 0, 0, 0, 2, 0, 2 }, { 3, 1, 2, 0, 0, 1, 1, 0, 2, 0, 9, 1, 0, 0, 0, 3, 0, 0, 0, 0 }, { 1, 1, 0, 1, 1, 3, 2, 5, 0, 1, 0, 0, 0, 0, 0, 3, 0, 3, 0, 0 }, { 5, 1, 1, 0, 1, 4, 2, 0, 1, 0, 2, 0, 0, 0, 0, 2, 0, 1, 0, 0 } },   /* FUTURA:
                                                   * PUNCH and the 808, BREAK and the clap, bongos and blocks, metal
                                                   * hats and the shaker */
-            { { 0, 1, 0, 2, 0, 2, 2, 0, 0, 2, 10, 0, 0, 0, 0, 0, 0, 0, 0 }, { 1, 2, 0, 1, 1, 0, 0, 0, 2, 0, 2, 10, 0, 0, 0, 2, 0, 0, 0 }, { 3, 5, 0, 1, 3, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0 }, { 4, 0, 2, 0, 2, 3, 3, 0, 1, 0, 5, 0, 0, 0, 0, 1, 0, 0, 0 } },   /* NEURO:
+            { { 0, 1, 0, 2, 0, 2, 2, 0, 0, 2, 10, 0, 0, 0, 0, 0, 0, 0, 0, 3 }, { 1, 2, 0, 1, 1, 0, 0, 0, 2, 0, 2, 10, 0, 0, 0, 2, 0, 2, 0, 0 }, { 3, 5, 0, 1, 3, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 1 }, { 4, 0, 2, 0, 2, 3, 3, 0, 1, 0, 5, 0, 0, 0, 0, 1, 0, 0, 0, 0 } },   /* NEURO:
                                                   * PUNCH, NEURO, FM zaps, metal and bent perc, the ride and metal */
-            { { 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 3, 0, 2, 0, 0, 2, 10, 2, 1 }, { 0, 2, 0, 1, 2, 1, 1, 0, 0, 0, 3, 1, 2, 2, 12, 1, 3, 0, 0 },
-              { 1, 2, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 3, 1, 10, 1, 1, 0, 0 }, { 0, 2, 2, 0, 4, 0, 1, 0, 2, 1, 0, 0, 2, 1, 10, 1, 3, 0, 0 } },   /* SPLICE
+            { { 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 3, 0, 2, 0, 0, 2, 10, 2, 1, 3 }, { 0, 2, 0, 1, 2, 1, 1, 0, 0, 0, 3, 1, 2, 2, 12, 1, 3, 6, 0, 0 },
+              { 1, 2, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 3, 1, 10, 1, 1, 3, 1, 4 }, { 0, 2, 2, 0, 4, 0, 1, 0, 2, 1, 0, 0, 2, 1, 10, 1, 3, 1, 0, 0 } },   /* SPLICE
                                                   * (v1.17): DISTORT first, PUNCH, MICRO, SQUASH, KNOCK; AMEN, BREAK,
                                                   * cracks, GATE, CRUNCH; SHARD, BLIP, FM and bent perc; STATIC, CLICK,
                                                   * digital, chips, PIXEL */
@@ -402,17 +404,21 @@ int groove_ok(const Groove *g)
         const PartP *q = &g->p[p];
         if (q->engine >= NUM_ENGINES || q->tone > 100 || q->weight > 100 || q->entropy > 100) return 0;
         if (q->gen >= NUM_GENS || q->len < MINLEN || q->len > MAXLEN || q->density > 100 || q->rate >= NUM_RATES) return 0;
+        if (q->ogen > NUM_GENRES || q->omapx > 100 || q->omapy > 100 || q->riff > 7) return 0;
         if (q->level > 100 || q->decay > 100 || q->pitch < -24 || q->pitch > 24 || q->pan > 100) return 0;
         if (q->s_room > 100 || q->s_delay > 100 || q->s_pan > 100 || q->s_comp > 100) return 0;
     }
     return 1;
 }
 
+static void deal_riff(Groove *g);
 void groove_roll(Groove *g, uint32_t seed, int all)
 {
     Rng r; rng_seed(&r, seed);
     g->seed = seed;
+    for (int p = 0; p < NPARTS; p++) { PartP *q = &g->p[p]; q->oseed = 0; q->ogen = q->omapx = q->omapy = q->riff = 0; }   /* (all the groove's own) */
     for (int p = 0; p < NPARTS; p++) deal_part(g, p, &r, 0);
+    deal_riff(g);
     deal_fx(g, &r);
     /* Burial's 2-step under IDM's detail first: the map mostly near its 2-STEP corner, the swing a shuffle */
     if (rng_chance(&r, 0.6f)) { g->mapx = (uint8_t)(65 + rng_int(&r, 36)); g->mapy = (uint8_t)rng_int(&r, 36); }
@@ -494,8 +500,51 @@ void groove_roll_motion(Groove *g, uint32_t seed)
     for (int k = 0; k < 4; k++) *v[k] = (uint8_t)(m[k][0] + rng_int(&r, m[k][1] - m[k][0] + 1));
 }
 
+const char *const RIFF_NAME[NUM_RIFFS] = { "OFF", "TIGHT", "WALK", "LEAP" };
+
+/* (v2.0) where part p of g comes from: its own seed, personality and map, or the groove's */
+static void origin_of(const Groove *g, int p, uint32_t *seed, int *gen, int *mx, int *my)
+{
+    const PartP *q = &g->p[p];
+    *seed = part_seed(g, p); *gen = part_genre(g, p); *mx = q->ogen ? q->omapx : g->mapx; *my = q->ogen ? q->omapy : g->mapy;
+}
+static void origin_set(Groove *g, int p, uint32_t seed, int gen, int mx, int my)   /* (nothing kept when it's the groove's own) */
+{
+    PartP *q = &g->p[p];
+    if (seed == g->seed && gen == g->genre && mx == g->mapx && my == g->mapy) { q->oseed = 0; q->ogen = q->omapx = q->omapy = 0; return; }
+    q->oseed = seed; q->ogen = (uint8_t)(gen + 1); q->omapx = (uint8_t)mx; q->omapy = (uint8_t)my;
+}
+void groove_keep_part(Groove *g, const Groove *from, int p)
+{
+    uint32_t sd; int gn, mx, my; origin_of(from, p, &sd, &gn, &mx, &my);
+    g->p[p] = from->p[p]; origin_set(g, p, sd, gn, mx, my);
+}
+void groove_stamp(Groove *g, int was)
+{
+    int now = g->genre;
+    for (int p = 0; p < NPARTS; p++) {
+        uint32_t sd; int gn, mx, my; g->genre = (uint8_t)was; origin_of(g, p, &sd, &gn, &mx, &my);
+        g->genre = (uint8_t)now; origin_set(g, p, sd, gn, mx, my);
+    }
+}
+
+/* (v2.0) RIFF, dealt by REC from the groove's seed (no draw of its own, so everything else a seed deals is as it was):
+ * how often, and which, by personality; only on a perc whose engine has a note */
+static void deal_riff(Groove *g)
+{
+    static const uint8_t P[NUM_GENRES] = { 50, 35, 55, 35, 30, 30, 40 };   /* (in a hundred) */
+    static const uint8_t K[NUM_GENRES][3] = { { 4, 3, 3 }, { 10, 0, 0 }, { 1, 5, 4 }, { 4, 3, 3 }, { 6, 1, 3 }, { 7, 0, 3 }, { 3, 2, 5 } };   /* (TIGHT, WALK, LEAP) */
+    uint32_t h = (g->seed ^ 0x51F15E5Du) * 0x9E3779B1u; h ^= h >> 15; h *= 0x85EBCA77u; h ^= h >> 13;
+    int gn = g->genre < NUM_GENRES ? g->genre : 0, odds = groove_ae(g) ? 70 : P[gn], k = (int)((h >> 8) % 10u);
+    for (int p = 0; p < NPARTS; p++) g->p[p].riff = RF_OFF | RF_TRUE;   /* (every part truly in tune) */
+    PartP *q = &g->p[P_PERC];
+    if ((int)(h % 100u) >= odds || ENGINE_TUNE[q->engine % NUM_ENGINES][0] < 0.5f) return;
+    q->riff = (uint8_t)(RF_TRUE | (k < K[gn][0] ? RF_TIGHT : k < K[gn][0] + K[gn][1] ? RF_WALK : RF_LEAP));
+}
+
 void groove_roll_part(Groove *g, int part, uint32_t seed)
 {
+    g->p[part].oseed = 0; g->p[part].ogen = g->p[part].omapx = g->p[part].omapy = g->p[part].riff = 0;
     Rng r; rng_seed(&r, seed ^ (uint32_t)part * 0x9E3779B9u);
     deal_part(g, part, &r, 0);
 }
@@ -576,8 +625,51 @@ static void floors_no_rolls(Pattern *pt)
     for (int i = 0; i < pt->len; i++) if (pt->s[i].ct == C_RATCHET) { pt->s[i].ct = C_ACCENT; pt->s[i].ca = 30; }
 }
 
+/* (v2.0) the groove as a part with an origin of its own sees it (a LOCKed one): its seed, personality and map in place */
+static const Groove *part_view(const Groove *g, int part, Groove *v)
+{
+    const PartP *q = &g->p[part];
+    if (!q->ogen) return g;
+    *v = *g; v->seed = q->oseed; v->genre = (uint8_t)part_genre(g, part); v->mapx = q->omapx; v->mapy = q->omapy; v->p[part].ogen = 0;
+    return v;
+}
+
+/* (v2.0) the perc's RIFF: a short tune in the scale, three to five notes, played over its hits in order and round again,
+ * starting on the root, every other time round ending somewhere else (a call and its answer). TIGHT: the root, the note
+ * next to it and the fifth; WALK: up and down by a note or two; LEAP: fifths, sevenths and the octave. The notes count
+ * along the scale's five steady ones (riff_degree: never a semitone off the root under the kick), so a new SCALE keeps
+ * the tune. Fixed in the loop, from the seed; a step in reserve takes the note before it. Low: an octave at most */
+int riff_degree(int scale, int i)                 /* (the i-th steady note of a scale, as a degree of it) */
+{
+    static const uint8_t PEN[NUM_SCALES][5] = { { 0, 2, 3, 4, 6 }, { 0, 2, 3, 4, 6 }, { 0, 2, 3, 4, 6 }, { 0, 1, 2, 4, 5 }, { 0, 1, 2, 4, 5 },
+                                                { 0, 1, 2, 3, 4 }, { 0, 1, 2, 3, 4 }, { 0, 1, 2, 4, 5 } };
+    int s = scale >= 0 && scale < NUM_SCALES ? scale : 0; i = clampi(i, 0, 6);
+    return PEN[s][i % 5] + (i / 5) * SCALES[s].n;
+}
+static void riff_write(Pattern *pt, const Groove *g, int part)
+{
+    const PartP *q = &g->p[part]; int kind = RIFF_KIND(q), len = pt->len;
+    if (part != P_PERC || kind == RF_OFF || kind >= NUM_RIFFS) return;
+    Rng r; rng_seed(&r, g->seed ^ (uint32_t)q->salt * 0x27D4EB2Fu ^ (uint32_t)kind * 0x165667B1u);
+    int hits = 0; for (int i = 0; i < len; i++) hits += pt->s[i].lvl >= 90;
+    int m = 3 + rng_int(&r, 3); if (hits > 2 && m > hits) m = hits;
+    int deg[5] = { 0 }, end2, a = 1 + rng_int(&r, 2);
+    for (int i = 1; i < m; i++) {
+        if (kind == RF_TIGHT) { float u = rng_f(&r); deg[i] = i == 1 ? a : u < 0.25f ? 0 : u < 0.6f ? a : 3; }
+        else if (kind == RF_WALK) { static const int8_t ST[6] = { 1, 1, 2, -1, -1, -2 }; int d = deg[i - 1] + ST[rng_int(&r, 6)]; if (d < 0) d = -d; if (d > 5) d = 10 - d; deg[i] = d; }
+        else { static const int8_t LP[5] = { 3, 2, 5, 0, 4 }; do deg[i] = LP[rng_int(&r, 5)]; while (deg[i] == deg[i - 1]); }
+    }
+    do end2 = kind == RF_TIGHT ? (rng_chance(&r, 0.5f) ? 3 : a) : kind == RF_WALK ? rng_int(&r, 5) : 1 + rng_int(&r, 5); while (kind != RF_TIGHT && end2 == deg[m - 1]);
+    int n = 0, last = 0;
+    for (int i = 0; i < len; i++) {
+        if (pt->s[i].lvl >= 90) { int k = n % m; last = k == m - 1 && (n / m & 1) ? end2 : deg[k]; n++; }
+        pt->s[i].pitch = (int8_t)last;
+    }
+}
+
 void pattern_make(Pattern *pt, const Groove *g, int part)
 {
+    Groove own; g = part_view(g, part, &own);
     const PartP *q = &g->p[part];
     Rng r; rng_seed(&r, g->seed ^ (uint32_t)q->salt * 0x85EBCA6Bu ^ (uint32_t)q->gen * 0xC2B2AE35u ^ (uint32_t)q->len * 0x27D4EB2Fu);
     memset(pt, 0, sizeof *pt);
@@ -1052,6 +1144,7 @@ written:
         }
     }
     if (g->genre == GENRE_TECHNO) floors_no_rolls(pt);
+    riff_write(pt, g, part);
     uint32_t n = q->muts > 999u ? 999u : q->muts;
     for (uint32_t i = 0; i < n; i++) pattern_mutate(pt, g, part, i);
 }
@@ -1059,6 +1152,7 @@ written:
 /* EVOLVE past 70: a rewrite, the same i-th every time (so SAVE need keep only how many) */
 void pattern_mutate(Pattern *pt, const Groove *g, int part, uint32_t i)
 {
+    Groove own; g = part_view(g, part, &own);
     const PartP *q = &g->p[part];
     Rng r; rng_seed(&r, (uint32_t)q->salt * 0x9E3779B1u ^ i * 0x85EBCA77u ^ g->seed);
     int len = pt->len;

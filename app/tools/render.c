@@ -72,6 +72,8 @@ static void apply_env(Groove *g)
     g->room = (uint8_t)env_i("ROOM", g->room); g->comp = (uint8_t)env_i("COMP", g->comp);
     g->pan = (uint8_t)env_i("PAN", g->pan);
     { int sc = env_i("SCOMP", -1); if (sc >= 0) for (int q = 0; q < NPARTS; q++) g->p[q].s_comp = (uint8_t)sc; }   /* (every part's COMP send) */
+    for (int p = 0; p < NPARTS; p++) g->p[p].riff |= RF_TRUE;
+    g->p[P_PERC].riff = (uint8_t)(RF_TRUE | env_i("RIFF", RIFF_KIND(&g->p[P_PERC])));   /* (RIFF=0..3: OFF TIGHT WALK LEAP) */
     g->room_t = (uint8_t)env_i("RT", g->room_t); g->comp_t = (uint8_t)env_i("CT", g->comp_t);
     g->delay_t = (uint8_t)env_i("DT", g->delay_t); g->pan_t = (uint8_t)env_i("PT", g->pan_t);
     g->dtime = (uint8_t)env_i("DTIME", g->dtime); g->glitch = (uint8_t)env_i("GLITCH", g->glitch);
@@ -128,6 +130,8 @@ static void dump(void)
         fprintf(stderr, "  %-5s", PART_NAME[p]);
         for (int i = 0; i < pt.len; i++) fprintf(stderr, " %3d%c", pt.s[i].lvl, pt.s[i].ct ? "-rncpgaPA"[pt.s[i].ct] : ' ');
         fprintf(stderr, "\n");
+        if (p == P_PERC) fprintf(stderr, "  KEY %d %s\n", gr.key, SCALES[gr.scale % NUM_SCALES].name);
+        if (p == P_PERC) { fprintf(stderr, "  RIFF %-5s", RIFF_NAME[RIFF_KIND(&gr.p[p])]); for (int i = 0; i < pt.len; i++) if (pt.s[i].lvl >= 90) fprintf(stderr, " %d", pt.s[i].pitch); else fprintf(stderr, " ."); fprintf(stderr, "\n"); }
     }
 }
 
@@ -381,7 +385,8 @@ static void level_table(void)
             for (int k = 0; k < 16; k++) {
                 HitP p; memset(&p, 0, sizeof p);
                 p.engine = (uint8_t)e; p.vel = 1.0f; p.bright = 0.5f; p.decay = 1.0f; p.seed = 31u + (uint32_t)k * 7u; p.gseed = 5u;
-                p.weight = 0.25f * (float)wi; p.entropy = 0.0625f * (float)ei; p.note = engine_part(e) == P_PERC ? 40.0f + (float)(k * 2) : 60.0f;
+                p.weight = 0.25f * (float)wi; p.entropy = 0.0625f * (float)ei; p.note = e == D_THROAT ? 34.0f + 1.5f * (float)k : engine_part(e) == P_PERC ? 40.0f + (float)(k * 2) : 60.0f;   /* (THROAT where it's
+                                                  * played: its mouth's resonances don't follow its note) */
                 hit_start(&h, &p);
                 static float win[4410]; int nw = 0;
                 for (int b = 0; b < (int)(0.1f * SR / BLK) && h.on; b++) { memset(buf, 0, sizeof buf); hit_render(&h, buf, BLK); for (int i = 0; i < BLK && nw < 4410; i++) win[nw++] = buf[i]; }
