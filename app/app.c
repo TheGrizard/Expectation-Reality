@@ -45,7 +45,8 @@ typedef struct {
                                           * settings: Bluetooth off, the size and version unchanged. rep_to: REPEATS (FX six
                                           * times): bit 0 the repeat keys, 0 NO KICK (all but the kick loops, the kick
                                           * playing on), 1 ALL; bit 1 GLITCH, 0 ALL, 1 NO KICK. A spare byte, 0 in older
-                                          * settings: the repeats NO KICK, GLITCH ALL.
+                                          * settings: the repeats NO KICK, GLITCH ALL; bit 2 SKIP (v1.17); bits 3-5 PERSONALITY's
+                                          * PERC RIFF (v2.1, RIFF_SET), 0 DEALT.
                                           * style: SCREEN's STYLE: 0 KNOCKOUT (a hit knocks its square out), 1 TONES (the squares in
                                           * greys, a hit flooding one with its colour, fading back to its grey) */
     uint8_t crush_t, crush_bits, crush_rate, rev_to;   /* (5) FX's PUNCH-INS page: CRUSH TYPE (v6; TAPE MASH's 0-100 in 5), CRUSH BITS (1-12),
@@ -88,6 +89,8 @@ enum { SYNC_INT, SYNC_IN, SYNC_OUT, NSYNC };
 static const char *const SYNC_NAME[NSYNC + 1] = { "INT", "IN", "OUT", "THRU" };   /* (THRU: IN, passing the clock on) */
 #define CLK_IN (set.sync == SYNC_IN)
 #define CLK_OUT (set.sync == SYNC_OUT)
+#define RIFF_SET ((int)(set.rep_to >> 3 & 7u))   /* PERSONALITY's PERC RIFF (v2.1, kept, as FX SENDS is): 0 DEALT, REC's choice; 1-4 OFF,
+                                                  * TIGHT, WALK, LEAP in every groove REC deals */
 #define CLK_THRU (set.sync == SYNC_IN && (set.bt_on >> 2 & 1u))   /* CLOCK THRU: following, and the clock, start, stop and
                                                   * song position passed on to USB and Bluetooth, never back where they
                                                   * came from (a clock on the TRS jack on to After Images, say) */
@@ -156,7 +159,7 @@ static void settings_load(void)
     }
     else n = -1;
     if (set.bt_on > 7u || (set.bt_on & 3u) > 2u) set.bt_on = 0;
-    if (set.rep_to > 7u) set.rep_to = 0;   /* (bit 2, v1.17: SKIP, 0 NO KICK, as older settings have it) */
+    if (set.rep_to > 63u || RIFF_SET > NUM_RIFFS) set.rep_to = 0;   /* (bit 2, v1.17: SKIP, 0 NO KICK, as older settings have it; bits 3-5, v2.1: PERC RIFF, 0 DEALT) */
     if (n < 0 || !settings_ok()) {
         settings_defaults();
         store_ok = plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0;
@@ -407,7 +410,7 @@ static const Knob PAGES[NPAGES][4] = {
                                                   * repeat keys, 1/8 to 1/32, and GLITCH: the whole kit, or all but the kick) */
     { { "LINK", K_PCT, 0, GO(link) }, { "WARP", K_PCT, 0, GO(warp) }, { "FLOW", K_PCT, 0, GO(flow) }, { "CHAOS", K_PCT, 0, GO(chaos) } },
     { { "MOOD", K_PCT, 0, GO(mood) }, { "ACTIVITY", K_PCT, 0, GO(activity) }, { "EVOLVE", K_PCT, 0, GO(evolve) }, { "DRIFT", K_PCT, 0, GO(drift) } },
-    { { "PERSONALITY", K_GENRE, 0, GO(genre) }, { "", K_NONE, 0, 0 }, { "FX SENDS", K_DEALT, 2, SO(sends) }, { "PERC RIFF", K_RIFF, 0, GO(p[P_PERC].riff) } },   /* (SENDS on
+    { { "PERSONALITY", K_GENRE, 0, GO(genre) }, { "", K_NONE, 0, 0 }, { "FX SENDS", K_DEALT, 2, SO(sends) }, { "PERC RIFF", K_RIFF, 2, SO(rep_to) } },   /* (SENDS on
                                                   * the third: PERSONALITY's long name and value need the room beside it) */
     { { "COUNT", K_PEGN, 2, SO(peg_n) }, { "FADE", K_PCT, 2, SO(fade) }, { "BRIGHT", K_PCT, 2, SO(bright) }, { "STYLE", K_STYLE, 2, SO(style) } },
     { { "KEY", K_KEY, 0, GO(key) }, { "SCALE", K_SCALE, 0, GO(scale) }, { "SWING", K_PCT, 0, GO(swing) }, { "TEMPO", K_TEMPO, 0, GO(tempo) } },
@@ -553,7 +556,7 @@ static void knob_text(int pg, int k, char *s)
     case K_LEN: int_text(v, s); break;
     case K_RATE: text_cat(s, RATE_NAME[v % NUM_RATES]); break;
     case K_GENRE: text_cat(s, GENRE_NAME[v % NUM_GENRES]); break;
-    case K_RIFF: text_cat(s, RIFF_NAME[v & 3]); break;
+    case K_RIFF: { unsigned r = (unsigned)v >> 3 & 7u; text_cat(s, r ? RIFF_NAME[(r - 1u) & 3u] : "DEALT"); break; }
     case K_DEALT: text_cat(s, v ? "DEALT" : "DRY"); break;
     case K_BITS: int_text(v, s); text_cat(s, v == 1 ? " BIT" : " BITS"); break;
     case K_CRATE: { int hz = CRUSH_HZ[v % NCRUSH_HZ]; int_text(hz / 1000, s); text_cat(s, " KHZ"); break; }
@@ -614,7 +617,7 @@ static float knob_frac(int pg, int k)
     case K_LEN: return (float)(v - MINLEN) / (float)(MAXLEN - MINLEN);
     case K_RATE: return (float)rate_pos((int)(v % NUM_RATES)) / (NUM_RATES - 1);
     case K_GENRE: return (float)v / (NUM_GENRES - 1);
-    case K_RIFF: return (float)(v & 3) / (NUM_RIFFS - 1);
+    case K_RIFF: return (float)(v >> 3 & 7) / NUM_RIFFS;
     case K_DEALT: return (float)v;
     case K_BITS: return (float)(v - 1) / 11.0f;
     case K_CRATE: return (float)v / (NCRUSH_HZ - 1);
@@ -784,6 +787,9 @@ static int all_locked(void)                      /* (nothing left to deal: say s
     pop("ALL LOCKED", "NOTHING TO DEAL", C_TXT); return 1;
 }
 
+/* PERC RIFF as set in g: the one chosen, or (DEALT) the one REC dealt it */
+static void riff_apply(Groove *g) { g->p[P_PERC].riff = (uint8_t)(RF_TRUE | (unsigned)(RIFF_SET ? RIFF_SET - 1 : groove_riff_dealt(g))); }
+
 static void new_groove(int keep)          /* REC: a new groove (a new key too); held: in the same key. Playing, the tempo as
                                            * it is (yours, live); stopped, the personality's own */
 {
@@ -797,6 +803,7 @@ static void new_groove(int keep)          /* REC: a new groove (a new key too); 
     uint32_t seed = (base->seed * 1664525u + 1013904223u) ^ plat_ms() * 2654435761u ^ plat_ticks24();
     Groove ng = *base;
     groove_roll(&ng, seed, 1);
+    if (RIFF_SET) riff_apply(&ng);               /* (PERC RIFF chosen: in every new groove; a locked perc keeps its own) */
     if (keep || CLK_IN || locks) { ng.key = (uint8_t)key; ng.scale = (uint8_t)scale; }
     ng.tempo = (uint8_t)tempo;
     if (locks) { ng.swing = old.swing; ng.accent = old.accent; ng.breathe = old.breathe; for (int p = 0; p < NPARTS; p++) if (LOCKED(p)) groove_keep_part(&ng, &old, p); }
@@ -872,6 +879,7 @@ static void roll_some(int what)
     }
     Groove ng = *base, d = *base, old = *base;
     groove_roll(&d, seed, 0);
+    if (RIFF_SET) riff_apply(&d);
     if (what == ROLL_SEQ) {
         ng.seed = d.seed; ng.mapx = d.mapx; ng.mapy = d.mapy; ng.swing = d.swing; ng.accent = d.accent; ng.breathe = d.breathe;
         for (int p = 0; p < NPARTS; p++) {
@@ -1016,7 +1024,7 @@ static void select_part(int p)
 static void knob_turn(int k, int d)
 {
     const Knob *kn = knob_of(ui.page, k); uint8_t *p = knob_ptr(ui.page, k); uint8_t was = p ? *p : 0;
-    int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_RIFF ? *p & 3 : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : kn->kind == K_SYNC && CLK_THRU ? NSYNC : kn->kind == K_REPTO ? *p & 1 : kn->kind == K_GLTO ? *p >> 1 & 1 : kn->kind == K_SKTO ? *p >> 2 & 1 : *p, lo = 0, hi = 100, step = 2, wrap = 0;
+    int v = kn->kind == K_PITCH ? (int8_t)*p : kn->kind == K_RIFF ? *p >> 3 & 7 : kn->kind == K_REC ? *p & 1 : kn->kind == K_ROUTE ? *p >> 1 & 1 : kn->kind == K_RATE ? rate_pos(*p % NUM_RATES) : kn->kind == K_ENGINE ? eng_pos(*p % NUM_ENGINES) : kn->kind == K_SYNC && CLK_THRU ? NSYNC : kn->kind == K_REPTO ? *p & 1 : kn->kind == K_GLTO ? *p >> 1 & 1 : kn->kind == K_SKTO ? *p >> 2 & 1 : *p, lo = 0, hi = 100, step = 2, wrap = 0;
     if (kn->kind == K_NONE) return;
     if (kn->kind >= K_BT) {                      /* (Bluetooth: BT MIDI, kept; DEVICE the one found to connect to;
                                                   * CONNECT it, or let it go) */
@@ -1047,7 +1055,7 @@ static void knob_turn(int k, int d)
     case K_LEN: lo = MINLEN; hi = MAXLEN; step = 1; break;
     case K_RATE: hi = NUM_RATES - 1; step = 1; break;
     case K_GENRE: hi = NUM_GENRES - 1; step = 1; break;
-    case K_RIFF: hi = NUM_RIFFS - 1; step = 1; break;
+    case K_RIFF: hi = NUM_RIFFS; step = 1; break;
     case K_DEALT: hi = 1; step = 1; break;
     case K_BITS: lo = 1; hi = 12; step = 1; break;
     case K_CRATE: hi = NCRUSH_HZ - 1; step = 1; break;
@@ -1075,10 +1083,17 @@ static void knob_turn(int k, int d)
     if (kn->kind == K_PITCH) *(int8_t *)p = (int8_t)v;
     else if (kn->kind == K_REC) *p = (uint8_t)((*p & 2u) | (unsigned)v);          /* (CONTROL and OUTPUT share a byte) */
     else if (kn->kind == K_ROUTE) *p = (uint8_t)((*p & 1u) | (unsigned)v << 1);
-    else if (kn->kind == K_REPTO) *p = (uint8_t)((*p & 6u) | (unsigned)v);          /* (REPEATS, GLITCH and SKIP share a byte) */
-    else if (kn->kind == K_GLTO) *p = (uint8_t)((*p & 5u) | (unsigned)v << 1);
-    else if (kn->kind == K_SKTO) *p = (uint8_t)((*p & 3u) | (unsigned)v << 2);
-    else if (kn->kind == K_RIFF) *p = (uint8_t)(RF_TRUE | (unsigned)v);          /* (turned: truly in tune, as new grooves are) */
+    else if (kn->kind == K_REPTO) *p = (uint8_t)((*p & ~1u) | (unsigned)v);         /* (REPEATS, GLITCH, SKIP and PERC RIFF share a byte) */
+    else if (kn->kind == K_GLTO) *p = (uint8_t)((*p & ~2u) | (unsigned)v << 1);
+    else if (kn->kind == K_SKTO) *p = (uint8_t)((*p & ~4u) | (unsigned)v << 2);
+    else if (kn->kind == K_RIFF) {               /* (kept for REC; and in the groove playing at once, and one waiting: truly in
+                                                  * tune, as new grooves are; DEALT: what REC dealt that groove) */
+        if ((int)(*p >> 3 & 7u) != v) {
+            *p = (uint8_t)((*p & 7u) | (unsigned)v << 3);
+            riff_apply(&set.cur); if (eng.pend_on) riff_apply(&eng.pend);
+            changed();
+        }
+    }
     else if (kn->kind == K_RATE) *p = RATE_ORD[v];
     else if (kn->kind == K_ENGINE) *p = ENG_ORD[v];
     else if (kn->kind == K_SYNC) {               /* THRU: IN, with bt_on's bit 2 */
@@ -1919,7 +1934,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "crush_bits")) *got = set.crush_bits;
     else if (!strcmp(what, "crush_rate")) *got = set.crush_rate;
     else if (!strcmp(what, "rev_to")) *got = set.rev_to;
-    else if (!strcmp(what, "rep_to")) *got = set.rep_to;
+    else if (!strcmp(what, "rep_to")) *got = set.rep_to & 7;
+    else if (!strcmp(what, "riff_set")) *got = RIFF_SET;
     else if (!strcmp(what, "rollmask")) *got = ui.roll_mask;
     else if (!strcmp(what, "glitch_nk")) *got = eng.glitch_nk;
     else if (!strncmp(what, "lock", 4) && what[4] >= '0' && what[4] <= '3') *got = (int)LOCKED(what[4] - '0');

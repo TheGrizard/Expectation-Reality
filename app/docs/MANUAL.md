@@ -571,13 +571,19 @@ next to dry, the grains and clicks echoing short), all under 50;
 BRAINDANCE, FUTURA and NEURO keep the reverb light. The kick is never sent to the reverb, delay or pan; DEALT gives it some compressor (most in
 FLOORS, IMPLODE, FUTURA and NEURO). Starts on DRY.
 
-**PERC RIFF** (the fourth knob, v2.0): the perc plays a short tune instead of mostly one note. **OFF**; **TIGHT**, the root,
+**PERC RIFF** (the fourth knob, v2.0): the perc plays a short tune instead of mostly one note. **DEALT**, REC chooses (as it starts); **OFF**, never; **TIGHT**, the root,
 a note close above it and the fifth; **WALK**, up and down a note or two at a time; **LEAP**, wide jumps, up to the octave. Three to five notes, played over the perc's hits in order and round again, every other time ending
 somewhere else, like a question and its answer. Because the perc usually runs on an odd length, the tune turns against
 the bar. The notes are the scale's five steady ones (the root, third, fourth, fifth and seventh in a minor scale), so a riff
 never rubs a semitone against the kick, and a new KEY or SCALE takes the tune with it. It's fixed in the loop: the same every
-time round. REC deals one in some grooves (most in BRAINDANCE's Autechre grooves and CLOUDS, least in FUTURA and NEURO),
-only on engines with a note; turn the knob to add, change or drop one at once.
+time round. On DEALT, REC deals one in some grooves (most in BRAINDANCE's Autechre grooves and CLOUDS, least in FUTURA and
+NEURO), only on engines with a note.
+
+Turning the knob changes the groove playing at once, and it stays where you leave it (v2.1): on WALK, every new groove
+walks; on OFF, none has a tune; back on DEALT, the groove goes back to what REC dealt it and REC chooses again. It's kept
+when you switch off. A saved groove, and a locked perc, keep the riff they have, whatever the knob says, until you turn
+it. FOLEY, BENT and SHARD have no note, so when REC deals one of those the tune can't be heard; choose another ENGINE and
+it's there.
 
 **Turning PERSONALITY leaves the groove playing alone**: it only says what REC deals next. The groove you're hearing goes
 on by its own personality's rules (its patterns, its lengths, its tuning).

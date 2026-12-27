@@ -1,0 +1,267 @@
+# SPDX-License-Identifier: MPL-2.0
+# PERC RIFF (PERSONALITY's fourth knob, v2.1): kept, as FX SENDS is: the one chosen in every groove REC deals, through SEQ, SEL
+# and FX held + REC and a power cycle; a locked perc and a saved groove keep their own; DEALT gives the choice back to REC
+wait 3000
+tap GLO
+wait 50
+tap GLO
+wait 100
+expect riff_set 0
+shot riff_dealt.png
+# WALK: at once, then in every new groove
+turn K4 3
+wait 100
+expect riff_set 3
+expect riff 2
+shot riff_walk.png
+tap REC
+wait 60
+expect riff_set 3
+wait 7000
+expect pend 0
+expect riff 2
+tap REC
+wait 60
+expect riff_set 3
+wait 7000
+expect pend 0
+expect riff 2
+tap REC
+wait 60
+expect riff_set 3
+wait 7000
+expect pend 0
+expect riff 2
+tap REC
+wait 60
+expect riff_set 3
+wait 7000
+expect pend 0
+expect riff 2
+tap REC
+wait 60
+expect riff_set 3
+wait 7000
+expect pend 0
+expect riff 2
+tap REC
+wait 60
+expect riff_set 3
+wait 7000
+expect pend 0
+expect riff 2
+tap REC
+wait 60
+expect riff_set 3
+wait 7000
+expect pend 0
+expect riff 2
+tap REC
+wait 60
+expect riff_set 3
+wait 7000
+expect pend 0
+expect riff 2
+tap REC
+wait 60
+expect riff_set 3
+wait 7000
+expect pend 0
+expect riff 2
+tap REC
+wait 60
+expect riff_set 3
+wait 7000
+expect pend 0
+expect riff 2
+# another personality, and one side of the groove
+turn K1 1
+wait 60
+expect riff 2
+tap REC
+wait 7000
+expect riff 2
+turn K1 1
+wait 60
+expect riff 2
+tap REC
+wait 7000
+expect riff 2
+turn K1 1
+wait 60
+expect riff 2
+tap REC
+wait 7000
+expect riff 2
+turn K1 1
+wait 60
+expect riff 2
+tap REC
+wait 7000
+expect riff 2
+turn K1 1
+wait 60
+expect riff 2
+tap REC
+wait 7000
+expect riff 2
+turn K1 1
+wait 60
+expect riff 2
+tap REC
+wait 7000
+expect riff 2
+press SEQ
+wait 50
+tap REC
+wait 50
+release SEQ
+wait 7000
+expect riff 2
+expect riff_set 3
+press SEL
+wait 50
+tap REC
+wait 50
+release SEL
+wait 7000
+expect riff 2
+expect riff_set 3
+press FX
+wait 50
+tap REC
+wait 50
+release FX
+wait 7000
+expect riff 2
+expect riff_set 3
+# turned while a groove waits for the loop's end: in that one too
+tap HOME
+wait 50
+tap GLO
+wait 50
+tap GLO
+wait 50
+expect page 12
+tap REC
+wait 60
+turn K4 1
+wait 60
+expect riff_set 4
+expect riff 3
+wait 7000
+expect pend 0
+expect riff 3
+# saved with LEAP, then OFF: every new groove OFF; the saved one as it was, REC after it OFF still
+tap SAVE
+wait 500
+expect nsaved 1
+tap HOME
+wait 50
+tap GLO
+wait 50
+tap GLO
+wait 50
+expect page 12
+turn K4 -3
+wait 60
+expect riff_set 1
+expect riff 0
+tap REC
+wait 7000
+expect riff 0
+tap REC
+wait 7000
+expect riff 0
+tap REC
+wait 7000
+expect riff 0
+tap REC
+wait 7000
+expect riff 0
+tap REC
+wait 7000
+expect riff 0
+tap REC
+wait 7000
+expect riff 0
+turn ALGO 1
+wait 7000
+expect riff 3
+expect riff_set 1
+tap REC
+wait 7000
+expect riff 0
+# REPEATS, GLITCH and SKIP share its byte: neither moves the other
+tap HOME
+wait 50
+tap FX
+wait 50
+tap FX
+wait 50
+tap FX
+wait 50
+tap FX
+wait 50
+tap FX
+wait 50
+tap FX
+wait 50
+wait 50
+turn K1 1
+turn K2 1
+turn K3 1
+wait 50
+expect rep_to 7
+expect riff_set 1
+turn K1 -1
+turn K2 -1
+turn K3 -1
+wait 50
+expect rep_to 0
+expect riff_set 1
+# the perc locked: its own riff, whatever the knob says; unlocked, the knob's again
+tap HOME
+wait 50
+tap GLO
+wait 50
+tap GLO
+wait 50
+expect page 12
+turn K4 2
+wait 60
+expect riff 2
+press HOME
+wait 50
+key w6 down 100
+wait 60
+key w6 up
+release HOME
+wait 100
+expect lock2 1
+tap REC
+wait 7000
+expect riff 2
+press HOME
+wait 50
+key w6 down 100
+wait 60
+key w6 up
+release HOME
+wait 100
+expect lock2 0
+# kept through a power cycle
+tap PLAY
+wait 9500
+power
+wait 3500
+expect riff_set 3
+tap REC
+wait 7000
+expect riff 2
+tap REC
+wait 7000
+expect riff 2
+tap REC
+wait 7000
+expect riff 2

@@ -111,6 +111,7 @@ typedef struct {
 typedef struct { Step s[MAXLEN]; uint8_t len, rate; uint16_t reg; } Pattern;
 
 int riff_degree(int scale, int i);
+int groove_riff_dealt(const Groove *g);           /* (the perc's RIFF as REC dealt it: PERC RIFF at DEALT) */
 void pattern_make(Pattern *pt, const Groove *g, int part);   /* from the groove (its mutations replayed) */
 void pattern_mutate(Pattern *pt, const Groove *g, int part, uint32_t i);   /* the i-th rewrite (the same every time) */
 

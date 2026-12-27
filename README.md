@@ -30,7 +30,7 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
 - **In key.** KEY and SCALE tune the whole kit: the kick deep on the root or fifth, the snare and tonal hats on the
   scale, the perc playing its notes, every engine's true note worked out; each part's PITCH tweaks it from there and
   shows the note. PERC RIFF gives the perc a short tune (TIGHT, WALK or LEAP) on the scale's steady notes, turning
-  against the bar on its own length.
+  against the bar on its own length: REC's choice, or yours in every groove.
 - **Lock what you love.** HOME held + the fifth to eighth white keys lock a part: REC deals everything else anew round it.
 - **Polymeters.** The kick and snare hold the bar; the perc and hats loop on odd lengths (5, 7, 11, 13 ...), drifting
   against it and meeting again.

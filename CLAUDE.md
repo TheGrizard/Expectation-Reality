@@ -145,7 +145,9 @@ Generative at its core, with macros across the main features, as After Images ha
     PERSONALITY is turned, so the groove playing keeps its own rules). app/tests/lock.txt (expect lock_ok, lock_new).
   - PERC RIFF (PERSONALITY's K4; PartP.riff bits 0-1 OFF, TIGHT, WALK, LEAP): riff_write, from the seed, 3-5 notes over the perc's hits,
     every other time another end; riff_degree: five steady notes a scale, never a semitone off the kick's; root G2 at the
-    lowest (PITCH takes it down). Dealt BRAINDANCE 50%, Autechre 70, FLOORS 35, CLOUDS 55, IMPLODE 35, FUTURA 30, NEURO 30, SPLICE 40.
+    lowest (PITCH takes it down). v2.1 (the owner: "I thought it would be sticky"): the knob a setting, kept as FX SENDS is
+    (RIFF_SET, rep_to's bits 3-5: 0 DEALT, REC's choice, the default; else 1 + the kind, put in every groove REC deals and at once
+    in the one playing, riff_apply; a locked perc and a saved groove keep theirs; app/tests/riff.txt). Dealt BRAINDANCE 50%, Autechre 70, FLOORS 35, CLOUDS 55, IMPLODE 35, FUTURA 30, NEURO 30, SPLICE 40.
   - In scale (the owner, of the first demos: "It needs to be in scale"): PartP.riff's RF_TRUE, every part of a groove dealt since
     v2.0 (0 in older saves: they play sample-identical to v1.19): engine.c true_note, each engine's own note exactly from drums.c's
     formula ((a + b bright)(c - d WEIGHT) Hz) in place of ENGINE_TUNE's straight line (up to most of a semitone off: DEEP, DUB,

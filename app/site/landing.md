@@ -31,7 +31,7 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
   and short.
 - **Punch-ins on the keys:** filters, kill kick, a fill key, glitch, repeats held to the grid, pitch up and down, swap (four random engines, ENTROPY thrown every hit), reverse (the whole kit or one part), skip (a skipping CD), scramble (the bar rearranged), crush in five types (bits, step, error, fold, ring); on the beat, with a beat light to time them by; crush and reverse tuned on their own page; the repeats, glitch and skip with or without the kick.
 - **Lock what you love:** hold HOME and the next four white keys lock a part: REC deals everything else anew round it.
-- **Riffs:** PERC RIFF gives the perc a short tune in the scale, turning against the bar on its own length.
+- **Riffs:** PERC RIFF gives the perc a short tune in the scale, turning against the bar on its own length: REC's choice, or yours in every groove.
 - **Mutes:** hold HOME and the bottom four white keys mute and unmute the four parts.
 - **Randomisers on the black keys:** every hit of a part thrown somewhere new while you hold one.
 - **A kit bus:** a kick-sidechained tape compressor, a room that gates, reverses and freezes, a glitch delay, pans.

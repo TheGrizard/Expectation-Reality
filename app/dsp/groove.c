@@ -412,6 +412,7 @@ int groove_ok(const Groove *g)
 }
 
 static void deal_riff(Groove *g);
+static const Groove *part_view(const Groove *g, int part, Groove *v);
 void groove_roll(Groove *g, uint32_t seed, int all)
 {
     Rng r; rng_seed(&r, seed);
@@ -530,16 +531,20 @@ void groove_stamp(Groove *g, int was)
 
 /* (v2.0) RIFF, dealt by REC from the groove's seed (no draw of its own, so everything else a seed deals is as it was):
  * how often, and which, by personality; only on a perc whose engine has a note */
-static void deal_riff(Groove *g)
+int groove_riff_dealt(const Groove *g)           /* (the RF_ kind REC dealt g's perc: from where the part comes from) */
 {
     static const uint8_t P[NUM_GENRES] = { 50, 35, 55, 35, 30, 30, 40 };   /* (in a hundred) */
     static const uint8_t K[NUM_GENRES][3] = { { 4, 3, 3 }, { 10, 0, 0 }, { 1, 5, 4 }, { 4, 3, 3 }, { 6, 1, 3 }, { 7, 0, 3 }, { 3, 2, 5 } };   /* (TIGHT, WALK, LEAP) */
+    Groove own; g = part_view(g, P_PERC, &own);
     uint32_t h = (g->seed ^ 0x51F15E5Du) * 0x9E3779B1u; h ^= h >> 15; h *= 0x85EBCA77u; h ^= h >> 13;
     int gn = g->genre < NUM_GENRES ? g->genre : 0, odds = groove_ae(g) ? 70 : P[gn], k = (int)((h >> 8) % 10u);
+    if ((int)(h % 100u) >= odds || ENGINE_TUNE[g->p[P_PERC].engine % NUM_ENGINES][0] < 0.5f) return RF_OFF;
+    return k < K[gn][0] ? RF_TIGHT : k < K[gn][0] + K[gn][1] ? RF_WALK : RF_LEAP;
+}
+static void deal_riff(Groove *g)
+{
     for (int p = 0; p < NPARTS; p++) g->p[p].riff = RF_OFF | RF_TRUE;   /* (every part truly in tune) */
-    PartP *q = &g->p[P_PERC];
-    if ((int)(h % 100u) >= odds || ENGINE_TUNE[q->engine % NUM_ENGINES][0] < 0.5f) return;
-    q->riff = (uint8_t)(RF_TRUE | (k < K[gn][0] ? RF_TIGHT : k < K[gn][0] + K[gn][1] ? RF_WALK : RF_LEAP));
+    g->p[P_PERC].riff |= (uint8_t)groove_riff_dealt(g);
 }
 
 void groove_roll_part(Groove *g, int part, uint32_t seed)
