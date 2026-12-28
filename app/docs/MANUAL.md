@@ -210,18 +210,18 @@ Hold **HOME** and turn K1 to K4 (they're also on GLO's first page):
   DRIFT adds its own send, and grows the room and the echoes itself.
   Which part it reaches, as it turns: its first quarter the hats alone, then the perc, then the snare, the last
   quarter the kick too. It grows stronger as it turns, gentle at first; at 100, a full track. Each personality has its
-  own appetite for breakdowns (most in NEURO, the longest too, few in BRAINDANCE), from the owner's reference tracks.
-  BRAINDANCE's Autechre grooves arrange themselves as Autechre's *Untilted* does: long stretches (16 and 32 bars) that
+  own appetite for breakdowns (most in NEURO, the longest too, few in BRAINDANCE).
+  BRAINDANCE's mechanised grooves (section 12) arrange themselves their own way: long stretches (16 and 32 bars) that
   morph rather than drop, every stretch its own variation; the hats and perc busier through a long stretch, creeping
   up; now and then the perc or the hats regroup into threes for a section (sixteenth triplets against the kick's
-  sixteenths, the pulse lurching half as fast again, or eighth triplets, three quarters), the 3:2 and 3:4 shifts of
-  those tracks; seldom a build; a breakdown is a dissolve (the kick out, the hats and perc rolling and crumbling); the
+  sixteenths, the pulse lurching half as fast again, or eighth triplets, three quarters): 3:2 and 3:4
+  shifts; seldom a build; a breakdown is a dissolve (the kick out, the hats and perc rolling and crumbling); the
   marks every 8 bars, no reverb washes, half the reverb.
   DRIFT also plays three effects of its own at its turns, ones no longer on the keys: a reversed **SWELL** landing on
   the downbeat as a section turns into a drop (always), or out of a breakdown or a build (2 in 3), from DRIFT 25; a
   **CRUSH** riser through a build's last two bars, from clean down to 3 bits, from DRIFT 50; a **FREEZE** catching the
   moment a breakdown begins and holding it as a wash through its first two bars, from DRIFT 50 (not in BRAINDANCE's
-  Autechre grooves: they stay dry). They never play over your own punch-ins: hold a key and yours plays instead.
+  mechanised grooves: they stay dry). They never play over your own punch-ins: hold a key and yours plays instead.
   A new groove starts its arrangement from the top. Through a breakdown and the bar before a drop the mix's leveller
   holds still, so the breakdown stays quieter and the drop doesn't land hot.
 
@@ -323,7 +323,7 @@ drops to a kick's depth (STRING only to about 86 Hz, made duller there). REC dea
 | KICK | DUB | the dub-techno kick: higher (C#2 to D#2), warm, a soft attack and a slower, wobbling drop, its body sagging | warmer, a thud |
 | KICK | SQUASH | squashed: driven hard and compressed, a short plateau then a quick fall, mids in its knock | dirtier |
 | HATS | PIXEL | digital pips: a square wave's few milliseconds, high and aliased | the pip repeating like a stuck buffer, a step up or down each time, then roughened and crushed |
-| SNARE | CRUNCH | a crunched machine snare: a slap of a body near 200 Hz and mid noise, driven and a little decimated (from Autechre's Untilted) | harder driven, coarser, crushed to a few levels |
+| SNARE | CRUNCH | a crunched machine snare: a slap of a body near 200 Hz and mid noise, driven and a little decimated | harder driven, coarser, crushed to a few levels |
 | PERC | CLONK | a tuned metal-and-wood clonk: two out-of-tune partials struck, a quick fall, a click | from wood to ring-modulated metal, then crushed |
 | HATS | TICK | dark tonal ticks in the upper mids, each hit its own pitch, so a run of them plays a little sequence | roughened, then crushed |
 | KICK | DISTORT | a clipped, gabber-edged kick, still deep and in key: a sine dropping fast, driven hard (SPLICE's) | harder driven, a crackle on its attack |
@@ -333,10 +333,10 @@ drops to a kick's depth (STRING only to about 86 Hz, made duller there). REC dea
 | PERC | SHARD | a burst of tiny grains, each its own pitch, scattered over a few tens of milliseconds: microsound (SPLICE's) | denser, noisier, crushed |
 | PERC | LOG | an electro tom: a sine falling fast, a little second harmonic | a sharper stick, then a metallic edge |
 | HATS | STATIC | crackle: vinyl ticks and digital-error hiss in short bursts (SPLICE's) | denser, harsher |
-| KICK | RUBBER | a rubbery, tonal kick: its pitch falling fast just past its note and bouncing back onto it, a soft twang (from Autechre's *LP5*) | the bounce deeper, a rubbery FM twang |
-| SNARE | FRAG | a fragmented snare: its first moments in three to seven shards of noise and body, gaps between, then a short tail (*LP5*'s) | more shards, spread wider, crushed |
-| PERC | COIL | a struck coil: a tone chirping down fast onto its note, an out-of-tune partial, a spring's wobble dying away (*LP5*'s) | the wobble deeper and faster, ring-modulated |
-| HATS | TIN | a dark, tinny tick: noise through a short ringing comb in the upper mids, each hit its own pitch, very short (*LP5*'s) | ringing harder, then crushed |
+| KICK | RUBBER | a rubbery, tonal kick: its pitch falling fast just past its note and bouncing back onto it, a soft twang | the bounce deeper, a rubbery FM twang |
+| SNARE | FRAG | a fragmented snare: its first moments in three to seven shards of noise and body, gaps between, then a short tail | more shards, spread wider, crushed |
+| PERC | COIL | a struck coil: a tone chirping down fast onto its note, an out-of-tune partial, a spring's wobble dying away | the wobble deeper and faster, ring-modulated |
+| HATS | TIN | a dark, tinny tick: noise through a short ringing comb in the upper mids, each hit its own pitch, very short | ringing harder, then crushed |
 | HATS | SIZZLE | an open hat choked short: six metallic squares, a long sizzle cut off at its end | brighter, ring-modulated |
 | KICK | TORN | a torn speaker cone: a deep sine that rips and rattles when it swings too far | tears sooner, rattles harder |
 | SNARE | MODEM | a data burst: a short body under two tones switching like a modem's, cut off dead | faster, wider data |
@@ -420,8 +420,8 @@ back within an eighth of a second), so the kick always cuts through the tails.
   each part's COMP send how much of it goes in; all of them pump under the kick. REC deals CLEAN and TAPE SMASH only:
   the distortions are yours to choose.
 
-**FX a fourth time: DELAY**: FEEDBACK, GLITCH (how often the time jumps to another, every sixteenth: Autechre's
-stutter).
+**FX a fourth time: DELAY**: FEEDBACK, GLITCH (how often the time jumps to another, every sixteenth: a
+glitchy stutter).
 
 **FX a fifth time: PUNCH-INS**, the white keys' effects tuned (kept with your settings: REC leaves them):
 - **CRUSH TYPE** (v1.17, in TAPE MASH's old place): what CRUSH does.
@@ -472,21 +472,19 @@ at full, or USB AUDIO's GAIN at 100, is unity.
 ![PERSONALITY](img/genre.png)
 
 **GLO twice: PERSONALITY**: what REC deals: BRAINDANCE, FLOORS, CLOUDS, IMPLODE, FUTURA, NEURO or SPLICE. **BRAINDANCE** (IDM, 150 BPM)
-deals, in about two grooves of five, its **Autechre** family, modelled on Autechre's *Untilted*: a mechanised kick and
-snare groove. The snare is locked on two and four (the second bar's last one now and then a sixteenth off); the kick
+deals, in about two grooves of five, its **mechanised** family: a kick and snare groove that runs like a machine. The snare is locked on two and four (the second bar's last one now and then a sixteenth off); the kick
 pounds on every start of its groups of threes, twos and fives (3-3-2, 5-3, 3-3-3-3-4 ...), the same groups both bars,
-never on the snare, so the two trade like a machine. Velocities are machine-even and the timing dead straight. The perc
-and hats loop on Untilted's long odd cycles (9, 11, 13, 15 sixteenths). Rolls are written into the loop, about one a bar across the kit, as in those tracks: a handful
+never on the snare, so the two trade blow for blow. Velocities are machine-even and the timing dead straight. The perc
+and hats loop on long odd cycles (9, 11, 13, 15 sixteenths). Rolls are written into the loop, about one a bar across the kit: a handful
 of hits over two or three sixteenths, even, speeding up, or slowing like a bouncing ball (the snare's on its ghosts,
 played at every ACTIVITY; the perc's and hats' on their loops). Its own machines first: CRUNCH snares, CLONK perc and
 TICK hats, tonal and dark, with PUNCH, MICRO and SQUASH kicks; the reverb dry. With DRIFT up it arranges itself
-Untilted's way (section 5). Half of these Autechre grooves (v1.17) are modelled instead on *LP5* (*Acroyear2* to
-*Drane2*): the grid locked tighter still, one or two **flams** a loop (a grace note just before a hit, a double just
+its own way (section 5). Half of these mechanised grooves (v1.17) are a second kind: the grid locked tighter still, one or two **flams** a loop (a grace note just before a hit, a double just
 after, or a drag of two graces) on the snare's ghosts, the perc and the hats, rolls fewer and speeding up more often
 than slowing, the perc and hats on cycles of 7, 9, 12, 14 and 24, and in about a third of them the kick and snare in
-two bars of **7/8** (as *777*: the kick on its threes and fours, the snare on the second beat and the second group's
-second sixteenth). Their machines: RUBBER kicks, FRAG snares, COIL perc and TIN hats. *LP5*'s tempos run slower
-(about 80 to 127): turn TEMPO down to hear them so. The other three grooves fuse NEURO,
+two bars of **7/8** (the kick on its threes and fours, the snare on the second beat and the second group's
+second sixteenth). Their machines: RUBBER kicks, FRAG snares, COIL perc and TIN hats. They suit slower
+tempos too: turn TEMPO down to about 80 to 127 to hear them that way. The other three grooves fuse NEURO,
 IMPLODE and FUTURA into surgical, punchy drums with microsound glitches. The kick and snare are written over two bars in
 one of three families: half-time (IMPLODE's boom-bap at half speed, the snare on the third beat; about two grooves of
 five), NEURO's two-step, or FUTURA's breakbeat, with ghosts and extra kicks that ACTIVITY brings in. The perc plays on
@@ -542,8 +540,7 @@ the same twice running (a rising snare roll, a break's stutter, a stuttered last
 roll, loud and ghost hits alternating, the kick calling and the snare answering, sparse and heavy), each a little
 different in its velocities.
 
-**SPLICE** (v1.17; breakcore and clicks'n'cuts IDM at its peak: Venetian Snares, Bogdan Raczynski, Richard Devine,
-Kid606) deals a break chopped: one of four breakbeat bar-pairs cut into eighths and put back in a new order (each eighth
+**SPLICE** (v1.17; breakcore and clicks'n'cuts IDM at its peak) deals a break chopped: one of four breakbeat bar-pairs cut into eighths and put back in a new order (each eighth
 its own or one from anywhere in the two bars, now and then the one before twice, the downbeat kept), the kick and snare
 from the same edit, dense with ghosts. In three grooves of five a snare rush ends the loop, a roll of six to eight
 speeding up over the last beat; now and then a ghost skips three or four times. One groove in five is two bars of 7/8
@@ -554,13 +551,13 @@ often gated, the compressor smashing; MOTION's CHAOS a little higher. With DRIFT
 bars in two of three, short builds and breakdowns), and a phrase's last beat, and a build's last bar, can be a snare
 rush.
 
-v1.17, from the owner's Richard Devine tracks: every SPLICE sound is very short and staccato (the snare, perc and hats
+Every SPLICE sound is very short and staccato (the snare, perc and hats
 about a third as long as other personalities', the kick about half, still punchy). The perc and hats loop on 6, 9, 12,
 15 and the straight 16, 24 and 32, thinner, with space: each takes a rest of three to six sixteenths in its loop (its
 own, so the kit isn't cut; the hits there wait for ACTIVITY's top). Flurries (rolls of five to eight) are written in,
 mostly on the hats in long loops and on a snare ghost in half the grooves; the perc plays fewer in 32nds, the hats in a
 quarter of grooves. Half the grooves are **elastic**: a third of the perc's and hats' hits and a quarter of the snare's
-ghosts land a third or two thirds of a sixteenth off the grid, as about half of those tracks do; the kick and the
+ghosts land a third or two thirds of a sixteenth off the grid; the kick and the
 backbeat stay locked.
 
 **FX SENDS** (the third knob): **DRY**, every part dealt dry, the reverb, delay, pan and compressor yours to add (and
@@ -576,7 +573,7 @@ a note close above it and the fifth; **WALK**, up and down a note or two at a ti
 somewhere else, like a question and its answer. Because the perc usually runs on an odd length, the tune turns against
 the bar. The notes are the scale's five steady ones (the root, third, fourth, fifth and seventh in a minor scale), so a riff
 never rubs a semitone against the kick, and a new KEY or SCALE takes the tune with it. It's fixed in the loop: the same every
-time round. On DEALT, REC deals one in some grooves (most in BRAINDANCE's Autechre grooves and CLOUDS, least in FUTURA and
+time round. On DEALT, REC deals one in some grooves (most in BRAINDANCE's mechanised grooves and CLOUDS, least in FUTURA and
 NEURO), only on engines with a note.
 
 Turning the knob changes the groove playing at once, and it stays where you leave it (v2.1): on WALK, every new groove
