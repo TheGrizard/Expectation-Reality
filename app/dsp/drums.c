@@ -70,7 +70,7 @@ const float ENGINE_TUNE[NUM_ENGINES][4] = {
     { 1, 4.12f, -4.03f, 0.00f },   /* LOG */
     { 0, 0.00f, 0.00f, 0.00f },   /* STATIC (no note) */
     { 0, 0.00f, 0.00f, 0.00f },   /* SIZZLE (metal: no note) */
-    { 1, -18.92f, -4.64f, 6.75f },   /* RUBBER (v1.17, LP5's) */
+    { 1, -18.92f, -4.64f, 6.75f },   /* RUBBER (v1.17) */
     { 1, -1.88f, -2.58f, 3.13f },   /* FRAG */
     { 1, 2.48f, -4.22f, 0.00f },   /* COIL */
     { 0, 0.00f, 0.00f, 0.00f },   /* TIN (each hit its own pitch: no note) */
@@ -105,7 +105,7 @@ static const float GAIN[NUM_ENGINES] = { 0.42f, 2.7f, 0.7f, 0.96f, 0.85f, 2.3f, 
                                          0.349f, 0.747f, 0.434f,   /* (v1.16: CRUNCH, CLONK, TICK, render calibrate) */
                                          0.490f, 0.665f, 0.324f, 0.432f, 1.473f, 0.445f, 1.503f, 0.775f,
                                          0.631f, 0.708f, 0.414f, 1.832f, 0.623f, 0.367f, 4.784f, 0.508f, 0.450f, 0.579f };   /* (v2.0's last six: render calibrate's, MARBLE's taps
-                                                  * 2 dB under it: all peak) */   /* (v1.17, LP5's: RUBBER, FRAG, COIL, TIN, render
+                                                  * 2 dB under it: all peak) */   /* (v1.17: RUBBER, FRAG, COIL, TIN, render
                                                   * calibrate) */   /* (v1.17: DISTORT ...
                                                   * SIZZLE, render calibrate) */   /* (the twenty newer: render calibrate,
                                                   * each to its part's median; BRUSH and SHAKER, which swell, by their peak) */
@@ -363,9 +363,9 @@ static void __attribute__((noinline)) start_new(Hit *h, const HitP *p, Rng r, in
         h->hk = e > 0.75f ? clampf(1.0f - (e - 0.75f) * 2.8f, 0.2f, 1.0f) : 0.0f;   /* (decimated) */
         svf_set(&h->f2, px ? clampf(1800.0f * pit, 400.0f, 6000.0f) : clampf(hz * 0.5f, 25.0f, 400.0f), 0.7f);
         break; }
-    /* ---------------- v1.16: BRAINDANCE's Autechre machines ---------------- */
+    /* ---------------- v1.16: BRAINDANCE's mechanised machines ---------------- */
     case D_CRUNCH:
-        h->f0 = (178.0f + 50.0f * pb) * (1.06f - 0.14f * pw) * pit;   /* (its body near 200 Hz, as Untilted's snares) */
+        h->f0 = (178.0f + 50.0f * pb) * (1.06f - 0.14f * pw) * pit;   /* (its body near 200 Hz) */
         h->f = h->f0 * 2.2f; h->fk = dk(0.004f);
         h->a[0] = 0.8f + 0.3f * w; h->ak[0] = dk((0.03f + 0.07f * w) * d);
         h->nenv = 1.0f; h->nk = dk((0.04f + 0.09f * w) * d);
@@ -474,7 +474,7 @@ static void __attribute__((noinline)) start_new(Hit *h, const HitP *p, Rng r, in
         h->idx = e > 0.5f ? (e - 0.5f) * 2.0f : 0.0f;
         svf_set(&h->f1, clampf((6800.0f + 3000.0f * b) * pit, 2500.0f, 13000.0f), 1.1f); svf_set(&h->f2, clampf((4800.0f + 2000.0f * b) * pit, 2000.0f, 11000.0f), 0.7f);
         break; }
-    /* ---------------- v1.17: four from the owner's Autechre (LP5) ---------------- */
+    /* ---------------- v1.17: four for BRAINDANCE's tight mechanised kind ---------------- */
     case D_RUBBER:                                /* (the body falls past its note (f0 times hv's 1/dip) and bounces back onto it) */
         h->f0 = (52.0f + 26.0f * pb) * (1.12f - 0.25f * pw) * pit;
         h->hv = 0.86f - 0.12f * e;                /* (the dip: how far past its note it falls) */

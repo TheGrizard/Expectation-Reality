@@ -20,8 +20,8 @@ Made to play under [After Images](https://TheGrizard.github.io/After-Images/).
   personalities: FLOORS' four on the floor, CLOUDS' soft, sparse micro groove, IMPLODE's dusty boom-bap and 808 booms,
   FUTURA's nu skool breakbeats and dubstep half-time, NEURO's neurofunk drum and bass, SPLICE's breakcore (a break chopped
   and rearranged, snare rushes, cuts of silence, staccato flurries and space, grooves that slip off the grid), and BRAINDANCE's
-  Autechre-style mechanised kick and snare (groups of threes and fives, bouncing rolls, Untilted's way of arranging; or
-  LP5's flams, speeding rolls and 7/8) at 150.
+  mechanised kick and snare (groups of threes and fives, bouncing rolls, long stretches that morph; or a tighter kind with
+  flams, speeding rolls and 7/8) at 150.
 - **Step components:** ratchets, nudges, conditions, probabilities and ghosts, brought in by EVOLVE one at a time.
 - **Seventy-one drum engines:** a soft 808, struck skins, resonant boxes, FM, a struck filter, a wavefolder, worn tape,
   felt thumps, rumbles, a tight punch, a long 808 boom, a microsound kick, and deep, dub and squashed techno kicks, a gabber-edged one, a woody knock, a rubbery one and a torn speaker; claps, wires, grains, cracks, a circuit-bent toy, rims, snaps, brushes, a drum machine's

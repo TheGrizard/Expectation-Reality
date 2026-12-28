@@ -426,7 +426,7 @@ static void arr_choose(Engine *e, int s, uint8_t *sec, uint8_t *len)
     static const uint8_t W[NUM_GENRES][5] = { { 3, 4, 1, 3, 1 }, { 3, 3, 2, 3, 2 }, { 3, 2, 3, 2, 1 }, { 3, 3, 2, 2, 2 }, { 2, 3, 1, 3, 2 }, { 2, 2, 1, 3, 3 },
                                               { 2, 3, 1, 3, 2 } },   /* (v1.17, SPLICE: breakcore's fast switches, short
                                                   * sections, builds and false drops) */
-                         WAE[5] = { 4, 6, 2, 1, 1 };   /* (v1.16, the Autechre family, Untilted's way: long stretches that morph
+                         WAE[5] = { 4, 6, 2, 1, 1 };   /* (v1.16, the mechanised family, its own way: long stretches that morph
                                                   * (VARY most), seldom a build, a breakdown a dissolve) */
     int ae = groove_ae(e->g);
     if (s == AR_BUILD) n = AR_DROP;
@@ -441,7 +441,7 @@ static void arr_choose(Engine *e, int s, uint8_t *sec, uint8_t *len)
     }
     int l;
     switch (n) {
-    case AR_FULL: l = (h >> 8) % 3u == (ae ? 1u : 0u) || (ae && (h >> 8) % 3u == 2u) ? 32 : 16; break;   /* (the Autechre family: 32
+    case AR_FULL: l = (h >> 8) % 3u == (ae ? 1u : 0u) || (ae && (h >> 8) % 3u == 2u) ? 32 : 16; break;   /* (the mechanised family: 32
                                                   * bars in two of three) */
     case AR_VARY: l = ae && (h >> 10) & 1u ? 32 : 16; break;
     case AR_LIGHT: l = (h >> 8) & 1u ? 16 : 8; break;
@@ -464,8 +464,8 @@ static void arr_next(Engine *e)
     int ae = groove_ae(e->g);
     for (int p = 0; p < NPARTS; p++) e->arr_var[p] = p != P_KICK && (e->arr_sec == AR_VARY || (e->arr_sec == AR_DROP && (h >> 12) & 1u)
                                                                       || (ae && e->arr_sec == AR_FULL)) && arr_strength(e->g, p) >= 0.3f;   /* (the
-                                                  * Autechre family: every stretch its own variation, the groove morphing) */
-    /* (v1.16) the Autechre family: a section's regrouping, Untilted's 3:2 and 3:4 shifts: the perc or the hats (each its own
+                                                  * mechanised family: every stretch its own variation, the groove morphing) */
+    /* (v1.16) the mechanised family: a section's regrouping, 3:2 and 3:4 shifts: the perc or the hats (each its own
      * dice) for the section in sixteenth triplets (half as fast again) or eighth triplets (three quarters), against the
      * kick's and snare's sixteenths. In a VARY about one in three, a FULL or LIGHT one in seven; only a part on sixteenths */
     for (int p = 0; p < NPARTS; p++) {
@@ -503,17 +503,17 @@ static void arr_bar(Engine *e, uint32_t bar)
     float sg = arr_strength(g, P_HATS);           /* (the room's and delay's share: from DRIFT's first turn) */
     /* every 4 bars, on the phrase's last bar (not building up to a breakdown, nor in a build or a breakdown): a delay
      * throw, a reverb wash, an ENTROPY flare, a filter dip, the hats or the perc out for the bar, or nothing (1 in 6) */
-    int ae = groove_ae(g);                        /* (v1.16: the Autechre family arranged Untilted's way) */
+    int ae = groove_ae(g);                        /* (v1.16: the mechanised family arranged its own way) */
     int mark = !to_break && sec != AR_BUILD && sec != AR_BREAK && (pos + 1) % (ae ? 8 : 4) == 0 ? (int)((arr_hash(e, 11 + (uint32_t)pos) >> 20) % 6u) : -1;
-    if (ae && mark == 1) mark = 5;                /* (the Autechre family: every 8 bars, and no reverb wash: Untilted's dry) */
+    if (ae && mark == 1) mark = 5;                /* (the mechanised family: every 8 bars, and no reverb wash: kept dry) */
     e->arr_rush = g->genre == GENRE_SPLICE && arr_strength(g, P_SNARE) > 0 && (mark == 5 || (sec == AR_BUILD && last));   /* (v1.17,
                                                   * SPLICE: its phrase's last beat a snare rush, speeding into the next; a
                                                   * build's last bar too) */
     /* a long FULL, VARY or DROP moving in 4-bar phrases: the hats and perc a little busier or lighter, phrase by phrase */
     uint32_t ph = arr_hash(e, 31 + (uint32_t)(pos / 4));
     float phrase = (sec == AR_FULL || sec == AR_VARY || sec == AR_DROP) && pos >= 4 ? ((int)(ph % 3u) - 1) * 0.3f : 0.0f;
-    if (ae) phrase = (sec == AR_FULL || sec == AR_VARY) && e->arr_len >= 16 ? (r - 0.4f) * 0.55f : 0.0f;   /* (the Autechre family:
-                                                  * no phrases, the density creeping up through a long stretch, as Untilted's) */
+    if (ae) phrase = (sec == AR_FULL || sec == AR_VARY) && e->arr_len >= 16 ? (r - 0.4f) * 0.55f : 0.0f;   /* (the mechanised family:
+                                                  * no phrases, the density creeping up through a long stretch) */
     uint32_t kh = arr_hash(e, 17);                /* (the kick at the turn: out, or high-passed) */
     for (int p = 0; p < NPARTS; p++) {
         float s = arr_strength(g, p);
@@ -535,11 +535,11 @@ static void arr_bar(Engine *e, uint32_t bar)
             static const float ACT[NPARTS] = { 0, 0.8f, 0.6f, 0.8f }, TONE[NPARTS] = { 0, 0.42f, 0.42f, 0.4f };
             e->arr_act[p] = ACT[p] * r * s; e->arr_tone_t[p] = TONE[p] * r * s;
             e->arr_room_t[p] = (ae ? 0.2f : 0.45f) * r * s; e->arr_dly_t[p] = 0.5f * r * s; e->arr_ent[p] = 0.4f * r * s;
-            if (ae && p == P_HATS) e->arr_roll = 0.4f * r * s;   /* (the Autechre family: the rolls rising) */
+            if (ae && p == P_HATS) e->arr_roll = 0.4f * r * s;   /* (the mechanised family: the rolls rising) */
             break; }
         case AR_BREAK:                            /* (the kick out, the snare out or thinned, the hats darker, a big room and
                                                   * long echoes) */
-            if (ae) {                             /* (v1.16, the Autechre family: a dissolve, as Untilted's endings: the kick
+            if (ae) {                             /* (v1.16, the mechanised family: a dissolve: the kick
                                                   * out, the snare thinned, the perc and hats rolling and crumbling, a little
                                                   * room) */
                 e->arr_act[p] = p == P_SNARE ? -0.4f * s : 0.3f * s; e->arr_ent[p] = 0.4f * s;
@@ -584,8 +584,8 @@ static void arr_bar(Engine *e, uint32_t bar)
         if (ru > 0) { sz = fm_maxf(sz, 0.45f * ru); fb = fm_maxf(fb, 0.45f * ru); }
         if (mark == 1) sz = fm_maxf(sz, 0.35f);
         if (mark == 0) fb = fm_maxf(fb, 0.4f);
-        float rv = g->genre == GENRE_DNB ? 0.5f : ae ? 0.5f : 1.0f;   /* (NEURO: half the reverb, the owner's: tight; the Autechre
-                                                  * family too: Untilted's dry) */
+        float rv = g->genre == GENRE_DNB ? 0.5f : ae ? 0.5f : 1.0f;   /* (NEURO: half the reverb, the owner's: tight; the mechanised
+                                                  * family too: kept dry) */
         e->arr_size_t = sz * sg * rv; e->arr_fb_t = fb * sg;
         for (int p = 0; p < NPARTS; p++) if (e->arr_room_t[p] > 0) e->arr_room_t[p] *= rv;
         /* the reverb moving, not held (the owner: too much, not modulated enough): a breakdown breathing in and out over
@@ -596,7 +596,7 @@ static void arr_bar(Engine *e, uint32_t bar)
     /* (v1.17, the owner's) SWELL, FREEZE and CRUSH, off the keys, DRIFT's: its rises and turns. SWELL into the next
      * section's downbeat as it turns into a drop (always), or out of a breakdown or a build (2 in 3), from DRIFT's second
      * quarter; CRUSH grinding harder through a build's last two bars (a riser), FREEZE catching the moment a breakdown
-     * begins and holding it as a wash its first two bars (not the Autechre family's: Untilted's dry), from its half way.
+     * begins and holding it as a wash its first two bars (not the mechanised family's: kept dry), from its half way.
      * Never over the owner's own punch-ins: a key held plays instead */
     {
         float sp = arr_strength(g, P_PERC), sn = arr_strength(g, P_SNARE);
@@ -758,7 +758,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
     case C_PROB: if (plays) plays = evo_chance(e, evo_key(p, ls, cyc, 4), (float)st->ca * 0.01f, fr); break;
     case C_GHOST: if (!plays) { plays = 1; vel = (float)st->ca / 127.0f; } break;
     case C_RATCHET: ratch = st->ca & 15; rshape = st->ca >> 4 & 3; rspan = 1 + (st->ca >> 6); break;   /* (v1.16: a shape and a
-                                                  * span, BRAINDANCE's Autechre rolls; the older ratchets' 2-4 read as before) */
+                                                  * span, BRAINDANCE's mechanised rolls; the older ratchets' 2-4 read as before) */
     case C_NUDGE: off += (float)((int)st->ca - 128); break;
     case C_ALT: alt = !alt; break;
     case C_PITCH: pitch += (float)((int)st->ca - 128); break;
@@ -794,7 +794,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
                                                   * v1.12: CHAOS's rolls a quick flam of two at most, clean techno; the
                                                   * draw kept, so the rest plays as it did) */
     if (plays && (p == P_PERC || p == P_HATS) && e->arr_roll > 0 && ratch <= 1 && rng_chance(&e->rng, e->arr_roll * (p == P_HATS ? 0.3f : 0.15f))) {
-        ratch = 4 + rng_int(&e->rng, 4); rshape = 1 + rng_int(&e->rng, 3); rspan = 2;   /* (v1.16, DRIFT in the Autechre family: a
+        ratch = 4 + rng_int(&e->rng, 4); rshape = 1 + rng_int(&e->rng, 3); rspan = 2;   /* (v1.16, DRIFT in the mechanised family: a
                                                   * dissolve's rolls, and a build's) */
     }
     if (p == P_SNARE && e->arr_rush && t0 % BAR == 3u * TPB) {   /* (DRIFT's rush in SPLICE: the bar's last beat a roll of 8
@@ -840,7 +840,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
                                                   * short, a staccato burst, not long hits piling up: at MOOD 0 they rang
                                                   * on into each other, three voices each, too much for the FM-1) */
     float pan = hit_pan(e, p);
-    if (rshape) {                                 /* (v1.16) a written roll, Untilted's: its hits over rspan steps, even, speeding up
+    if (rshape) {                                 /* (v1.16) a written roll: its hits over rspan steps, even, speeding up
                                                   * (the gaps closing, louder as it goes) or slowing like a bouncing ball (the
                                                   * gaps opening, each hit softer); each hit short */
         if (ratch > 8) ratch = 8;
@@ -855,7 +855,7 @@ static void deal_step(Engine *e, int p, uint32_t s)
         }
         return;
     }
-    if (comp == C_RATCHET && !rshape && rspan > 1) {   /* (v1.17, LP5's) a flam: 2 a grace note just before, 3 a double just
+    if (comp == C_RATCHET && !rshape && rspan > 1) {   /* (v1.17) a flam: 2 a grace note just before, 3 a double just
                                                   * after, 4 a drag (two graces); three ticks apart (about 12 ms at 150) */
         static const float FT[3][3] = { { -3.0f, 0.0f, 0.0f }, { 0.0f, 3.0f, 0.0f }, { -6.0f, -3.0f, 0.0f } }, FV[3][3] = { { 0.5f, 1.0f, 0.0f }, { 1.0f, 0.7f, 0.0f }, { 0.38f, 0.5f, 1.0f } };
         int fk = ratch <= 2 ? 0 : ratch == 3 ? 1 : 2, fn = fk == 2 ? 3 : 2;
@@ -956,7 +956,7 @@ void engine_block_begin(Engine *e, int nsub)
             if (tps != old_tps) { P->step = (e->tick + LOOK + tps - 1u) / tps; P->s0 = (e->loop0 + tps - 1u) / tps; }   /* (a new rate:
                                                   * stepping on from here, counted from where the groove began) */
         }
-        {   /* (v1.16) DRIFT's regrouping in the Autechre family: a part's rate for the section, then back as set; stepping on
+        {   /* (v1.16) DRIFT's regrouping in the mechanised family: a part's rate for the section, then back as set; stepping on
              * from here, counted from where the groove began, as a knob turned */
             uint8_t want = e->arr_rate[p] != 255 ? e->arr_rate[p] : g->p[p].rate;
             if (P->pat.rate != want && want < NUM_RATES) {

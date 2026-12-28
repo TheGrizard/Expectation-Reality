@@ -39,18 +39,18 @@ static int futura_half(const Groove *g) { return ((g->seed * 2246822519u) >> 24)
 /* BRAINDANCE (v1.11): which of its three fused families a groove's kick and snare are written in, from the seed: 0 half-time
  * (IMPLODE's boom-bap at half speed, the snare on the third beat), 1 two-step (NEURO's), 2 breakbeat (FUTURA's) */
 static int idm_family(const Groove *g) { if (groove_ae(g)) return 3; uint32_t u = ((g->seed * 3266489917u) >> 24) % 10u; return u < 4u ? 0 : u < 7u ? 1 : 2; }
-/* (v1.16, the owner's: BRAINDANCE with Autechre's vibe, his Untilted tracks: two grooves in five (four in five in the first
+/* (v1.16, the owner's: BRAINDANCE mechanised, from his reference tracks: two grooves in five (four in five in the first
  * demos: too many), from the seed; the other three one of the three families above, exactly as they were) */
 int groove_ae(const Groove *g) { return g->genre == GENRE_IDM && ((g->seed * 0x9E3779B1u) >> 27) % 5u < 2u; }
-/* (v1.17, the owner's LP5) half the Autechre family LP5's: its bars locked tight, flams and doubles (a fifth of its
- * gaps under 20 ms against Untilted's tenth), rolls speeding up more than slowing, cycles of 7 and 14, 9 and 12; a third of
- * these two bars of 7/8 (777's 14), from the seed */
-int ae_lp5(const Groove *g) { return groove_ae(g) && ((g->seed * 0x2545F491u) >> 28) & 1u; }
-static int ae_seven(const Groove *g) { return ae_lp5(g) && ((g->seed * 0x9E3779B9u) >> 26) % 3u == 0u; }
+/* (v1.17, the owner's) half the mechanised family the tight kind: its bars locked tight, flams and doubles (a fifth of its
+ * gaps under 20 ms against the long kind's tenth), rolls speeding up more than slowing, cycles of 7 and 14, 9 and 12; a third of
+ * these two bars of 7/8 (groups of 14), from the seed */
+int ae_tight(const Groove *g) { return groove_ae(g) && ((g->seed * 0x2545F491u) >> 28) & 1u; }
+static int ae_seven(const Groove *g) { return ae_tight(g) && ((g->seed * 0x9E3779B9u) >> 26) % 3u == 0u; }
 /* (v1.17) SPLICE's: two bars of 7/8 in one groove of five; its cuts, the whole kit silent for a sixteenth or an eighth, once or
  * twice in its 32 sixteenths (never on a bar's downbeat), from the seed: so the loop still loops exactly */
 static int splice_seven(const Groove *g) { return g->genre == GENRE_SPLICE && ((g->seed * 0x85EBCA77u) >> 27) % 5u == 0u; }
-/* (v1.17, the owner's Richard Devine tracks: half of them elastic, their hits spread evenly between the grid's lines; the rest
+/* (v1.17, the owner's reference tracks: half of them elastic, their hits spread evenly between the grid's lines; the rest
  * locked to the 16ths) SPLICE's elastic grooves, one in two, from the seed */
 int splice_elastic(const Groove *g) { return g->genre == GENRE_SPLICE && ((g->seed * 0x165667B1u) >> 29) & 1u; }
 int groove_cut(const Groove *g, int part, uint32_t pos)
@@ -66,7 +66,7 @@ int groove_cut(const Groove *g, int part, uint32_t pos)
     return 0;
 }
 
-/* a roll written into a step (v1.16, Untilted's: 25-50 a minute, 5 or 6 hits at about 25 a second, half of them speeding up
+/* a roll written into a step (v1.16: 25-50 a minute, 5 or 6 hits at about 25 a second, half of them speeding up
  * or slowing like a bouncing ball): n hits over span sixteenths, shaped (C_RATCHET's ca: n in its low four bits, the shape
  * above (1 even, 2 speeding up, 3 slowing), the span less one in the top two; a shape of 0 is the old ratchet, n inside
  * the step) */
@@ -101,7 +101,7 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
 {
     PartP *q = &g->p[p];
     q->salt = (uint16_t)rng_u32(r); q->muts = 0;
-    {   /* its engine: the part's own, weighted (Burial and IDM first: the 808 and the clap often) */
+    {   /* its engine: the part's own, weighted (2-step and IDM first: the 808 and the clap often) */
         /* each part's ten (the first five as before, then the five added in v0.13), weighted by personality */
         /* (v1.7: two more columns, PUNCH (v1.10: and BOOM); BREAK and NEURO; none for the perc; RIDE. The older personalities' weights there
          * 0: what they deal is as it was) */
@@ -115,12 +115,12 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
                                                   * kick's twentieth, MODEM, THROAT and KEYS the others' eighteenth, DRIP
                                                   * and MARBLE the perc's nineteenth and twentieth) (v1.17:
                                                   * nineteen columns: RUBBER the kick's nineteenth, FRAG, COIL and TIN the
-                                                  * others' seventeenth (LP5's, the owner's Autechre); DISTORT and KNOCK the kick's seventeenth and
+                                                  * others' seventeenth (the tight mechanised kind's); DISTORT and KNOCK the kick's seventeenth and
                                                   * eighteenth, AMEN, TIGHT, SHARD, LOG, STATIC and SIZZLE the others'
                                                   * fifteenth and sixteenth) */   /* (v1.16:
                                                   * CRUNCH, CLONK and TICK in the snare's, perc's and hats' fourteenth, spare
-                                                  * till now: weight 0 everywhere but the Autechre family's) */
-        static const uint8_t AEW[NPARTS][NCOL] = {   /* (v1.16) BRAINDANCE's Autechre family: its own machines first, Untilted's
+                                                  * till now: weight 0 everywhere but the mechanised family's) */
+        static const uint8_t AEW[NPARTS][NCOL] = {   /* (v1.16) BRAINDANCE's mechanised family: its own machines first, the long kind's
                                                   * crunch and clonk: PUNCH, MICRO, SQUASH, THUD, PING; CRUNCH, GATE, rims and
                                                   * bent snares; CLONK, FM blips, BLIP; TICK, digital, FM hats, PIXEL */
             { 2, 2, 0, 2, 0, 3, 2, 2, 3, 2, 4, 0, 4, 1, 0, 4, 0, 1, 4, 2 }, { 1, 2, 1, 2, 2, 3, 1, 0, 2, 1, 0, 1, 3, 10, 0, 1, 5, 3, 0, 0 },
@@ -134,7 +134,7 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
                                                   * rims and snaps; BLIP, FM blips and bent perc; PIXEL, clicks, digital and
                                                   * chip hats */
             { { 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 14, 4, 3, 0, 1, 0, 0 }, { 7, 2, 1, 1, 1, 3, 1, 0, 4, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0 }, { 3, 3, 1, 1, 1, 3, 1, 1, 1, 1, 0, 0, 0, 0, 0, 2, 0, 1, 0, 0 }, { 4, 1, 2, 0, 1, 3, 4, 1, 1, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0 } },   /* FLOORS: the deep
-                                                  * kicks (v1.13, the owner's Wave Alchemy kicks: DEEP in about half the
+                                                  * kicks (v1.13, the owner's reference kicks: DEEP in about half the
                                                   * grooves, DUB, SQUASH; now and then PUNCH, RUMBLE or the 808), the clap and SYNTH, metal, FM HAT and the
                                                   * shaker (CLICK seldom: thinned and up front it spat) */
             { { 6, 3, 1, 0, 0, 1, 0, 3, 4, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0 }, { 0, 1, 3, 4, 1, 1, 1, 5, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 3, 2, 1, 4, 0, 3, 3, 4, 1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 5, 4 }, { 0, 5, 0, 3, 2, 4, 0, 5, 0, 1, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0 } },   /* CLOUDS: soft kicks,
@@ -219,8 +219,7 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
         } else if (g->genre == GENRE_SPLICE) {    /* SPLICE (v1.17): the kick and snare written, a chopped break over two bars
                                                   * (now and then two bars of 7/8); the perc a grain cloud's Euclid's on odd
                                                   * lengths; the hats clicks and crackle, a Turing machine, often in 32nds */
-            static const uint8_t SPL[] = { 9, 15, 6, 12, 11, 13, 9 }, SHL[] = { 15, 9, 12, 24, 16, 32 };   /* (the owner's Richard
-                                                  * Devine tracks: cycles of 3, 6, 9, 12 and 15 sixteenths over the bar, the
+            static const uint8_t SPL[] = { 9, 15, 6, 12, 11, 13, 9 }, SHL[] = { 15, 9, 12, 24, 16, 32 };   /* (the owner's reference tracks: cycles of 3, 6, 9, 12 and 15 sixteenths over the bar, the
                                                   * odd ones and the straight; hits in flurries with space between, so fewer
                                                   * hits held in 32nds (their flurries are the rolls below) and the loops
                                                   * thinner; the same draws) */
@@ -233,16 +232,16 @@ static void deal_part(Groove *g, int p, Rng *r, int keep_seq)
                                                   * pattern_make); the perc on odd lengths, now and then in 32nds; the hats a
                                                   * Turing machine, now and then in 32nds: microsound, polymetric */
             static const uint8_t IPL[] = { 5, 7, 9, 11, 13, 6, 10 }, IHL[] = { 16, 12, 24, 14, 32, 10 },
-                                 APL[] = { 11, 13, 15, 9, 15, 11, 13 }, AHL[] = { 15, 13, 11, 14, 16, 24 };   /* (v1.16, the Autechre
-                                                  * family: Untilted's long odd cycles, 9 to 15 sixteenths over the bar (the
+                                 APL[] = { 11, 13, 15, 9, 15, 11, 13 }, AHL[] = { 15, 13, 11, 14, 16, 24 };   /* (v1.16, the mechanised
+                                                  * family: long odd cycles, 9 to 15 sixteenths over the bar (the
                                                   * owner, on the first demos: a perc loop of 5 rubbish); the same draws) */
-            static const uint8_t CPL[] = { 9, 7, 14, 12, 9, 15, 7 }, CHL[] = { 14, 7, 12, 24, 9, 16 };   /* (v1.17, LP5's
+            static const uint8_t CPL[] = { 9, 7, 14, 12, 9, 15, 7 }, CHL[] = { 14, 7, 12, 24, 9, 16 };   /* (v1.17, the tight kind's
                                                   * cycles: 7 and 14, 9, 12 and 24; no perc loop of 5) */
-            const uint8_t *PL = ae_lp5(g) ? CPL : groove_ae(g) ? APL : IPL, *HL = ae_lp5(g) ? CHL : groove_ae(g) ? AHL : IHL;
+            const uint8_t *PL = ae_tight(g) ? CPL : groove_ae(g) ? APL : IPL, *HL = ae_tight(g) ? CHL : groove_ae(g) ? AHL : IHL;
             if (p <= P_SNARE) { q->gen = G_MAP; q->len = ae_seven(g) ? 28 : 32; q->rate = R_16; }
             else if (p == P_PERC) { float u = rng_f(r); q->gen = u < 0.5f ? G_EUCLID : u < 0.8f ? G_TURING : G_BROKEN; q->len = PL[rng_int(r, 7)];
                                     float v = rng_f(r); q->rate = v < 0.7f ? R_16 : v < 0.9f ? R_32 : R_16T; q->density = (uint8_t)(20 + rng_int(r, 17));
-                                    if (groove_ae(g) && q->rate == R_32) q->rate = R_16; }   /* (the Autechre family: no perc in 32nds,
+                                    if (groove_ae(g) && q->rate == R_32) q->rate = R_16; }   /* (the mechanised family: no perc in 32nds,
                                                   * the owner's rubbish first demo; the same draws) */
             else { q->gen = G_TURING; q->len = HL[rng_int(r, 6)]; q->rate = rng_chance(r, 0.82f) ? R_16 : R_32; }
         }
@@ -421,7 +420,7 @@ void groove_roll(Groove *g, uint32_t seed, int all)
     for (int p = 0; p < NPARTS; p++) deal_part(g, p, &r, 0);
     deal_riff(g);
     deal_fx(g, &r);
-    /* Burial's 2-step under IDM's detail first: the map mostly near its 2-STEP corner, the swing a shuffle */
+    /* A shuffled 2-step under IDM's detail first: the map mostly near its 2-STEP corner, the swing a shuffle */
     if (rng_chance(&r, 0.6f)) { g->mapx = (uint8_t)(65 + rng_int(&r, 36)); g->mapy = (uint8_t)rng_int(&r, 36); }
     else { g->mapx = (uint8_t)rng_int(&r, 101); g->mapy = (uint8_t)rng_int(&r, 101); }
     g->swing = (uint8_t)(rng_chance(&r, 0.6f) ? 30 + rng_int(&r, 41) : rng_int(&r, 13));   /* SWING: a 2-step shuffle, or IDM's straight */
@@ -445,10 +444,10 @@ void groove_roll(Groove *g, uint32_t seed, int all)
         if (dnb) { g->room_t = rng_chance(&r, 0.45f) ? RT_GATED : RT_ROOM; if (rng_chance(&r, 0.3f)) g->comp_t = CT_SMASH; }
         else if (g->room_t >= RT_REVERSE && rng_chance(&r, 0.6f)) g->room_t = RT_ROOM;
     }
-    { static const uint8_t AC[6] = { 0, 3, 5, 7, 5, 3 }; g->accent = AC[rng_int(&r, 6)]; }   /* the accents' cycle (Autechre's drifting groups) */
+    { static const uint8_t AC[6] = { 0, 3, 5, 7, 5, 3 }; g->accent = AC[rng_int(&r, 6)]; }   /* the accents' cycle (drifting groups) */
     g->breathe = (uint8_t)(30 + rng_int(&r, 61));                                          /* the bar's weight and the slow wave (BoC's breathing) */
-    if (groove_ae(g)) { g->swing = 0; g->breathe = (uint8_t)(ae_lp5(g) ? 4 + g->breathe % 9 : 10 + g->breathe % 16); }   /* (LP5's
-                                                  * lighter still: locked) */   /* (v1.16, the Autechre family: mechanised,
+    if (groove_ae(g)) { g->swing = 0; g->breathe = (uint8_t)(ae_tight(g) ? 4 + g->breathe % 9 : 10 + g->breathe % 16); }   /* (the tight kind's
+                                                  * lighter still: locked) */   /* (v1.16, the mechanised family:
                                                   * the owner's: dead straight, the bar's swell and slow wave light; no new draw) */
     if (all) {
         g->key = (uint8_t)rng_int(&r, 12);
@@ -739,7 +738,7 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
             else if (part == P_SNARE && c == 's') { s->lvl = (uint8_t)(150 + rng_int(&r, 60)); s->vel = (uint8_t)(34 + rng_int(&r, 24)); }
             else if (part == P_SNARE && rng_chance(&r, 0.12f)) { s->lvl = (uint8_t)(110 + rng_int(&r, 40)); s->vel = (uint8_t)(26 + rng_int(&r, 20));
                                                     if (rng_chance(&r, 0.5f)) s->lvl = (uint8_t)rng_int(&r, 30); }   /* (half of them in
-                                                  * reserve: the Devine tracks' space) */
+                                                  * reserve: the reference tracks' space) */
         }
         pt->s[0].lvl = 255;                       /* (the downbeat: the kick's, or the snare's ghost lifted) */
         if (part == P_SNARE) {
@@ -767,7 +766,7 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
                              TK[5][3] = { { 0, 10, 99 }, { 0, 7, 99 }, { 0, 10, 11 }, { 0, 11, 99 }, { 0, 6, 10 } },
                              BK[5][3] = { { 0, 10, 99 }, { 0, 6, 10 }, { 0, 3, 10 }, { 0, 10, 14 }, { 0, 7, 10 } }, K2[3] = { 2, 10, 99 };
         int fam = idm_family(g);
-        if (fam == 3) {                           /* (v1.16, the owner's: Autechre's Untilted, its machines; after the first demos
+        if (fam == 3) {                           /* (v1.16, the owner's: mechanised, its own machines; after the first demos
                                                   * "more of a kick snare groove, more mechanised". The snare locked on two and
                                                   * four (the second bar's second one now and then a sixteenth off); the kick
                                                   * on every group's start (threes, twos and fives: 3-3-2, 5-3, 3-3-3-3-4 ...),
@@ -780,7 +779,7 @@ void pattern_make(Pattern *pt, const Groove *g, int part)
             int ga = (int)(h & 7u), rot = (int)((h >> 9) % 3u), push = (int)((h >> 12) % 5u), dbl = (h >> 15) & 1u;
             int sn2 = push == 0 ? 13 : push == 1 ? 11 : 12;   /* (the second bar's second snare: late, early, or on four) */
             uint8_t kst[32] = { 0 }, sst[32] = { 0 };
-            int BL = ae_seven(g) ? 14 : 16, NL = 2 * BL;   /* (v1.17: LP5's 777, two bars of 7/8: groups of 14) */
+            int BL = ae_seven(g) ? 14 : 16, NL = 2 * BL;   /* (v1.17: two bars of 7/8: groups of 14) */
             static const uint8_t GS7[5][5] = { { 3, 4, 3, 4, 0 }, { 4, 3, 4, 3, 0 }, { 3, 3, 4, 4, 0 }, { 5, 5, 4, 0, 0 }, { 3, 3, 3, 5, 0 } };
             if (BL == 16) { sst[4] = sst[12] = sst[20] = 1; sst[16 + sn2] = 1; }
             else { sst[4] = sst[10] = sst[18] = 1; sst[14 + (push == 1 ? 9 : 10)] = 1; }   /* (7/8: the snare on the second beat
@@ -1055,17 +1054,17 @@ written:
     if (part == P_HATS && q->gen != G_TURING) for (int i = 0; i < len; i++) pt->s[i].alt = rng_chance(&r, 0.08f) && pt->s[i].lvl > 100;
     for (int i = 0; i < len; i++) if (rng_chance(&r, g->genre == GENRE_AMBIENT ? 0.2f : 0.45f)) deal_component(&pt->s[i], part, &r, i == 0);   /* (AMBIENT
                                                   * fewer conditions and probabilities: steadier) */
-    if (part != P_KICK && groove_ae(g)) {   /* (v1.16, BRAINDANCE's Autechre family: its rolls written into the loop, there
+    if (part != P_KICK && groove_ae(g)) {   /* (v1.16, BRAINDANCE's mechanised family: its rolls written into the loop, there
                                                   * from EVOLVE 0, so the loop still loops exactly: about one a bar across the
-                                                  * kit, as Untilted's. The snare two every two bars on ghosts (lifted to the
+                                                  * kit. The snare two every two bars on ghosts (lifted to the
                                                   * backbeat's rank: every ACTIVITY plays them), the perc one a loop of 9 or more (three in
                                                   * four), the hats one a loop of 12 or more (none on 32nds or triplets);
                                                   * a stutter (3 or 4 in a step) on a perc or hat hit besides. Never the
                                                   * kick, never the backbeat) */
         int fast = q->rate == R_32 || q->rate == R_16T;   /* (a loop in 32nds or triplets rolls enough by itself) */
         int nroll = part == P_SNARE ? 2 * ((len + 31) / 32) : fast ? 0 : part == P_PERC ? (len >= 9 && rng_chance(&r, 0.75f)) : (len >= 12 ? 1 : 0);
-        if (ae_lp5(g)) nroll = part == P_SNARE ? 1 : fast ? 0 : part == P_PERC ? (len >= 9 && rng_chance(&r, 0.35f)) : (len >= 16 ? 1 : 0);   /* (LP5
-                                                  * rolls less than Untilted: measured alike, ~8 a minute in the mids, ~12 in
+        if (ae_tight(g)) nroll = part == P_SNARE ? 1 : fast ? 0 : part == P_PERC ? (len >= 9 && rng_chance(&r, 0.35f)) : (len >= 16 ? 1 : 0);   /* (the tight kind
+                                                  * rolls less than the long: measured alike, ~8 a minute in the mids, ~12 in
                                                   * the highs) */
         for (int k = 0, tries = 0; k < nroll && tries < 4 * len; tries++) {
             int i = rng_int(&r, len); Step *s = &pt->s[i];
@@ -1081,7 +1080,7 @@ written:
             s->ct = C_RATCHET; s->ca = (uint8_t)(3 + rng_int(&r, 2)); s->cu = (uint8_t)rng_int(&r, 8);
             break;
         }
-        if (ae_lp5(g)) {                     /* (v1.17, the owner's LP5: its rolls speeding up half the time, slowing a
+        if (ae_tight(g)) {                     /* (v1.17, the tight kind: its rolls speeding up half the time, slowing a
                                                   * fifth, even the rest; and flams and doubles written in, one or two a loop on
                                                   * the snare's ghosts, the perc's and the hats' hits (C_RATCHET, shape 0 and a
                                                   * span: 2 a grace note before, 3 a double after, 4 a drag of two graces).
@@ -1110,10 +1109,10 @@ written:
             k++;
         }
     }
-    if (g->genre == GENRE_SPLICE && part != P_KICK) {   /* (v1.17, from the owner's Richard Devine tracks: flurries,
+    if (g->genre == GENRE_SPLICE && part != P_KICK) {   /* (v1.17, from the owner's reference tracks: flurries,
                                                   * mostly in the highs, about six
                                                   * hits at ~30 a second, a third speeding up, a fifth slowing; written into the
-                                                  * loop as BRAINDANCE's Autechre rolls (none in a loop of 32nds), so the loop
+                                                  * loop as BRAINDANCE's mechanised rolls (none in a loop of 32nds), so the loop
                                                   * still loops exactly. In an
                                                   * elastic groove (one in two) a third of the perc's and hats' hits and a
                                                   * quarter of the snare's ghosts pushed off the grid: a third or two thirds of

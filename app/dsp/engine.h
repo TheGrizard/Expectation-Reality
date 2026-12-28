@@ -112,7 +112,7 @@ struct Engine {
     float arr_ent[NPARTS], arr_act[NPARTS]; uint8_t arr_out[NPARTS], arr_var[NPARTS];
     uint8_t arr_rate[NPARTS], arr_rush; float arr_roll;
     uint8_t dpu[2]; uint32_t dpu_from[2], dpu_to[2], dcr_from, dcr_len;   /* (v1.17) DRIFT's own punch-ins (SWELL, FREEZE,
-                                         * CRUSH off the keys): two at a time, each from and to which tick; CRUSH's riser */   /* (v1.16, BRAINDANCE's Autechre family: a section's regrouping (a part's rate
+                                         * CRUSH off the keys): two at a time, each from and to which tick; CRUSH's riser */   /* (v1.16, BRAINDANCE's mechanised family: a section's regrouping (a part's rate
                                          * for the section, 255 as set) and its rolls (perc and hats rolling, a dissolve) */
     float arr_size_t, arr_size, arr_fb_t, arr_fb; uint8_t arr_lfo;   /* (arr_lfo: how the reverb moves: 0 held, 1 a swell
                                                   * rising through each bar, 2 breathing over two bars) */   /* (the room's size and the delay's feedback, the whole kit's: bigger and

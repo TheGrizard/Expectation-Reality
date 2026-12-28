@@ -120,8 +120,8 @@ Generative at its core, with macros across the main features, as After Images ha
   of 24+, a third of 12-16, the perc none (a roll in a short loop comes round every cycle: the tracks roll ~6 a minute
   in the mids, ~18 in the highs); splice_elastic (1 in 2, from the seed; render DUMP marks it): C_NUDGE +8/+16/-8 ticks,
   cu 0, on a third of the perc's and hats' hits and a quarter of the snare's ghosts (lvl 100+, not the backbeat).
-- BRAINDANCE's Autechre family, LP5 (v1.17, the owner's: Acroyear2 to Drane2): ae_lp5, half the family (from the seed;
-  render DUMP marks lp5/untilted): measured a tighter 16th grid, twice Untilted's flams (gaps < 20 ms 10-27%), rolls
+- BRAINDANCE's Autechre family, LP5 (v1.17, the owner's: Acroyear2 to Drane2): ae_tight, half the family (from the seed;
+  render DUMP marks tight/long): measured a tighter 16th grid, twice Untilted's flams (gaps < 20 ms 10-27%), rolls
   speeding more than slowing, cycles of 7/14, 9, 12/24, tempos 80-127 (BRAINDANCE stays 150). ae_seven (a third of them):
   kick and snare 28 steps, GS7 groups of 14, the snare on 4 and 10 (bar two's second 9 or 10). CPL {9,7,14,12,9,15,7},
   CHL {14,7,12,24,9,16}; breathe 4-12; rolls fewer (snare 1, perc 35% in loops of 9+, hats loops of 16+), their shapes
@@ -348,6 +348,9 @@ Generative at its core, with macros across the main features, as After Images ha
 - Saved patches and settings must survive every update (settings carry a version number and are migrated).
 - When a change affects how it sounds, render audio examples the owner can listen to before committing to it.
 - Keep the manual, README and site up to date with every feature.
+- No commercial artists, albums, tracks or sample makers named in the manual, README, site, app text or source comments (the
+  owner, December 2026), only the credits a licence needs and those in the README's Credits. BRAINDANCE's Autechre family is
+  its "mechanised" grooves there, of two kinds, long and tight.
 - Explain things in plain words; the owner is a musician, not a programmer.
 
 ## Reference: After Images

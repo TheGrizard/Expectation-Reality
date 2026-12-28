@@ -94,8 +94,8 @@ static inline int part_genre(const Groove *g, int p) { int k = g->p[p].ogen ? g-
 void groove_name(uint32_t seed, char *out);                  /* two words: STATIC LATTICE */
 int groove_ae(const Groove *g);
 int groove_cut(const Groove *g, int part, uint32_t pos);   /* (v1.17) SPLICE's cuts: 1 where the whole kit falls silent, pos the sixteenth
-                                                  * of the groove's 32 */   /* (v1.16) BRAINDANCE's Autechre family: four grooves in five, from the seed */
-int ae_lp5(const Groove *g);                 /* (v1.17) half BRAINDANCE's Autechre family: LP5's */
+                                                  * of the groove's 32 */   /* (v1.16) BRAINDANCE's mechanised family: four grooves in five, from the seed */
+int ae_tight(const Groove *g);                 /* (v1.17) half BRAINDANCE's mechanised family: the tight kind */
 int splice_elastic(const Groove *g);             /* (v1.17) SPLICE's elastic grooves, one in two: hits pushed off the grid */
 
 /* ---------------- the patterns */

@@ -19,14 +19,14 @@ Free and open source (MPL-2.0). By [TheGrizard](https://github.com/TheGrizard), 
 ## What makes it different
 
 - **Always a kit, never the same groove.** REC deals four sounds (one carried over from the last groove), four patterns, a palette, the effects and
-  a name. IDM and machine-like first: Autechre, Boards of Canada, Burial, Objekt. BRAINDANCE deals Autechre's Untilted in two grooves of five
-  (a mechanised kick and snare in threes and fives, written rolls that speed up or bounce, crunchy tonal machines; DRIFT
-  morphing it Untilted's way; half of them LP5's instead: flams, speeding rolls, 7/8); the rest fuse NEURO, IMPLODE and FUTURA at 150. GLO's PERSONALITY also
+  a name. IDM and machine-like first. BRAINDANCE deals a mechanised groove two times in five
+  (kick and snare in threes and fives, written rolls that speed up or bounce, crunchy tonal machines; DRIFT
+  morphing it over long stretches; half of them a tighter kind: flams, speeding rolls, 7/8); the rest fuse NEURO, IMPLODE and FUTURA at 150. GLO's PERSONALITY also
   has FLOORS (pounding techno: four on the floor, a clap on two and four, driving perc and hats), CLOUDS (ambient: a soft, sparse micro groove),
   IMPLODE (cloud rap and lo-fi hip hop: boom-bap, long 808 booms), FUTURA (nu skool breaks: a breakbeat, ghosts and
   rolls, often half-time, dubstep), NEURO (neurofunk drum and bass at 172: a two-step or half-time, tight and crushed, with rolling snare fills)
   and SPLICE (breakcore and clicks'n'cuts at 175: a break chopped and rearranged, snare rushes, cuts of silence, grain clouds and crackle,
-  every sound staccato, flurries and space after Richard Devine, half its grooves elastic, off the grid).
+  every sound staccato, flurries and space, half its grooves elastic, off the grid).
 - **In key.** KEY and SCALE tune the whole kit: the kick deep on the root or fifth, the snare and tonal hats on the
   scale, the perc playing its notes, every engine's true note worked out; each part's PITCH tweaks it from there and
   shows the note. PERC RIFF gives the perc a short tune (TIGHT, WALK or LEAP) on the scale's steady notes, turning

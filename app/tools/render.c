@@ -118,7 +118,7 @@ static void describe(const Groove *g)
     char nm[40]; groove_name(g->seed, nm);
     fprintf(stderr, "%s, %d BPM; ", nm, g->tempo + 40);
     for (int p = 0; p < NPARTS; p++) fprintf(stderr, "%s %s %s %d/%s w%d e%d%s", PART_NAME[p], ENGINE_NAME[g->p[p].engine], GEN_NAME[g->p[p].gen],
-                                             g->p[p].len, RATE_NAME[g->p[p].rate], g->p[p].weight, g->p[p].entropy, p < 3 ? "; " : splice_elastic(g) ? " (elastic)\n" : ae_lp5(g) ? " (lp5)\n" : groove_ae(g) ? " (untilted)\n" : "\n");
+                                             g->p[p].len, RATE_NAME[g->p[p].rate], g->p[p].weight, g->p[p].entropy, p < 3 ? "; " : splice_elastic(g) ? " (elastic)\n" : ae_tight(g) ? " (tight)\n" : groove_ae(g) ? " (long)\n" : "\n");
     fprintf(stderr, "  room %d %s, comp %d %s, genre %s, delay %s %s, pan %d %s; macros mood %d act %d evolve %d drift %d\n", g->room, RT_NAME[g->room_t],
             g->comp, CT_NAME[g->comp_t], GENRE_NAME[g->genre % NUM_GENRES], DT_NAME[g->delay_t], DTIME_NAME[g->dtime], g->pan, PT_NAME[g->pan_t], g->mood, g->activity, g->evolve, g->drift);
 }

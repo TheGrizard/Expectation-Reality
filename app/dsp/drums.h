@@ -93,7 +93,7 @@ enum {
                   * interval, then FM-roughened and decimated; WEIGHT: longer grains, lower */
     D_PIXEL,     /* HATS: digital pips: a square wave's few milliseconds, high and aliased; ENTROPY: the pip repeating like a
                   * stuck buffer, each a step up or down, then roughened and crushed; WEIGHT: longer */
-    /* v1.13: three kicks from the owner's Wave Alchemy deep kicks: the pitch falling from a few times the note over ten or
+    /* v1.13: three kicks from the owner's reference deep kicks: the pitch falling from a few times the note over ten or
      * twenty milliseconds and settling by about 75; the body held near full for 150-250 ms, then cut cleanly */
     D_DEEP,      /* KICK: the deep techno kick: a nearly pure sine, held full, then let go; ENTROPY: warmer (its second
                   * harmonic), driven; WEIGHT: held longer, lower, a deeper drop */
@@ -101,13 +101,13 @@ enum {
                   * wobbling drop, its body sagging; ENTROPY: warmer, a thud; WEIGHT: longer */
     D_SQUASH,    /* KICK: squashed: driven hard and compressed, a short plateau then a quick fall, mids in its knock;
                   * ENTROPY: dirtier; WEIGHT: fuller, longer */
-    /* v1.16: three for BRAINDANCE's Autechre family, from the owner's Untilted tracks: tonal and dark, crunchy, machine-like */
+    /* v1.16: three for BRAINDANCE's mechanised family, from the owner's reference tracks: tonal and dark, crunchy, machine-like */
     D_CRUNCH,    /* SNARE: a crunched machine snare: a slap of a body near 200 Hz and mid noise, driven and decimated; ENTROPY:
                   * harder driven, coarser, crushed to a few levels; WEIGHT: fuller, longer */
     D_CLONK,     /* PERC: a tuned metal-and-wood clonk: two inharmonic partials struck, a quick fall, a click; ENTROPY: from
                   * wood to ring-modulated metal, then crushed; WEIGHT: longer, lower */
     D_TICK,      /* HATS: dark tonal ticks: a pinged pair of partials in the upper mids, each hit its own pitch (a sequence of
-                  * them, as Untilted's); ENTROPY: roughened, crushed; WEIGHT: longer */
+                  * them); ENTROPY: roughened, crushed; WEIGHT: longer */
     /* v1.17: four for SPLICE (breakcore, clicks'n'cuts), four for every personality */
     D_DISTORT,   /* KICK: a clipped, gabber-edged kick, still deep and in key: a sine dropping fast, driven hard; ENTROPY: harder
                   * driven, a crackle on its attack; WEIGHT: fuller, longer */
@@ -125,7 +125,7 @@ enum {
                   * longer */
     D_SIZZLE,    /* HATS: an open hat choked short: six metallic squares, a long sizzle cut off at its end; ENTROPY: brighter,
                   * ring-modulated; WEIGHT: open longer */
-    /* v1.17: four from the owner's Autechre (LP5): rubbery, fragmented, springy, tinny */
+    /* v1.17: four for BRAINDANCE's tight mechanised kind: rubbery, fragmented, springy, tinny */
     D_RUBBER,    /* KICK: a rubbery, tonal kick: its pitch falling fast just past its note and bouncing back onto it, a soft
                   * twang; ENTROPY: the bounce deeper, a rubbery FM twang; WEIGHT: longer, lower */
     D_FRAG,      /* SNARE: a fragmented snare: its first moments in three to seven shards (noise and body, gaps between),
